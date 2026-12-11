@@ -9,11 +9,15 @@
    - every card due today has been reviewed  -> complete it at the time of the last review
    Once a day's task is in history (completed here, on the phone, or missed), it's left alone,
    and a task you deleted by hand isn't added back (`createdDay` remembers it was made).
+   Your edits win: the task keeps what Recall last sent (`source_title`, `source_description`)
+   and a field you changed is left alone. Recall's review page is kept as the task's `link`.
    ========================================================================== */
 
 (function (root) {
   const Engine = root.Motion && root.Motion.Engine ? root.Motion.Engine
     : (typeof require === 'function' ? require('./engine.js') : null);
+  const SourcesCore = root.Motion && root.Motion.SourcesCore ? root.Motion.SourcesCore
+    : (typeof require === 'function' ? require('./sources-core.js') : null);
 
   const PREFIX = 'recall-';
   const BASE_PP = 60;
@@ -34,6 +38,30 @@
       && typeof status.needed === 'boolean' && typeof status.finished === 'boolean';
   }
 
+  function clean(text) {
+    return String(text || '').trim();
+  }
+
+  // Recall's review page, only if it's on this machine (it's opened in your browser)
+  function linkOf(status) {
+    try {
+      const u = new URL(status.review_url);
+      return u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname) ? u.href : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function asItem(status) {
+    return { title: status.title, description: status.description, link: linkOf(status) };
+  }
+
+  // Whether Recall sent something the task doesn't have yet
+  function needsFollow(task, status) {
+    const probe = JSON.parse(JSON.stringify(task));
+    return SourcesCore.follow(probe, asItem(status));
+  }
+
   // What reconcile would do, without changing anything: lets the caller skip a save when
   // nothing changed. Returns { action: 'none' | 'add' | 'update' | 'complete', reason }.
   function plan(data, status, createdDay) {
@@ -45,8 +73,7 @@
     if (active) {
       if (status.finished) return { action: 'complete' };
       if (!status.needed) return { action: 'none', reason: 'nothing-due' };
-      const changed = active.title !== status.title || (active.description || '') !== (status.description || '');
-      return changed ? { action: 'update' } : { action: 'none', reason: 'up-to-date' };
+      return needsFollow(active, status) ? { action: 'update' } : { action: 'none', reason: 'up-to-date' };
     }
     if (resolved) return { action: 'none', reason: 'resolved' };
     if (createdDay === status.day) return { action: 'none', reason: 'removed-by-user' };
@@ -65,29 +92,31 @@
     if (p.action === 'add' || p.action === 'add-complete') {
       const task = {
         id,
-        title: status.title,
-        description: status.description || '',
+        title: clean(status.title),
+        description: clean(status.description),
         category: categoryFor(data),
         severity: 'med',
         base_pp: BASE_PP,
         deadline: new Date(status.deadline).toISOString(),
         rescheduled: false,
         recurring: 'none',
-        source: 'recall'
+        source: 'recall',
+        source_title: clean(status.title),
+        source_description: clean(status.description)
       };
+      const link = linkOf(status);
+      if (link) task.link = link;
       data.active_tasks.push(task);
       out.task = task;
     }
     if (p.action === 'update') {
       const task = data.active_tasks.find(t => t.id === id);
-      task.title = status.title;
-      task.description = status.description || '';
+      SourcesCore.follow(task, asItem(status));
       out.task = task;
     }
     if (p.action === 'complete' || p.action === 'add-complete') {
       const task = data.active_tasks.find(t => t.id === id);
-      task.title = status.title;
-      task.description = status.description || '';
+      SourcesCore.follow(task, asItem(status));
       // Credit the time the last review happened, not when Motion noticed
       const at = status.finished_at ? new Date(status.finished_at) : new Date(now || Date.now());
       out.result = Engine.completeTask(data, id, at);
@@ -96,7 +125,7 @@
     return out;
   }
 
-  const RecallCore = { PREFIX, BASE_PP, taskId, categoryFor, plan, reconcile };
+  const RecallCore = { PREFIX, BASE_PP, taskId, categoryFor, linkOf, plan, reconcile };
   root.Motion = root.Motion || {};
   root.Motion.RecallCore = RecallCore;
   if (typeof module !== 'undefined' && module.exports) module.exports = RecallCore;

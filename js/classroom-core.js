@@ -10,6 +10,7 @@
    - you turn it in                 -> the task completes, at the time you turned it in
    - it's deleted or falls out of the window -> the task goes away (a missed one is
      auto-missed by Motion after 72 h overdue first)
+   The assignment's Classroom page is kept as the task's `link` (the Open action).
    ========================================================================== */
 
 (function (root) {
@@ -31,6 +32,16 @@
       return new Date(Date.UTC(d.year, d.month - 1, d.day, t.hours || 0, t.minutes || 0));
     }
     return new Date(d.year, d.month - 1, d.day, 23, 59);
+  }
+
+  /** The assignment's Classroom page, only if it really is one (it's opened in your browser). */
+  function linkOf(work) {
+    try {
+      const u = new URL(work.alternateLink);
+      return u.protocol === 'https:' && u.hostname === 'classroom.google.com' ? u.href : null;
+    } catch (e) {
+      return null;
+    }
   }
 
   /**
@@ -56,7 +67,8 @@
       out.push({
         key,
         title: `${names.get(w.courseId)}: ${(w.title || 'Assignment').trim()}`,
-        description: `Google Classroom · due ${when}${w.alternateLink ? `\n${w.alternateLink}` : ''}`,
+        description: `Google Classroom · due ${when}`,
+        link: linkOf(w),
         deadline: due.toISOString(),
         fixed: true,
         done,
@@ -79,7 +91,7 @@
     });
   }
 
-  const ClassroomCore = { SOURCE, LOOKBACK_DAYS, LOOKAHEAD_DAYS, dueOf, items, reconcile };
+  const ClassroomCore = { SOURCE, LOOKBACK_DAYS, LOOKAHEAD_DAYS, dueOf, linkOf, items, reconcile };
   root.Motion = root.Motion || {};
   root.Motion.ClassroomCore = ClassroomCore;
   if (typeof module !== 'undefined' && module.exports) module.exports = ClassroomCore;

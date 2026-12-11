@@ -117,7 +117,11 @@
     return ppBreakdown(data, task, early).total;
   }
 
+  // A task can carry its own, gentler penalty (`miss_pp`, e.g. Valtr's password tasks, which
+  // come back after a miss and would otherwise cost the full amount every time)
   function missPenalty(task) {
+    const own = Number(task && task.miss_pp);
+    if (task && task.miss_pp != null && Number.isFinite(own) && own >= 0) return Math.round(own);
     return Math.round(10 * severityOf(task.severity).mult);
   }
 

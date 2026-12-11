@@ -2,6 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const V = require('../js/valtr-core.js');
 const C = require('../js/classroom-core.js');
+const R = require('../js/recall-core.js');
+const E = require('../js/engine.js');
+const SyncCore = require('../js/sync-core.js');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
 
 function makeData(overrides) {
   return Object.assign({
@@ -137,4 +143,222 @@ test('Classroom: a deleted assignment removes its task; tasks from other sources
   const out = C.reconcile(data, snapshot([]), { now: NOW, seen });
   assert.deepEqual(out.deleted.map(t => t.id), ['classroom-c1-w1']);
   assert.deepEqual(data.active_tasks.map(t => t.id), ['task-1']);
+});
+
+test('Classroom: the assignment page is stored as the task link, not in the note', () => {
+  const data = makeData();
+  C.reconcile(data, snapshot([
+    { id: 'w1', courseId: 'c1', title: 'Lab', dueDate: { year: 2026, month: 12, day: 14 }, alternateLink: 'https://classroom.google.com/c/abc/a/def/details' },
+    { id: 'w2', courseId: 'c1', title: 'Quiz', dueDate: { year: 2026, month: 12, day: 15 }, alternateLink: 'https://evil.example/c/abc' }
+  ]), { now: NOW, seen: new Set() });
+  const [lab, quiz] = data.active_tasks;
+  assert.equal(lab.link, 'https://classroom.google.com/c/abc/a/def/details');
+  assert.doesNotMatch(lab.description, /https?:/);
+  assert.equal(quiz.link, undefined);
+});
+
+// ------------------------------------------------------------------ 1. Missed password tasks come back
+
+test('Valtr: a missed password task comes back as a new attempt, due the next night, with a gentler penalty', () => {
+  const data = makeData();
+  const seen = new Set();
+  const file = rotation([{ id: 1, site: 'github.com', changed: '2026-09-01', due: '2026-12-01' }]);
+  V.reconcile(data, file, { now: NOW, seen });
+  const first = data.active_tasks[0];
+  assert.equal(first.id, 'valtr-1-2026-09-01');
+  assert.equal(first.miss_pp, V.MISS_PP);
+  assert.ok(E.missPenalty(first) < E.missPenalty({ severity: first.severity }));
+
+  // 72 h after its deadline it's auto-missed and costs only MISS_PP
+  const later = new Date(E.autoMissAt(first).getTime() + 60000);
+  const missed = E.autoMissOverdue(data, later);
+  assert.equal(missed.length, 1);
+  assert.equal(missed[0].loss, V.MISS_PP);
+  assert.equal(data.history[0].pp_earned, -V.MISS_PP);
+  assert.equal(data.active_tasks.length, 0);
+
+  // The next check brings it back: a new id, a new deadline (tomorrow night), same key
+  const out = V.reconcile(data, file, { now: later, seen });
+  assert.equal(out.added.length, 1);
+  const again = data.active_tasks[0];
+  assert.equal(again.id, 'valtr-1-2026-09-01~2');
+  assert.equal(again.source_key, '1-2026-09-01');
+  assert.equal(again.attempt, 2);
+  assert.ok(new Date(again.deadline) > later);
+  assert.equal(V.reconcile(data, file, { now: later, seen }).changed, false);
+
+  // Missed again: attempt 3. Changing the password then completes the open attempt.
+  const later2 = new Date(E.autoMissAt(again).getTime() + 60000);
+  E.autoMissOverdue(data, later2);
+  V.reconcile(data, file, { now: later2, seen });
+  assert.deepEqual(data.active_tasks.map(t => t.id), ['valtr-1-2026-09-01~3']);
+  const rotated = rotation([{ id: 1, site: 'github.com', changed: '2026-12-20', due: '2027-03-20' }]);
+  const done = V.reconcile(data, rotated, { now: later2, seen });
+  assert.equal(done.completed.length, 1);
+  assert.equal(data.active_tasks.length, 0);
+});
+
+test('Valtr: a deleted or completed attempt is not brought back; Classroom and Recall misses stay missed', () => {
+  const data = makeData();
+  const seen = new Set();
+  const file = rotation([{ id: 1, site: 'github.com', changed: '2026-09-01', due: '2026-12-01' }]);
+  V.reconcile(data, file, { now: NOW, seen });
+  E.missTask(data, 'valtr-1-2026-09-01', NOW);
+  V.reconcile(data, file, { now: NOW, seen });
+  E.deleteTask(data, 'valtr-1-2026-09-01~2'); // deleted by hand
+  assert.equal(V.reconcile(data, file, { now: NOW, seen }).changed, false);
+
+  const cdata = makeData();
+  const cseen = new Set();
+  const s = snapshot([{ id: 'w1', courseId: 'c1', title: 'Lab', dueDate: { year: 2026, month: 12, day: 12 } }]);
+  C.reconcile(cdata, s, { now: NOW, seen: cseen });
+  const task = cdata.active_tasks[0];
+  assert.equal(task.miss_pp, undefined);
+  E.missTask(cdata, task.id, NOW);
+  assert.equal(cdata.history[0].pp_earned, -E.missPenalty({ severity: 'high' }));
+  assert.equal(C.reconcile(cdata, s, { now: NOW, seen: cseen }).changed, false);
+
+  const rdata = makeData();
+  const st = { day: '2026-12-11', needed: true, finished: false, total: 3, deadline: new Date(2026, 11, 11, 23).toISOString(), title: 'Revise 3', description: 'Recall: 3 cards.' };
+  R.reconcile(rdata, st, NOW, null);
+  E.missTask(rdata, 'recall-2026-12-11', NOW);
+  assert.equal(R.reconcile(rdata, st, NOW, '2026-12-11').action, 'none');
+});
+
+// ------------------------------------------------------------------ 2. Your edits win
+
+test('Sources: a title or note you edited is kept; the fields you left alone still follow the source', () => {
+  const data = makeData();
+  const seen = new Set();
+  const w = { id: 'w1', courseId: 'c1', title: 'Lab 4', dueDate: { year: 2026, month: 12, day: 14 }, dueTime: { hours: 18 } };
+  C.reconcile(data, snapshot([w]), { now: NOW, seen });
+  const t = data.active_tasks[0];
+  assert.equal(t.source_title, 'Operating Systems: Lab 4');
+  t.title = 'OS lab 4 (do part B first)'; // your edit
+
+  const renamed = Object.assign({}, w, { title: 'Lab 4 (revised)', dueDate: { year: 2026, month: 12, day: 15 } });
+  const out = C.reconcile(data, snapshot([renamed]), { now: NOW, seen });
+  assert.equal(out.updated.length, 1);
+  assert.equal(t.title, 'OS lab 4 (do part B first)');
+  assert.equal(t.source_title, 'Operating Systems: Lab 4 (revised)');
+  assert.match(t.description, /Tue 15 Dec|15 Dec|Dec 15/); // note untouched by you: follows
+  assert.equal(t.deadline, '2026-12-15T18:00:00.000Z'); // deadline still follows
+
+  // Your note edit sticks too, and once rescheduled the deadline stops following
+  t.description = 'Bring the lab kit';
+  E.rescheduleTask(data, t.id, new Date(2026, 11, 13, 9));
+  const moved = Object.assign({}, renamed, { dueDate: { year: 2026, month: 12, day: 18 } });
+  C.reconcile(data, snapshot([moved]), { now: NOW, seen });
+  assert.equal(t.description, 'Bring the lab kit');
+  assert.equal(t.deadline, new Date(2026, 11, 13, 9).toISOString());
+  assert.equal(C.reconcile(data, snapshot([moved]), { now: NOW, seen }).changed, false);
+});
+
+test('Sources: a task from before source fields existed follows once, then keeps your later edits', () => {
+  const data = makeData();
+  data.active_tasks.push({ id: 'valtr-1-2026-09-01', title: 'Change your github.com password', description: 'Valtr: due for rotation in 5 days.',
+    category: 'Lifestyle', severity: 'med', base_pp: 40, deadline: NOW.toISOString(), source: 'valtr' });
+  const file = rotation([{ id: 1, site: 'github.com', changed: '2026-09-01', due: '2026-12-15' }]);
+  V.reconcile(data, file, { now: NOW, seen: new Set(['1-2026-09-01']) });
+  const t = data.active_tasks[0];
+  assert.equal(t.description, 'Valtr: due for rotation in 4 days.');
+  assert.equal(t.source_description, 'Valtr: due for rotation in 4 days.');
+  assert.equal(t.miss_pp, V.MISS_PP);
+  t.description = 'Use the passkey this time';
+  V.reconcile(data, file, { now: new Date(2026, 11, 12, 10), seen: new Set(['1-2026-09-01']) });
+  assert.equal(t.description, 'Use the passkey this time');
+  assert.equal(t.source_description, 'Valtr: due for rotation in 3 days.');
+});
+
+test('Recall: your title edit survives new numbers and completion; the review page is the link', () => {
+  const data = makeData();
+  const st = n => ({ day: '2026-12-11', needed: true, finished: false, total: n, deadline: new Date(2026, 11, 11, 23).toISOString(),
+    title: `Revise ${n} DSA problems`, description: `Recall: ${n} cards due today.`, review_url: 'http://localhost:8000/review' });
+  R.reconcile(data, st(5), NOW, null);
+  const t = data.active_tasks[0];
+  assert.equal(t.link, 'http://localhost:8000/review');
+  t.title = 'DSA revision before lunch';
+  assert.equal(R.plan(data, st(5)).action, 'none');
+  assert.equal(R.plan(data, st(4)).action, 'update');
+  R.reconcile(data, st(4), NOW, '2026-12-11');
+  assert.equal(t.title, 'DSA revision before lunch');
+  assert.equal(t.description, 'Recall: 4 cards due today.');
+  const out = R.reconcile(data, Object.assign(st(4), { finished: true, finished_at: new Date(2026, 11, 11, 12).toISOString() }), NOW, '2026-12-11');
+  assert.equal(out.action, 'complete');
+  assert.equal(data.history[0].title, 'DSA revision before lunch');
+  // only a page on this machine is kept as a link
+  assert.equal(R.linkOf({ review_url: 'https://evil.example/review' }), null);
+});
+
+// ------------------------------------------------------------------ 4. Background checks keep undo
+
+// Loads the real store.js with a stand-in window, as the app does
+function loadStore(initial) {
+  const saved = [];
+  const win = { Motion: { Engine: E, SyncCore, Platform: { loadData: async () => ({ data: initial, status: 'ok' }), saveData: async d => { saved.push(d); return { success: true }; } }, UI: { toast() {} } } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'store.js'), 'utf8'), { window: win, console });
+  return win.Motion.Store;
+}
+
+function storeData() {
+  return makeData({ categories: [{ id: 'self', name: 'Self Study', weight: 1 }, { id: 'life', name: 'Lifestyle', weight: 1 }] });
+}
+
+test('Store: a background poll keeps undo for your last action, and isn\'t undoable itself', async () => {
+  const Store = loadStore(storeData());
+  await Store.load();
+  Store.mutate(d => E.addTask(d, { title: 'Mine', category: 'Self Study', deadline: new Date(2026, 11, 13, 18) }), { undoable: true });
+  assert.equal(Store.canUndo(), true);
+
+  // Valtr's poll adds a task in the background
+  const file = rotation([{ id: 1, site: 'github.com', changed: '2026-09-01', due: '2026-12-15' }]);
+  Store.mutate(d => V.reconcile(d, file, { now: NOW, seen: new Set() }), { background: true });
+  assert.equal(Store.canUndo(), true);
+  assert.equal(Store.get().active_tasks.length, 2);
+
+  // Undo removes only your task; the poll's task stays
+  assert.equal(Store.undo(), true);
+  assert.deepEqual(Store.get().active_tasks.map(t => t.title), ['Change your github.com password']);
+  assert.equal(Store.canUndo(), false); // the poll itself can't be undone
+});
+
+test('Store: undo after a background completion restores your record and keeps the earned PP', async () => {
+  const Store = loadStore(storeData());
+  await Store.load();
+  const file = rotation([{ id: 1, site: 'github.com', changed: '2026-09-01', due: '2026-12-15' }]);
+  Store.mutate(d => V.reconcile(d, file, { now: NOW, seen: new Set() }), { background: true });
+  Store.mutate(d => E.addTask(d, { title: 'Mine', category: 'Self Study', deadline: new Date(2026, 11, 13, 18) }), { undoable: true });
+  const mine = Store.get().active_tasks.find(t => t.title === 'Mine');
+  Store.mutate(d => { const t = d.active_tasks.find(x => x.id === mine.id); t.title = 'Mine, renamed'; return t; }, { undoable: true });
+
+  // The password gets changed: the poll completes its task in the background
+  const rotated = rotation([{ id: 1, site: 'github.com', changed: '2026-12-11', due: '2027-03-11' }]);
+  Store.mutate(d => V.reconcile(d, rotated, { now: NOW, seen: new Set(['1-2026-09-01']) }), { background: true });
+  const pp = Store.get().total_pp;
+  assert.ok(pp > 0);
+
+  assert.equal(Store.undo(), true); // the rename
+  assert.equal(Store.get().active_tasks.find(t => t.id === mine.id).title, 'Mine');
+  assert.equal(Store.undo(), true); // the add
+  assert.equal(Store.get().active_tasks.length, 0);
+  assert.equal(Store.get().total_pp, pp); // the poll's completion survived both undos
+  assert.equal(Store.get().history.length, 1);
+});
+
+test('Store: a background change to the record you just changed drops that undo step; plain changes still clear undo', async () => {
+  const Store = loadStore(storeData());
+  await Store.load();
+  const file = rotation([{ id: 1, site: 'github.com', changed: '2026-09-01', due: '2026-12-15' }]);
+  Store.mutate(d => V.reconcile(d, file, { now: NOW, seen: new Set() }), { background: true });
+  Store.mutate(d => E.addTask(d, { title: 'Mine', category: 'Self Study', deadline: new Date(2026, 11, 13, 18) }), { undoable: true });
+  Store.mutate(d => E.rescheduleTask(d, 'valtr-1-2026-09-01', new Date(2026, 11, 14, 9)), { undoable: true });
+  // The poll completes the task you just rescheduled: undoing the reschedule would revive it
+  const rotated = rotation([{ id: 1, site: 'github.com', changed: '2026-12-11', due: '2027-03-11' }]);
+  Store.mutate(d => V.reconcile(d, rotated, { now: NOW, seen: new Set(['1-2026-09-01']) }), { background: true });
+  assert.equal(Store.canUndo(), false);
+  assert.equal(Store.get().history.length, 1);
+
+  Store.mutate(d => E.addTask(d, { title: 'Again', category: 'Self Study', deadline: new Date(2026, 11, 13, 18) }), { undoable: true });
+  Store.mutate(d => { d.categories[0].active = false; return true; }); // not undoable, not background
+  assert.equal(Store.canUndo(), false);
 });

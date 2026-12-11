@@ -26,6 +26,8 @@
     const meta = [`<span><span class="dot" style="background:${cat ? esc(cat.color) : 'var(--text-3)'}"></span>${esc(task.category || 'Uncategorized')}</span>`];
     if (task.recurring && task.recurring !== 'none') meta.push(`<span class="badge repeat">${task.recurring === 'daily' ? 'DAILY' : 'WEEKLY'}</span>`);
     if (task.rescheduled) meta.push('<span class="badge resched">MOVED</span>');
+    const src = UI.sourceOf(task);
+    if (src) meta.push(`<span class="badge src" title="From ${src.label}">${icon(src.icon)}${src.label.toUpperCase()}</span>`);
     if (task.description) meta.push(`<span class="tnote">${esc(task.description)}</span>`);
     return `<div class="tcard" data-id="${esc(task.id)}" style="--cat:${cat ? esc(cat.color) : 'var(--text-3)'}">
       <div class="tcard-bg">
@@ -110,6 +112,8 @@
     const b = Engine.ppBreakdown(data, task, now);
     const sev = Engine.severityOf(task.severity);
     const late = new Date(task.deadline) < now;
+    const src = UI.sourceOf(task);
+    const canOpen = !!UI.sourceLink(task);
     P.haptic.tap();
 
     const body = el(`<div>
@@ -122,7 +126,9 @@
         <span class="pill">${icon('flag-3')}${sev.label} ×${sev.mult}</span>
         ${task.recurring && task.recurring !== 'none' ? `<span class="pill">${icon('repeat')}${task.recurring === 'daily' ? 'Every day' : 'Every week'}</span>` : ''}
         ${task.rescheduled ? `<span class="pill">${icon('calendar-repeat')}Rescheduled${task.rescheduled_reason ? ': ' + esc(task.rescheduled_reason) : ''}</span>` : ''}
+        ${src ? `<span class="pill">${icon(src.icon)}From ${src.label}</span>` : ''}
       </div>
+      ${canOpen ? `<button class="btn-secondary open-src" data-a="open">${icon('external-link')}${src.open}</button>` : ''}
       <ul class="breakdown">
         ${b.steps.map(s => `<li><span>${esc(s.label)}</span><span>${esc(s.value)}</span></li>`).join('')}
         <li class="total"><span>If you finish now</span><span>+${UI.fmtNum(b.total)} PP</span></li>
@@ -148,6 +154,7 @@
       } else if (a === 'resched') openReschedule(id);
       else if (a === 'defer') defer(id);
       else if (a === 'edit') openEditor(id);
+      else if (a === 'open') UI.openSource(task);
       else if (a === 'miss') miss(id);
       else if (a === 'delete') remove(id);
     });

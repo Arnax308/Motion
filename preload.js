@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('api', {
   setTheme: (mode) => ipcRenderer.invoke('theme:set', mode),
   netFetch: (url, init) => ipcRenderer.invoke('net:fetch', url, init),
   recallStatus: () => ipcRenderer.invoke('recall:status'),
+  openExternal: (url) => ipcRenderer.invoke('shell:open', url),
   valtrRotation: () => ipcRenderer.invoke('valtr:rotation'),
   classroom: {
     status: () => ipcRenderer.invoke('classroom:status'),

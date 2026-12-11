@@ -152,19 +152,44 @@
     changeListeners.forEach(fn => fn(data));
   }
 
+  // Keys of the records that differ between two recordMaps
+  function changedKeys(before, after) {
+    const keys = [];
+    after.forEach((json, key) => { if (before.get(key) !== json) keys.push(key); });
+    before.forEach((json, key) => { if (!after.has(key)) keys.push(key); });
+    return keys;
+  }
+
   // Run fn against the data, record what changed for sync, save and re-render.
-  // Undoable mutations can be rolled back.
+  // opts.undoable: the change can be rolled back.
+  // opts.background: housekeeping the app did on its own (a connected app's poll, auto-miss).
+  //   It isn't undoable, and it keeps your undo history: undoing your last action afterwards
+  //   rolls back only that action's records, so the background change survives. An undo step
+  //   whose records the background change touched (say, a poll completed the task you just
+  //   edited) can't be rolled back cleanly, so it and the steps before it are dropped.
+  // Anything else that can't be undone clears the undo history.
   function mutate(fn, opts) {
+    opts = opts || {};
     const before = SyncCore.recordMap(data);
-    const snapshot = opts && opts.undoable ? clone(data) : null;
+    const snapshot = opts.undoable ? clone(data) : null;
     const result = fn(data);
     SyncCore.trackChanges(data, before);
     Engine.recomputeDerived(data);
     if (snapshot && result !== null && result !== false) {
-      undoStack.push(snapshot);
+      const after = SyncCore.recordMap(data);
+      const keys = changedKeys(before, after);
+      undoStack.push({ snapshot, keys, before: keys.map(k => [k, before.has(k) ? before.get(k) : null]), rebased: false });
       if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+    } else if (opts.background) {
+      const touched = new Set(changedKeys(before, SyncCore.recordMap(data)));
+      if (touched.size) {
+        let cut = -1;
+        undoStack.forEach((entry, i) => { if (entry.keys.some(k => touched.has(k))) cut = i; });
+        undoStack = undoStack.slice(cut + 1);
+        undoStack.forEach(entry => { entry.rebased = true; });
+      }
     } else if (!snapshot) {
-      // Undoing past a change that can't be undone (like an auto-miss) would silently revert it too
+      // Undoing past a change that can't be undone would silently revert it too
       undoStack = [];
     }
     save();
@@ -173,14 +198,52 @@
     return result;
   }
 
+  // Puts the records an undo step changed back as they were, leaving every other record alone
+  function restoreRecords(d, entry) {
+    const COLLECTIONS = { task: 'active_tasks', hist: 'history', cat: 'categories' };
+    const old = entry.snapshot;
+    entry.before.forEach(([key, json]) => {
+      if (key === 'meta:baseline') {
+        const meta = JSON.parse(json);
+        d.baseline_pp = meta.baseline_pp;
+        d.baseline_best_streak = meta.baseline_best_streak;
+        return;
+      }
+      const sep = key.indexOf(':');
+      const field = COLLECTIONS[key.slice(0, sep)];
+      const id = key.slice(sep + 1);
+      if (!field) return;
+      const list = d[field];
+      const i = list.findIndex(r => r.id === id);
+      if (json === null) {
+        if (i !== -1) list.splice(i, 1);
+        return;
+      }
+      const record = JSON.parse(json);
+      if (i !== -1) { list[i] = record; return; }
+      // Back where it was, as near as the current list allows
+      const was = old[field].findIndex(r => r.id === id);
+      const nextId = was !== -1 ? old[field].slice(was + 1).map(r => r.id).find(x => list.some(r => r.id === x)) : null;
+      const at = nextId ? list.findIndex(r => r.id === nextId) : -1;
+      if (at === -1) list.push(record);
+      else list.splice(at, 0, record);
+    });
+  }
+
   // Undo restores the old records but keeps current sync bookkeeping, so the rollback
   // is recorded as a new change and reaches the other device
   function undo() {
     if (!undoStack.length) return false;
     const before = SyncCore.recordMap(data);
-    const syncState = data.sync;
-    data = undoStack.pop();
-    data.sync = syncState;
+    const entry = undoStack.pop();
+    if (entry.rebased) {
+      // A background change landed since: roll back only this step's records
+      restoreRecords(data, entry);
+    } else {
+      const syncState = data.sync;
+      data = entry.snapshot;
+      data.sync = syncState;
+    }
     SyncCore.trackChanges(data, before);
     Engine.recomputeDerived(data);
     save();

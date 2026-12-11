@@ -10,7 +10,7 @@
   function runAutoMiss() {
     const due = Store.get().active_tasks.some(t => new Date() > Engine.autoMissAt(t));
     if (!due) return false;
-    const results = Store.mutate(d => Engine.autoMissOverdue(d));
+    const results = Store.mutate(d => Engine.autoMissOverdue(d), { background: true });
     const lost = results.reduce((s, r) => s + r.loss + r.catchUpLoss, 0);
     M.UI.toast({
       title: `${results.length} overdue task${results.length === 1 ? ' was' : 's were'} marked missed`,

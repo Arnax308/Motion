@@ -298,6 +298,8 @@
       : `<span class="uncat" title="This category was deleted"><span class="dot" style="background:var(--text-3)"></span>${esc(task.category || 'Uncategorized')}</span>`];
     if (task.recurring && task.recurring !== 'none') parts.push(`<span class="tag tag-repeat">${task.recurring === 'daily' ? 'DAILY' : 'WEEKLY'}</span>`);
     if (task.rescheduled) parts.push(`<span class="tag tag-resched" title="${esc(task.rescheduled_reason || 'Rescheduled')}">RESCHEDULED</span>`);
+    const src = UI.sourceOf(task);
+    if (src) parts.push(`<span class="tag tag-src" title="From ${src.label}">${icon(src.icon)}${src.label.toUpperCase()}</span>`);
     if (task.description) parts.push(`<span class="note">${icon('notes')} ${esc(task.description)}</span>`);
     return parts.join('');
   }
@@ -308,9 +310,11 @@
     return `<span class="pp">+${UI.fmtNum(b.total)}<small>${why}</small></span>`;
   }
 
-  function toolsHtml() {
+  function toolsHtml(task) {
+    const src = UI.sourceLink(task) ? UI.sourceOf(task) : null;
     return `<div class="r-tools">
       <button class="icon-btn ok" data-act="complete" title="Complete">${icon('check')}</button>
+      ${src ? `<button class="icon-btn" data-act="open" title="${src.open}" aria-label="${src.open}">${icon('external-link')}</button>` : ''}
       <button class="icon-btn" data-act="reschedule" title="Reschedule">${icon('calendar-repeat')}</button>
       <button class="icon-btn" data-act="defer" title="Defer (no PP change)">${icon('player-pause')}</button>
       <button class="icon-btn" data-act="more" title="More">${icon('dots')}</button>
@@ -323,7 +327,7 @@
     return `<div class="row" data-id="${esc(task.id)}">
       <button class="check sev-${esc(task.severity || 'med')}" data-act="check" aria-label="Complete ${esc(task.title)}">${icon('check')}</button>
       <div class="r-body"><div class="r-title">${esc(task.title)}</div><div class="r-meta">${metaHtml(task, data)}</div></div>
-      ${toolsHtml()}
+      ${toolsHtml(task)}
       <span class="sev sev-${esc(task.severity || 'med')}">${sev.short}${task.severity === 'life_changing' ? ' ×5' : ''}</span>
       <span class="due ${due.cls}">${due.text}</span>
       ${ppHtml(task, data, now)}
@@ -338,7 +342,7 @@
         <button class="check sev-${esc(task.severity || 'med')}" data-act="check" aria-label="Complete ${esc(task.title)}">${icon('check')}</button>
         <div class="r-body"><div class="r-title">${esc(task.title)}</div><div class="r-meta" style="flex-wrap:wrap">${metaHtml(task, data)}</div></div>
       </div>
-      ${toolsHtml()}
+      ${toolsHtml(task)}
       <div class="bcard-foot"><span class="sev sev-${esc(task.severity || 'med')}">${sev.short}</span><span class="due ${due.cls}">${due.text}</span>${ppHtml(task, data, now)}</div>
     </div>`;
   }
@@ -354,6 +358,7 @@
       if (act === 'check' || act === 'complete') complete(id, item.querySelector('.check'), item);
       else if (act === 'reschedule') openReschedule(id);
       else if (act === 'defer') defer(id);
+      else if (act === 'open') openLink(id);
       else if (act === 'more') openMore(id, actEl);
       else openEdit(id);
     });
@@ -412,10 +417,20 @@
     if (res) UI.toast({ title: 'Task deleted', body: res.title, icon: 'trash', tone: 'danger', undo: true });
   }
 
+  function openLink(id) {
+    const task = findTask(id);
+    if (!task) return;
+    UI.openSource(task).then(ok => {
+      if (!ok) UI.toast({ title: 'Couldn’t open that page', body: task.link, icon: 'external-link', tone: 'danger' });
+    });
+  }
+
   function openMore(id, anchor) {
     const task = findTask(id);
     if (!task) return;
+    const src = UI.sourceLink(task) ? UI.sourceOf(task) : null;
     UI.menu(anchor, [
+      ...(src ? [{ label: src.open, icon: 'external-link', onSelect: () => openLink(id) }, 'sep'] : []),
       { label: 'Edit', icon: 'pencil', onSelect: () => openEdit(id) },
       { label: 'Reschedule', icon: 'calendar-repeat', onSelect: () => openReschedule(id) },
       { label: 'Defer', icon: 'player-pause', hint: '±0 PP', onSelect: () => defer(id) },

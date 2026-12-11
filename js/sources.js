@@ -34,7 +34,7 @@
     // Dry run on a copy: only touch the store (and sync) when something changes
     const probe = reconcile(JSON.parse(JSON.stringify(Store.get())), new Set(s));
     if (!probe.changed) return probe;
-    const out = Store.mutate(d => reconcile(d, s));
+    const out = Store.mutate(d => reconcile(d, s), { background: true }); // keeps your undo history
     saveSeen(source, s);
     return out;
   }

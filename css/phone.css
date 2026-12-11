@@ -228,6 +228,10 @@ i.ti { font-size: 20px; line-height: 1; }
 .badge { font-size: 10.5px; font-weight: 700; letter-spacing: 0.3px; padding: 2px 6px; border-radius: 5px; }
 .badge.repeat { color: var(--blue); background: var(--blue-soft); }
 .badge.resched { color: var(--gold); background: var(--gold-soft); }
+/* Where a task came from: neutral, since it carries no game meaning */
+.badge.src { display: inline-flex; align-items: center; gap: 3px; color: var(--text-2); background: var(--elev); box-shadow: inset 0 0 0 1px var(--border); }
+.badge.src i.ti { font-size: 12px; }
+.open-src { margin-bottom: 16px; }
 
 /* CHIPS / SEGMENTS */
 .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 16px; margin: 0 -16px; }

@@ -31,7 +31,7 @@
       if (!status) return;
       const p = RecallCore.plan(Store.get(), status, createdDay());
       if (p.action === 'none') return;
-      const out = Store.mutate(d => RecallCore.reconcile(d, status, new Date(), createdDay()));
+      const out = Store.mutate(d => RecallCore.reconcile(d, status, new Date(), createdDay()), { background: true });
       if (out.action === 'add' || out.action === 'add-complete') rememberCreated(status.day);
       if (out.result) {
         M.UI.toast({

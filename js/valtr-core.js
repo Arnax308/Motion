@@ -9,6 +9,9 @@
    - delete it from Valtr, or give it a longer rotation period -> the task goes away
    At most MAX_OPEN are open at once (the most overdue first), so an old vault doesn't flood
    the list; the next one appears when you finish one.
+   A password task that gets missed (72 h overdue) comes back as a new attempt due the next
+   night, so an overdue password never drops out of sight; each miss costs MISS_PP, less than
+   a normal task's, because it keeps coming back until the password is changed.
    ========================================================================== */
 
 (function (root) {
@@ -19,6 +22,7 @@
   const LEAD_DAYS = 7;
   const MAX_OPEN = 3;
   const BASE_PP = 40;
+  const MISS_PP = 5;
   const DUE_HOUR = 21; // the task's deadline: 9 PM on the due date (or the day after it first shows, if already overdue)
 
   function localDate(iso) {
@@ -91,11 +95,13 @@
       seen: opts.seen,
       gone: gone(file),
       maxOpen: MAX_OPEN,
+      respawnMissed: true,
+      missPp: MISS_PP,
       category: SourcesCore.pickCategory(data, [/secur|password|admin/i, /life/i, /personal/i])
     });
   }
 
-  const ValtrCore = { SOURCE, LEAD_DAYS, MAX_OPEN, items, reconcile };
+  const ValtrCore = { SOURCE, LEAD_DAYS, MAX_OPEN, MISS_PP, items, reconcile };
   root.Motion = root.Motion || {};
   root.Motion.ValtrCore = ValtrCore;
   if (typeof module !== 'undefined' && module.exports) module.exports = ValtrCore;

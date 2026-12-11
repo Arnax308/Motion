@@ -387,8 +387,44 @@
     return { el: root, get: () => new Date(value) };
   }
 
+  // CONNECTED APPS: where a task came from, and opening its page
+  const SOURCES = {
+    recall: { label: 'Recall', icon: 'brain', open: 'Open in Recall' },
+    valtr: { label: 'Valtr', icon: 'key', open: 'Open in Valtr' },
+    classroom: { label: 'Classroom', icon: 'school', open: 'Open in Classroom' }
+  };
+
+  function sourceOf(task) {
+    return (task && SOURCES[task.source]) || null;
+  }
+
+  // The task's page, if this device can open it: the laptop asks the main process (which
+  // only opens Recall and Classroom pages); the phone opens Classroom pages in the browser
+  // and can't reach Recall, which runs on the laptop.
+  function sourceLink(task) {
+    if (!task || !task.link || !sourceOf(task)) return null;
+    if (window.api && window.api.openExternal) return task.link;
+    if (M.Platform && M.Platform.kind !== 'electron' && /^https:\/\/classroom\.google\.com\//.test(task.link)) return task.link;
+    return null;
+  }
+
+  function openSource(task) {
+    const link = sourceLink(task);
+    if (!link) return Promise.resolve(false);
+    if (window.api && window.api.openExternal) return window.api.openExternal(link);
+    // Android: a link to another site leaves the app's web view for the browser
+    const a = document.createElement('a');
+    a.href = link;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return Promise.resolve(true);
+  }
+
   M.UI = {
-    esc, icon, el,
+    esc, icon, el, sourceOf, sourceLink, openSource,
     fmtNum, fmtTime, fmtDay, fmtShortDate, fmtMonth, fmtDuration, fmtSigned, toHHMM,
     popover, closePopover, menu, dialog, confirm, closeTop, isLayerOpen,
     toast, ppFloat, whenPicker, defaultDue

@@ -123,7 +123,9 @@ Connections shows how each one is doing.
   picks a couple of problems you haven't touched in a while. `RECALL_URL` picks another port.
 - **Valtr** (passwords): Valtr writes `rotation.json` next to its vault (site names and rotation
   dates only). A password due for rotation within 7 days, or overdue, becomes "Change your
-  <site> password", at most 3 at a time. Changing the password in Valtr completes it.
+  <site> password", at most 3 at a time. Changing the password in Valtr completes it. If one
+  is missed (72 h overdue) it costs 5 PP and comes straight back, due the next night, until
+  the password is changed.
   Motion looks for `../Password-Manager-ML-main/desktop/rotation.json`; `VALTR_ROTATION_FILE`
   points elsewhere.
 - **Google Classroom**: assignments with a due date, from classes where you are a *student*
@@ -133,6 +135,11 @@ Connections shows how each one is doing.
   then Sign in. Access is read-only; the sign-in is kept in Motion's profile folder, encrypted
   with Windows' keychain. If the OAuth consent screen is in *Testing*, Google signs you out
   every 7 days.
+
+These tasks carry a small badge saying where they came from. Recall and Classroom tasks have
+an Open action (Recall's review page; the assignment in Classroom, also on the phone). Rename a
+task or change its note and Motion keeps your version; the fields you didn't touch keep
+following the app. A check running in the background never costs you Ctrl+Z.
 
 Task titles (including Valtr site names and class names) sync through your Firebase project.
 

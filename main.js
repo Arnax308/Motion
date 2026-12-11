@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, shell } = require('electron');
 const path = require('path');
 const dataFile = require('./data-file');
 const connections = require('./connections');
@@ -16,6 +16,17 @@ const RECALL_STATUS_URL = (() => {
     return fallback;
   }
 })();
+
+// Pages a task's Open action may show in your browser: Recall's own pages (on this machine,
+// at its usual port or RECALL_URL's) and Google Classroom. Nothing else is opened.
+function isOpenable(raw) {
+  let u;
+  try { u = new URL(raw); } catch (e) { return false; }
+  if (u.username || u.password) return false;
+  if (u.protocol === 'https:' && u.hostname === 'classroom.google.com' && !u.port) return true;
+  const recallPorts = new Set(['8000', new URL(RECALL_STATUS_URL).port || '80']);
+  return u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname) && recallPorts.has(u.port || '80');
+}
 
 // For test runs: a separate profile (local storage, Classroom sign-in) and no sync, so a
 // throwaway MOTION_DATA_FILE never reaches your phone
@@ -100,6 +111,12 @@ if (!app.requestSingleInstanceLock()) {
       } catch (e) {
         return null;
       }
+    });
+    // A task's Open action. The window itself still never navigates away (see createWindow).
+    ipcMain.handle('shell:open', async (event, url) => {
+      if (typeof url !== 'string' || !isOpenable(url)) return false;
+      await shell.openExternal(url);
+      return true;
     });
     // Valtr's password rotation dates and Google Classroom (see connections.js)
     connections.register(ipcMain, () => mainWindow);
