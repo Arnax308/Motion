@@ -1,9 +1,26 @@
 const { app, BrowserWindow, ipcMain, nativeTheme } = require('electron');
 const path = require('path');
 const dataFile = require('./data-file');
+const connections = require('./connections');
 
 let mainWindow;
 const SYNC_HOSTS = ['firestore.googleapis.com', 'identitytoolkit.googleapis.com', 'securetoken.googleapis.com'];
+// Recall (the DSA revision app) runs on this machine; Motion only ever reads its daily status.
+// RECALL_URL can point at another port, but only on this machine.
+const RECALL_STATUS_URL = (() => {
+  const fallback = 'http://127.0.0.1:8000/api/motion';
+  try {
+    const u = new URL('/api/motion', process.env.RECALL_URL || fallback);
+    return ['127.0.0.1', 'localhost'].includes(u.hostname) && u.protocol === 'http:' ? u.href : fallback;
+  } catch (e) {
+    return fallback;
+  }
+})();
+
+// For test runs: a separate profile (local storage, Classroom sign-in) and no sync, so a
+// throwaway MOTION_DATA_FILE never reaches your phone
+if (process.env.MOTION_USER_DATA) app.setPath('userData', path.resolve(process.env.MOTION_USER_DATA));
+const NO_SYNC = process.env.MOTION_NO_SYNC === '1';
 
 // Packaged builds can't write inside the app archive, so they keep data in the user profile
 const DATA_FILE = process.env.MOTION_DATA_FILE
@@ -37,7 +54,7 @@ function createWindow() {
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', e => e.preventDefault());
 
-  mainWindow.loadFile('index.html');
+  mainWindow.loadFile('index.html', NO_SYNC ? { search: 'nosync' } : undefined);
 }
 
 // Two running copies would overwrite each other's saves
@@ -74,6 +91,18 @@ if (!app.requestSingleInstanceLock()) {
       const res = await fetch(url, { method: init.method, headers: init.headers, body: init.body });
       return { ok: res.ok, status: res.status, text: await res.text() };
     });
+    // Today's DSA revision from Recall, or null when Recall isn't running. Fixed URL: the page can't
+    // point this anywhere else.
+    ipcMain.handle('recall:status', async () => {
+      try {
+        const res = await fetch(RECALL_STATUS_URL, { signal: AbortSignal.timeout(4000) });
+        return res.ok ? await res.json() : null;
+      } catch (e) {
+        return null;
+      }
+    });
+    // Valtr's password rotation dates and Google Classroom (see connections.js)
+    connections.register(ipcMain, () => mainWindow);
     ipcMain.handle('theme:set', (event, mode) => {
       nativeTheme.themeSource = ['light', 'dark'].includes(mode) ? mode : 'system';
       if (mainWindow) mainWindow.setBackgroundColor(themeBackground());

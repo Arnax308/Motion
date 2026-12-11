@@ -302,6 +302,10 @@
     // Pull the other device's changes first so the auto-miss doesn't fight them
     await M.Sync.start(5000);
     M.Lifecycle.runAutoMiss();
+    // Today's DSA revision task from Recall (desktop only; does nothing if Recall isn't running)
+    if (M.Recall) M.Recall.start();
+    // Password rotations from Valtr and assignments from Google Classroom (desktop only)
+    if (M.Sources) M.Sources.start();
 
     // Keep relative times fresh and catch tasks that pass the auto-miss window
     setInterval(() => {

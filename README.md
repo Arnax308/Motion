@@ -113,6 +113,32 @@ The phone app is the same code wrapped with [Capacitor](https://capacitorjs.com)
 - A morning summary at 8:00
 - A streak reminder at 8 PM, only if you haven't finished anything that day
 
+## 🔗 Connections to your other apps (laptop only)
+
+The laptop app makes tasks from your other apps; the phone gets them through sync. Settings ›
+Connections shows how each one is doing.
+
+- **Recall** (DSA revision, `http://127.0.0.1:8000`): one task a day, "Revise N DSA problems",
+  that completes itself when you finish the day's reviews. On a day with nothing due, Recall
+  picks a couple of problems you haven't touched in a while. `RECALL_URL` picks another port.
+- **Valtr** (passwords): Valtr writes `rotation.json` next to its vault (site names and rotation
+  dates only). A password due for rotation within 7 days, or overdue, becomes "Change your
+  <site> password", at most 3 at a time. Changing the password in Valtr completes it.
+  Motion looks for `../Password-Manager-ML-main/desktop/rotation.json`; `VALTR_ROTATION_FILE`
+  points elsewhere.
+- **Google Classroom**: assignments with a due date, from classes where you are a *student*
+  (classes you teach or TA are skipped). The teacher moving the date moves the task; turning
+  the assignment in completes it. Set up once: in Google Cloud, turn on the Classroom API and
+  create an OAuth client of type *Desktop app*; in Settings › Connections choose its JSON file,
+  then Sign in. Access is read-only; the sign-in is kept in Motion's profile folder, encrypted
+  with Windows' keychain. If the OAuth consent screen is in *Testing*, Google signs you out
+  every 7 days.
+
+Task titles (including Valtr site names and class names) sync through your Firebase project.
+
+For a test run that can't touch your real data or phone: set `MOTION_DATA_FILE` to a copy,
+`MOTION_USER_DATA` to an empty folder and `MOTION_NO_SYNC=1`.
+
 ## 🧪 Tests
 
 ```bash
@@ -136,6 +162,7 @@ These cover:
 - `js/platform.js`: storage for Electron, Android and the browser preview
 - `js/sync-core.js`, `js/sync.js`, `js/firestore.js`, `js/sync-client.js`: merging, the sync loop, the Firestore REST client and when to sync
 - `js/alerts-core.js`, `js/alerts.js`, `js/mobile.js`: phone alerts and Android glue
+- `connections.js` (main process), `js/recall*.js`, `js/sources*.js`, `js/valtr-core.js`, `js/classroom-core.js`: tasks from Recall, Valtr and Google Classroom
 - `runners/background-main.js`: the Android background sync that runs while the app is closed
 - `android/`, `capacitor.config.json`, `scripts/`: the Android project and its build and setup scripts
 - `js/ui.js`: popovers, dialogs, toasts and the date and time picker

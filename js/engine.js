@@ -217,7 +217,7 @@
   let idSeq = 0;
   function newId(prefix) {
     idSeq = (idSeq + 1) % 100000;
-    return `${prefix}-${Date.now()}-${idSeq}${Math.floor(Math.random() * 1000)}`;
+    return `${prefix}-${Date.now()}-${idSeq}${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`; // fixed-width tail: 1+234 vs 12+34 can't collide
   }
 
   // Ids are deterministic, so a record may already exist (e.g. merged from the other device)

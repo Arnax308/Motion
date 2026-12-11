@@ -1,5 +1,6 @@
 /* ==========================================================================
-   SETTINGS VIEW — sync status and, on the phone, alert preferences.
+   SETTINGS VIEW — sync status, on the phone alert preferences, on the laptop the
+   connections to your other apps.
    ========================================================================== */
 
 (function () {
@@ -10,6 +11,8 @@
   const LEAD_OPTIONS = [[0, 'Off'], [15, '15 minutes before'], [30, '30 minutes before'], [60, '1 hour before'], [120, '2 hours before']];
 
   let root;
+  let classroom = null; // last status from main.js
+  let classroomBusy = false;
 
   function init(pageEl) {
     root = pageEl;
@@ -23,6 +26,10 @@
         M.Alerts.sendTest();
       } else if (btn.dataset.act === 'permissions') {
         M.Alerts.requestPermissions().then(render);
+      } else if (btn.dataset.act.startsWith('classroom-')) {
+        classroomAction(btn.dataset.act.slice('classroom-'.length));
+      } else if (btn.dataset.act === 'valtr-check') {
+        M.Sources.checkValtr();
       } else if (btn.dataset.act === 'toggle-due') {
         const prefs = M.Alerts.getPrefs();
         M.Alerts.setPrefs({ atDeadline: !prefs.atDeadline }).then(render);
@@ -35,6 +42,78 @@
       M.Alerts.setPrefs({ [field]: value }).then(render);
     });
     M.Sync.onStatus(() => { if (root.classList.contains('on')) render(); });
+    if (M.Sources && M.Sources.available()) {
+      M.Sources.onChange(() => { if (root.classList.contains('on')) render(); });
+      refreshClassroom();
+    }
+  }
+
+  async function refreshClassroom() {
+    classroom = await window.api.classroom.status();
+    if (root.classList.contains('on')) render();
+  }
+
+  async function classroomAction(what) {
+    if (classroomBusy) return;
+    classroomBusy = true;
+    render();
+    try {
+      if (what === 'pick') classroom = await window.api.classroom.pickClient();
+      else if (what === 'sign-in') {
+        render();
+        classroom = await window.api.classroom.signIn();
+        if (classroom.signedIn) M.Sources.checkClassroom(true);
+      } else if (what === 'sign-out') {
+        classroom = await window.api.classroom.signOut();
+        M.UI.toast({ title: 'Signed out of Google Classroom', body: 'Its tasks stay; no new ones will be added.', icon: 'logout' });
+      } else if (what === 'refresh') await M.Sources.checkClassroom(true);
+    } finally {
+      classroomBusy = false;
+      refreshClassroom();
+    }
+  }
+
+  const ago = d => d ? new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+
+  function connectionsCard() {
+    if (!M.Sources || !M.Sources.available()) return '';
+    const st = M.Sources.status();
+    const r = M.Recall ? M.Recall.status() : null;
+    const v = st.valtr;
+    const c = classroom || { configured: false, signedIn: false };
+    const cs = st.classroom;
+    const recallLine = r ? (r.needed ? `${esc(r.title)}${r.finished ? ' · done' : ''}` : 'Nothing to revise today')
+      : 'Not running (start Recall to get revision tasks)';
+    const valtrLine = !v.at ? 'Checking…' : !v.found ? 'No rotation dates yet: open Valtr once and it writes them'
+      : v.count ? `${v.count} password${v.count === 1 ? '' : 's'} due for rotation within ${M.ValtrCore.LEAD_DAYS} days` : 'No password is due for rotation this week';
+    let classroomBody;
+    if (!c.configured) {
+      classroomBody = `<div class="settings-row"><span>${icon('school')} Google Classroom</span>
+          <button class="btn btn-sm" data-act="classroom-pick" ${classroomBusy ? 'disabled' : ''}>${icon('file-upload')}Choose OAuth client…</button></div>
+        <p class="field-hint">Motion signs in with your own Google Cloud OAuth client (type <b>Desktop app</b>, with the Classroom API turned on in its project). Download its JSON from Google Cloud › Credentials and choose it here.</p>`;
+    } else if (!c.signedIn) {
+      classroomBody = `<div class="settings-row"><span>${icon('school')} Google Classroom</span>
+          <span class="grow"></span>
+          <button class="btn btn-sm" data-act="classroom-pick" ${classroomBusy ? 'disabled' : ''}>Change client…</button>
+          <button class="btn btn-sm btn-primary" data-act="classroom-sign-in" ${classroomBusy ? 'disabled' : ''}>${icon('brand-google')}${c.signingIn || classroomBusy ? 'Waiting for the browser…' : 'Sign in'}</button></div>
+        <p class="field-hint">Opens Google in your browser. Motion asks for read-only access to your classes and your own coursework.</p>`;
+    } else {
+      classroomBody = `<div class="settings-row"><span>${icon('school')} Google Classroom</span>
+          <span class="grow"></span>
+          <button class="btn btn-sm" data-act="classroom-refresh" ${classroomBusy ? 'disabled' : ''}>${icon('refresh')}Check now</button>
+          <button class="btn btn-sm" data-act="classroom-sign-out" ${classroomBusy ? 'disabled' : ''}>Sign out</button></div>
+        <p class="field-hint">${cs.at ? `${cs.courses} class${cs.courses === 1 ? '' : 'es'} you’re a student in · ${cs.count} assignment${cs.count === 1 ? '' : 's'} due in the next ${M.ClassroomCore.LOOKAHEAD_DAYS} days · checked ${ago(cs.at)}` : 'Checking…'}.
+          Classes you teach or TA are skipped. Turning an assignment in completes its task.</p>`;
+    }
+    const err = c.error || cs.error;
+    return `<div class="card settings-card">
+      <div class="card-h">Connections</div>
+      <div class="settings-row"><span>${icon('brain')} Recall</span><span class="muted conn-state">${recallLine}</span></div>
+      <div class="settings-row"><span>${icon('key')} Valtr</span><span class="muted conn-state">${valtrLine}</span></div>
+      <p class="field-hint">Valtr shares only site names and rotation dates, never usernames or passwords. Task titles sync to your phone through Firebase.</p>
+      ${classroomBody}
+      ${err ? `<p class="field-error">${esc(err)}</p>` : ''}
+    </div>`;
   }
 
   const describeSync = s => M.Sync.describe(s);
@@ -85,6 +164,7 @@
       <div class="page-body settings">
         ${syncCard()}
         ${alertsCard()}
+        ${connectionsCard()}
       </div>`;
   }
 

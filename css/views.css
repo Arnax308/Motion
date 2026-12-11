@@ -358,5 +358,8 @@
 .sync-state { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }
 .settings-row .select, .settings-row .input { width: auto; min-width: 170px; }
+.settings-row .conn-state { text-align: right; }
+.settings-row > span:first-child > .ti { margin-right: 4px; color: var(--text-3); }
+.settings-row .btn + .btn { margin-left: -4px; }
 .perm-warn { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: var(--radius); background: var(--gold-soft); color: var(--gold); font-size: 12px; }
 .perm-warn span { flex: 1; }
