@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T00:00:00Z",
+  "title": "Design System: Motion",
+  "extensions": {
+    "colorMeta": {
+      "drive-violet": { "role": "primary", "displayName": "Drive Violet", "canonical": "#8B5CF6", "tonalRamp": ["#1e1338", "#2e1c5c", "#4a2c94", "#6d3fd6", "#8B5CF6", "#A78BFA", "#c9b5fc", "#ece5fe"] },
+      "points-gold": { "role": "secondary", "displayName": "Points Gold", "canonical": "#F5B544", "tonalRamp": ["#2b1d05", "#4d340a", "#7a5310", "#B7791F", "#F5B544", "#f8c873", "#fbdca5", "#fdf1d9"] },
+      "streak-ember": { "role": "secondary", "displayName": "Streak Ember", "canonical": "#FB923C" },
+      "done-green": { "role": "secondary", "displayName": "Done Green", "canonical": "#34D399" },
+      "miss-red": { "role": "secondary", "displayName": "Miss Red", "canonical": "#F87171" },
+      "neutral-blue": { "role": "secondary", "displayName": "Neutral Blue", "canonical": "#60A5FA" },
+      "ink-black": { "role": "neutral", "displayName": "Ink Black", "canonical": "#0B0B0F", "tonalRamp": ["#0B0B0F", "#111116", "#16161D", "#1C1C25", "#1F1F29", "#23232D", "#2F2F3B", "#6E6E7C"] }
+    },
+    "typographyMeta": {
+      "page-title": { "displayName": "Page title", "purpose": "One per laptop page." },
+      "phone-title": { "displayName": "Phone title", "purpose": "Phone screen headers." },
+      "body": { "displayName": "Body", "purpose": "Laptop text and task titles." },
+      "meta": { "displayName": "Meta", "purpose": "Category, notes, hints, group headers." },
+      "tag": { "displayName": "Tag", "purpose": "Uppercase labels: DAILY, RESCHEDULED, source badges." },
+      "number": { "displayName": "Number", "purpose": "PP, due times and counts in rows." }
+    },
+    "shadows": [
+      { "name": "shadow-pop", "value": "0 12px 32px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.3)", "purpose": "Popovers, menus, dialogs, toasts (dark theme)." },
+      { "name": "focus-glow", "value": "0 0 0 3px rgba(139,92,246,0.14)", "purpose": "Focused inputs and quick add." }
+    ],
+    "motion": [
+      { "name": "ease-phone", "value": "cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Phone screens, sheets, press feedback." },
+      { "name": "hover", "value": "0.15s", "purpose": "Laptop hover and colour transitions." },
+      { "name": "pp-float", "value": "1.1s ease-out", "purpose": "Earned PP floats up from the check." }
+    ],
+    "breakpoints": [
+      { "name": "rail", "value": "1200px" },
+      { "name": "stats", "value": "1100px" }
+    ]
+  },
+  "components": [
+    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "The one action that moves the game forward.", "html": "<button class=\"ds-btn ds-btn-primary\">New task</button>", "css": ".ds-btn { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:8px; border:1px solid #2F2F3B; background:#16161D; color:#EDEDF2; font:600 13px Inter, system-ui, sans-serif; cursor:pointer; transition:background .15s, border-color .15s; } .ds-btn-primary { background:#8B5CF6; border-color:#8B5CF6; color:#fff; } .ds-btn-primary:hover { background:#A78BFA; border-color:#A78BFA; } .ds-btn:focus-visible { outline:2px solid #8B5CF6; outline-offset:2px; } .ds-btn:active { transform:translateY(1px); }" },
+    { "name": "Secondary Button", "kind": "button", "refersTo": "button-secondary", "description": "Everything that isn't the main action.", "html": "<button class=\"ds-btn2\">See all tasks</button>", "css": ".ds-btn2 { height:32px; padding:0 12px; border-radius:8px; border:1px solid #2F2F3B; background:#16161D; color:#EDEDF2; font:600 13px Inter, system-ui, sans-serif; cursor:pointer; } .ds-btn2:hover { background:#1F1F29; } .ds-btn2:focus-visible { outline:2px solid #8B5CF6; outline-offset:2px; } .ds-btn2:active { background:#1C1C25; }" },
+    { "name": "Chip", "kind": "chip", "refersTo": "chip", "description": "Quick-add settings.", "html": "<button class=\"ds-chip\">Medium ×1</button>", "css": ".ds-chip { height:26px; padding:0 9px; border-radius:6px; background:#1C1C25; border:1px solid #23232D; color:#A3A3B0; font:500 12px Inter, system-ui, sans-serif; cursor:pointer; } .ds-chip:hover { border-color:#2F2F3B; color:#EDEDF2; } .ds-chip:focus-visible { outline:2px solid #8B5CF6; outline-offset:2px; } .ds-chip:active { border-color:#8B5CF6; }" },
+    { "name": "Severity pill", "kind": "chip", "refersTo": "tag", "description": "Severity on a task row.", "html": "<span class=\"ds-sev\">MED</span>", "css": ".ds-sev { font:600 10.5px 'JetBrains Mono', monospace; padding:2px 7px; border-radius:5px; background:rgba(245,181,68,.12); color:#F5B544; }" },
+    { "name": "Source badge", "kind": "chip", "refersTo": "tag", "description": "Where a task came from; neutral by rule.", "html": "<span class=\"ds-src\">VALTR</span>", "css": ".ds-src { display:inline-flex; align-items:center; gap:4px; font:600 10.5px Inter, system-ui, sans-serif; letter-spacing:.3px; padding:1px 6px; border-radius:4px; background:#1C1C25; color:#A3A3B0; }" },
+    { "name": "Input", "kind": "input", "refersTo": "input", "description": "Text fields in dialogs.", "html": "<input class=\"ds-input\" placeholder=\"Title\">", "css": ".ds-input { width:100%; background:#16161D; border:1px solid #2F2F3B; border-radius:8px; padding:7px 10px; color:#EDEDF2; font:13px Inter, system-ui, sans-serif; outline:none; } .ds-input:focus { border-color:#8B5CF6; box-shadow:0 0 0 3px rgba(139,92,246,.14); } .ds-input:hover { border-color:#3a3a48; }" },
+    { "name": "Task row", "kind": "custom", "refersTo": "task-row", "description": "The laptop signature: check, title, meta, severity, due, PP.", "html": "<div class=\"ds-row\"><span class=\"ds-check\"></span><div class=\"ds-body\"><div>Change your github.com password</div><div class=\"ds-meta\">Lifestyle · VALTR</div></div><span class=\"ds-due\">21:00</span><span class=\"ds-pp\">+40</span></div>", "css": ".ds-row { display:flex; align-items:center; gap:12px; padding:10px 8px; border-bottom:1px solid #23232D; color:#EDEDF2; font:14px/1.5 Inter, system-ui, sans-serif; } .ds-row:hover { background:#1F1F29; border-radius:8px; } .ds-check { width:18px; height:18px; border-radius:50%; border:1.5px solid #F5B544; } .ds-body { flex:1; } .ds-meta { font-size:12px; color:#6E6E7C; } .ds-due { font:500 12px 'JetBrains Mono', monospace; color:#A3A3B0; } .ds-pp { font:700 13px 'JetBrains Mono', monospace; color:#F5B544; }" }
+  ],
+  "narrative": {
+    "northStar": "The Scoreboard After Dark",
+    "overview": "Motion is a scoreboard for one player, lit for late nights. The room is near-black and quiet; what glows is the score. Every surface is a dark, flat panel separated by hairlines, and colour is spent only where the game is: violet for drive and the next action, gold for points, ember for the streak, green for done, red for missed or late. The owner reads it at a glance, the way a player reads a HUD, so numbers sit in a monospace face and always line up.",
+    "keyCharacteristics": [
+      "Dark-first, with a complete light theme driven by the same token names.",
+      "Flat tonal layers (bg, panel, card, raised) divided by 1px hairlines; shadows only on things that float.",
+      "Colour is semantic and scarce: every hue maps to a game concept.",
+      "Numbers (PP, times, counts, levels) are set in JetBrains Mono.",
+      "Tabler outline icons at 17px (laptop) and 20px (phone)."
+    ],
+    "rules": [
+      { "name": "The Every-Hue-Means-Something Rule", "body": "A colour is only used for its game meaning: gold is points, red is loss or lateness, green is done, blue is neutral or deferred, violet is action. Anything without a game meaning (labels, provenance, metadata) is neutral grey.", "section": "colors" },
+      { "name": "The Soft-Behind-Signal Rule", "body": "A coloured label sits on its own `-soft` tint, never on another hue and never as solid fill, except the check circle when done.", "section": "colors" },
+      { "name": "The Mono-for-Money Rule", "body": "PP, due times, counts, levels and durations are always mono, so columns of numbers align and read as a score.", "section": "typography" },
+      { "name": "The Only-Floaters-Cast Rule", "body": "If it doesn't float over other content, it has no shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use the CSS custom properties in `css/tokens.css` (`--accent`, `--gold`, `--card`, `--border`…) so light and dark themes both work.",
+      "Do set PP, times and counts in `var(--mono)`.",
+      "Do show what a task is worth (gold `+N`) and what slipping costs (red) right where the decision is made.",
+      "Do keep laptop and phone in step: a new row element on `js/views/tasks.js` needs its counterpart in `js/phone/task-ui.js`.",
+      "Do use Tabler outline icons (`ti ti-*`) at the established sizes."
+    ],
+    "donts": [
+      "Don't introduce a new hue, or use a signal colour for something that isn't its game meaning.",
+      "Don't add shadows to inline surfaces (rows, cards, chips); use tonal layers and hairlines.",
+      "Don't use decorative gradients; the phone hero card's single violet glow is the only one.",
+      "Don't hide PP or penalties behind a click.",
+      "Don't add a confirmation dialog to capture or completion; undo covers mistakes."
+    ]
+  }
+}
