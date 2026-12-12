@@ -28,8 +28,9 @@
     if (task.rescheduled) meta.push('<span class="badge resched">MOVED</span>');
     const src = UI.sourceOf(task);
     if (src) meta.push(`<span class="badge src" title="From ${src.label}">${icon(src.icon)}${src.label.toUpperCase()}</span>`);
-    if (task.description) meta.push(`<span class="tnote">${esc(task.description)}</span>`);
-    return `<div class="tcard" data-id="${esc(task.id)}" style="--cat:${cat ? esc(cat.color) : 'var(--text-3)'}">
+    const late = new Date(task.deadline) < now;
+    const tier = b.timing === 'late' ? 'late' : UI.tierOf(b.total);
+    return `<div class="tcard ${late ? 'late' : ''}" data-id="${esc(task.id)}" style="--cat:${cat ? esc(cat.color) : 'var(--text-3)'}">
       <div class="tcard-bg">
         <span class="done-hint">${icon('circle-check')}Complete</span>
         <div class="actions">
@@ -38,9 +39,9 @@
         </div>
       </div>
       <div class="tcard-body">
-        <button class="tcheck sev-${esc(task.severity || 'med')}" data-act="check" aria-label="Complete ${esc(task.title)}">${icon('check')}</button>
+        <button class="tcheck" data-act="check" aria-label="Complete ${esc(task.title)}">${icon('check')}</button>
         <div class="tmain"><div class="ttitle">${esc(task.title)}</div><div class="tmeta">${meta.join('')}</div></div>
-        <div class="tside"><span class="tdue ${due.cls}">${due.text}</span><span class="tpp" title="${TIMING[b.timing]}">+${UI.fmtNum(b.total)}</span></div>
+        <div class="tside"><span class="tdue ${due.cls}">${due.text}</span><span class="tpp tier ${tier}" title="${TIMING[b.timing]}">+${UI.fmtNum(b.total)}</span></div>
       </div>
     </div>`;
   }

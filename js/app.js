@@ -62,6 +62,7 @@
 
   function renderAll() {
     renderSidebar();
+    renderTopbar();
     renderCurrent();
     if (TASK_PAGES.includes(M.State.page)) renderRail();
   }
@@ -102,19 +103,91 @@
     const ring = $('[data-player] .ring');
     const pulsing = ring && ring.classList.contains('pulse');
     $('[data-player]').innerHTML = `
-      <div class="player-top">
-        <div class="ring ${pulsing ? 'pulse' : ''}" style="--p:${Math.round(lp.ratio * 100)}"><b>${lp.level}</b></div>
-        <div><div class="p-title">${esc(lp.title)}</div>
-          <div class="p-sub">Level ${lp.level}${lp.nextTitle ? ` · ${esc(lp.nextTitle)} at ${lp.nextTitleLevel}` : ''}</div></div>
-      </div>
-      <div class="xp" title="${UI.fmtNum(lp.pp - lp.start)} / ${UI.fmtNum(lp.next - lp.start)} PP this level"><div style="width:${Math.round(lp.ratio * 100)}%"></div></div>
-      <div class="xp-row"><span>${UI.fmtNum(lp.pp)} PP</span><span>${UI.fmtNum(lp.toNext)} to Lvl ${lp.level + 1}</span></div>
-      <div class="stats-mini">
-        <div title="Current streak">${icon('flame')}<span>${streak}<small>day streak</small></span></div>
-        <div title="Best streak">${icon('trophy')}<span>${best}<small>best</small></span></div>
+      <div class="player-kit" aria-hidden="true"></div>
+      <div class="player-body">
+        <div class="ring ${pulsing ? 'pulse' : ''}" style="--p:${Math.round(lp.ratio * 100)}" title="${UI.fmtNum(lp.toNext)} PP to level ${lp.level + 1}"><b>${lp.level}</b></div>
+        <div class="p-title">${esc(lp.title)}</div>
+        <div class="p-sub">${UI.fmtNum(lp.pp)} PP${lp.nextTitle ? ` · ${esc(lp.nextTitle)} at ${lp.nextTitleLevel}` : ''}</div>
+        <div class="stats-mini">
+          <div title="Current streak">${streak}<small>streak</small></div>
+          <div title="Best streak">${best}<small>best</small></div>
+        </div>
       </div>`;
-    $('[data-player] .stats-mini div:first-child i').style.color = 'var(--streak)';
-    $('[data-player] .stats-mini div:last-child i').style.color = 'var(--gold)';
+  }
+
+  // TOP BAR: this week's scoreline and the LATEST ticker
+  function weekResults(data, now) {
+    const from = Engine.startOfWeek(now);
+    const r = { done: 0, deferred: 0, missed: 0, pp: 0 };
+    data.history.forEach(h => {
+      if (new Date(h.completion_time) < from) return;
+      if (h.status === 'completed') r.done++;
+      else if (h.status === 'deferred') r.deferred++;
+      else if (h.status === 'missed') r.missed++;
+      r.pp += h.pp_earned || 0;
+    });
+    return r;
+  }
+
+  function renderTopbar() {
+    const data = Store.get();
+    const now = new Date();
+    const w = weekResults(data, now);
+    $('[data-scoreline]').innerHTML = `
+      <span class="score" title="This week: done, deferred, missed">
+        <span class="lbl">This week</span>
+        <span class="w"><b>${w.done}</b>done</span><span class="sep">·</span>
+        <span class="d"><b>${w.deferred}</b>deferred</span><span class="sep">·</span>
+        <span class="l"><b>${w.missed}</b>missed</span>
+      </span>
+      <span class="grow"></span>
+      <span class="pp-week">Week PP<b class="${w.pp < 0 ? 'neg' : ''}">${UI.fmtSigned(w.pp)}</b></span>`;
+
+    const items = tickerItems(data, now);
+    const ticker = $('[data-ticker]');
+    ticker.hidden = !items.length;
+    if (!items.length) { ticker.innerHTML = ''; return; }
+    const run = items.map(t => `<span class="ticker-item">${t}</span>`).join('');
+    // Rewriting the same items would restart the scroll, so only swap when they change
+    if (ticker.dataset.run === run) return;
+    ticker.dataset.run = run;
+    // The run is doubled so the loop is seamless; the copy is hidden from screen readers
+    ticker.innerHTML = `<span class="ticker-tag">Latest</span>
+      <div class="ticker-track"><div class="ticker-run">${run}<span aria-hidden="true" style="display:contents">${run}</span></div></div>`;
+  }
+
+  // Stakes first (what's about to be lost, what's up for grabs), then recent results
+  function tickerItems(data, now) {
+    const out = [];
+    const overdue = data.active_tasks.filter(t => new Date(t.deadline) < now)
+      .sort((a, b) => Engine.autoMissAt(a) - Engine.autoMissAt(b))[0];
+    if (overdue) out.push(`${esc(overdue.title)} auto-misses in <b class="neg">${UI.fmtDuration(Engine.autoMissAt(overdue) - now)}</b>`);
+    const biggest = data.active_tasks
+      .map(t => ({ t, pp: Engine.ppBreakdown(data, t, now).total }))
+      .filter(x => new Date(x.t.deadline) >= now)
+      .sort((a, b) => b.pp - a.pp)[0];
+    if (biggest) out.push(`Biggest on the table: ${esc(biggest.t.title)} · <b class="pos">+${UI.fmtNum(biggest.pp)}</b>`);
+    const streak = Engine.effectiveStreak(data, now);
+    if (streak) out.push(`Streak alive: <b>${streak} day${streak === 1 ? '' : 's'}</b>`);
+
+    // Recent results, with repeats of the same task and outcome folded into one line
+    const seen = new Map();
+    data.history.slice()
+      .sort((a, b) => new Date(b.completion_time) - new Date(a.completion_time))
+      .slice(0, 12)
+      .forEach(h => {
+        const key = h.title + '|' + h.status;
+        const g = seen.get(key) || { h, n: 0, pp: 0 };
+        g.n++; g.pp += h.pp_earned || 0;
+        seen.set(key, g);
+      });
+    [...seen.values()].slice(0, 3).forEach(({ h, n, pp }) => {
+      const times = n > 1 ? `${n}× ` : '';
+      if (h.status === 'completed') out.push(`<b class="pos">${UI.fmtSigned(pp)}</b> ${times}${esc(h.title)} done`);
+      else if (h.status === 'missed') out.push(`<b class="neg">${UI.fmtSigned(pp)}</b> ${times}${esc(h.title)} missed`);
+      else if (h.status === 'deferred') out.push(`${times}${esc(h.title)} deferred`);
+    });
+    return out;
   }
 
   function renderSyncPill() {
@@ -146,39 +219,65 @@
 
     const daily = Engine.dailyAggregate(data.history);
     const weekStart = Engine.startOfWeek(now);
-    const week = [];
+    const days = [];
     for (let i = 0; i < 7; i++) {
       const d = Engine.addDays(weekStart, i);
       const key = Engine.dateKey(d);
-      const agg = daily[key];
-      let cls = '', inner = '';
-      if (agg && agg.completed && !agg.missed) { cls = 'full'; inner = icon('check'); }
-      else if (agg && agg.completed) cls = 'part';
-      else if (agg && agg.missed) { cls = 'miss'; inner = icon('x'); }
-      if (key === todayKey) cls += ' now';
-      week.push(`<div>${'MTWTFSS'[i]}<div class="d ${cls}" title="${UI.fmtDay(d)}${agg ? `: ${agg.completed} done, ${agg.missed} missed` : ''}">${inner}</div></div>`);
+      days.push({ d, key, agg: daily[key], now: key === todayKey });
     }
+    const top = Math.max(1, ...days.map(x => Math.abs(x.agg ? x.agg.pp : 0)));
+    const bars = days.map((x, i) => {
+      const pp = x.agg ? x.agg.pp : 0;
+      const h = pp ? Math.max(4, Math.round(Math.abs(pp) / top * 56)) : 3;
+      const tip = `${UI.fmtDay(x.d)}: ${x.agg ? `${x.agg.completed} done, ${x.agg.missed} missed, ${UI.fmtSigned(pp)} PP` : 'nothing yet'}`;
+      return `<div class="${x.now ? 'now' : ''}" title="${tip}"><i class="${!pp ? 'nil' : pp < 0 ? 'neg' : ''}" style="height:${h}px"></i>${'MTWTFSS'[i]}</div>`;
+    }).join('');
+    const w = weekResults(data, now);
+    const played = w.done + w.deferred + w.missed;
 
     const streak = Engine.effectiveStreak(data, now);
-    const streakText = !streak ? 'Finish a task today to start a streak'
-      : data.last_completion_date === todayKey ? `<b>${streak} day${streak === 1 ? '' : 's'}</b> — today’s covered`
-        : `<b>${streak} day${streak === 1 ? '' : 's'}</b> — finish a task today to keep it`;
+    const best = Math.max(data.best_streak || 0, streak);
+    // Last seven days, oldest first: filled when you finished something that day
+    const last7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const key = Engine.dateKey(Engine.addDays(now, -i));
+      last7.push(`<i class="${daily[key] && daily[key].completed ? 'on' : ''} ${i === 0 ? 'now' : ''}"></i>`);
+    }
+    const streakNote = !streak ? 'Finish a task to start one'
+      : data.last_completion_date === todayKey ? 'Today’s covered' : 'Finish one today to keep it';
+
+    const lp = Engine.levelProgress(data.total_pp);
 
     $('.rail').innerHTML = `
-      <div class="card">
-        <div class="card-h">Today’s progress<span class="muted">${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></div>
-        <div class="today-prog">
-          <div class="big-ring" style="--p:${pct}"><div>${done}/${total}<small>done</small></div></div>
-          <div class="kv">
-            <span>Earned today<b class="${net < 0 ? 'neg' : 'gold'}">${UI.fmtSigned(net)} PP</b></span>
-            <span>Still on the table<b>+${UI.fmtNum(onTable)} PP</b></span>
-          </div>
+      <div class="card level-card">
+        <div class="kit" aria-hidden="true"></div>
+        <div class="in">
+          <div class="badge" title="Level ${lp.level}">${lp.level}</div>
+          <div class="big">${UI.fmtNum(lp.pp)}<small>PP</small></div>
+          <div class="title">${esc(lp.title)}</div>
+          <div class="xp" title="${UI.fmtNum(lp.pp - lp.start)} / ${UI.fmtNum(lp.next - lp.start)} PP this level"><div style="width:${Math.round(lp.ratio * 100)}%"></div></div>
+          <div class="xp-row"><span>${UI.fmtNum(lp.toNext)} PP to level ${lp.level + 1}</span>${lp.nextTitle ? `<span>${esc(lp.nextTitle)} at ${lp.nextTitleLevel}</span>` : ''}</div>
         </div>
       </div>
-      <div class="card">
-        <div class="card-h">This week<button class="link" data-goto="stats">View stats</button></div>
-        <div class="week">${week.join('')}</div>
-        <div class="streak-line">${icon('flame')}<span>${streakText}</span></div>
+      <div class="tiles-2">
+        <div class="card tile" style="--c:var(--pitch)">
+          <div class="card-h">Today${icon('target')}</div>
+          <div class="big-ring" style="--p:${pct}"><div>${done}/${total}<small>done</small></div></div>
+          <div class="today-kv"><span>Earned<b class="${net < 0 ? 'neg' : 'gold'}">${UI.fmtSigned(net)}</b></span><span style="text-align:right">On table<b>+${UI.fmtNum(onTable)}</b></span></div>
+        </div>
+        <div class="card tile" style="--c:var(--tang)">
+          <div class="card-h">Streak${icon('flame')}</div>
+          <div class="streak-v">${streak}<small>day${streak === 1 ? '' : 's'}</small></div>
+          <div class="streak-days" title="The last seven days">${last7.join('')}</div>
+          <div class="streak-note">${streakNote}</div>
+          <div class="streak-note">Best ${best}</div>
+        </div>
+      </div>
+      <div class="card tile" style="--c:var(--cyan)">
+        <div class="card-h">This week<button class="link" data-goto="stats">Stats</button></div>
+        <div class="week-bars">${bars}</div>
+        <div class="wdl"><span class="w"><b>${w.done}</b>Done</span><span class="d"><b>${w.deferred}</b>Deferred</span><span class="l"><b>${w.missed}</b>Missed</span></div>
+        <div class="split">${played ? `<i style="flex:${w.done};background:var(--pitch)"></i><i style="flex:${w.deferred};background:var(--flood)"></i><i style="flex:${w.missed};background:var(--derby)"></i>` : ''}</div>
       </div>
       ${breakdownCard(data, now)}`;
   }
@@ -190,7 +289,7 @@
         .find(t => new Date(t.deadline) >= now) || data.active_tasks[0];
     }
     if (!task) {
-      return `<div class="card"><div class="card-h">How PP works</div>
+      return `<div class="card tile" style="--c:var(--violet)"><div class="card-h">How PP works</div>
         <ul class="breakdown">
           <li><span>Base PP you set</span><span>100</span></li>
           <li><span>Done 1h+ early / late</span><span>×2 / ×½</span></li>
@@ -203,7 +302,7 @@
     const tip = b.timing === 'early' ? 'If you finish it now.'
       : b.timing === 'ontime' ? 'Within the last hour: no early bonus.'
         : 'Already late: PP is halved.';
-    return `<div class="card">
+    return `<div class="card tile" style="--c:var(--violet)">
       <div class="card-h">How “+${UI.fmtNum(b.total)}” is worked out</div>
       <div class="breakdown-title" title="${esc(task.title)}">${esc(task.title)}</div>
       <ul class="breakdown">

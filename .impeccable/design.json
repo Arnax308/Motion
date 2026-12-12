@@ -1,77 +1,672 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-11T00:00:00Z",
+  "generatedAt": "2026-12-12T12:02:43Z",
   "title": "Design System: Motion",
   "extensions": {
     "colorMeta": {
-      "drive-violet": { "role": "primary", "displayName": "Drive Violet", "canonical": "#8B5CF6", "tonalRamp": ["#1e1338", "#2e1c5c", "#4a2c94", "#6d3fd6", "#8B5CF6", "#A78BFA", "#c9b5fc", "#ece5fe"] },
-      "points-gold": { "role": "secondary", "displayName": "Points Gold", "canonical": "#F5B544", "tonalRamp": ["#2b1d05", "#4d340a", "#7a5310", "#B7791F", "#F5B544", "#f8c873", "#fbdca5", "#fdf1d9"] },
-      "streak-ember": { "role": "secondary", "displayName": "Streak Ember", "canonical": "#FB923C" },
-      "done-green": { "role": "secondary", "displayName": "Done Green", "canonical": "#34D399" },
-      "miss-red": { "role": "secondary", "displayName": "Miss Red", "canonical": "#F87171" },
-      "neutral-blue": { "role": "secondary", "displayName": "Neutral Blue", "canonical": "#60A5FA" },
-      "ink-black": { "role": "neutral", "displayName": "Ink Black", "canonical": "#0B0B0F", "tonalRamp": ["#0B0B0F", "#111116", "#16161D", "#1C1C25", "#1F1F29", "#23232D", "#2F2F3B", "#6E6E7C"] }
+      "tang": {
+        "role": "primary",
+        "displayName": "Tang Orange",
+        "canonical": "#FF6D00",
+        "tonalRamp": [
+          "#2E1300",
+          "#572400",
+          "#8A3A00",
+          "#C25100",
+          "#FF6D00",
+          "#FF8A33",
+          "#FFBE8C",
+          "#FFEBDB"
+        ],
+        "dayKit": "#E85F00"
+      },
+      "tang-hi": {
+        "role": "primary",
+        "displayName": "Tang Ink",
+        "canonical": "#FF8A33",
+        "tonalRamp": [
+          "#2E1300",
+          "#572400",
+          "#8A3A00",
+          "#C25100",
+          "#FF6D00",
+          "#FF8A33",
+          "#FFBE8C",
+          "#FFEBDB"
+        ],
+        "dayKit": "#B84A00"
+      },
+      "flood": {
+        "role": "primary",
+        "displayName": "Floodlight Yellow",
+        "canonical": "#FFE600",
+        "tonalRamp": [
+          "#2B2700",
+          "#524A00",
+          "#857800",
+          "#BFAD00",
+          "#FFE600",
+          "#FFEE5C",
+          "#FFF5A3",
+          "#FFFCE0"
+        ],
+        "dayKit": "#FFD600"
+      },
+      "derby": {
+        "role": "secondary",
+        "displayName": "Derby Red",
+        "canonical": "#FF2D55",
+        "tonalRamp": [
+          "#2A0C1F",
+          "#57061A",
+          "#8F0A2A",
+          "#E0123A",
+          "#FF2D55",
+          "#FF4D6D",
+          "#FF9EB0",
+          "#FDE7EC"
+        ],
+        "dayKit": "#E0123A"
+      },
+      "derby-fill": {
+        "role": "secondary",
+        "displayName": "Derby Fill",
+        "canonical": "#E0123A",
+        "tonalRamp": [
+          "#2A0C1F",
+          "#57061A",
+          "#8F0A2A",
+          "#E0123A",
+          "#FF2D55",
+          "#FF4D6D",
+          "#FF9EB0",
+          "#FDE7EC"
+        ],
+        "dayKit": "#E0123A"
+      },
+      "red-deep": {
+        "role": "secondary",
+        "displayName": "Red Deep",
+        "canonical": "#2A0C1F",
+        "tonalRamp": [
+          "#2A0C1F",
+          "#57061A",
+          "#8F0A2A",
+          "#E0123A",
+          "#FF2D55",
+          "#FF4D6D",
+          "#FF9EB0",
+          "#FDE7EC"
+        ],
+        "dayKit": "#FDE7EC"
+      },
+      "red-ink": {
+        "role": "secondary",
+        "displayName": "Red Ink",
+        "canonical": "#FF4D6D",
+        "tonalRamp": [
+          "#2A0C1F",
+          "#57061A",
+          "#8F0A2A",
+          "#B80D30",
+          "#FF2D55",
+          "#FF4D6D",
+          "#FF9EB0",
+          "#FDE7EC"
+        ],
+        "dayKit": "#B80D30"
+      },
+      "pitch": {
+        "role": "secondary",
+        "displayName": "Pitch Green",
+        "canonical": "#00D45E",
+        "tonalRamp": [
+          "#00220F",
+          "#00451F",
+          "#007A36",
+          "#00A347",
+          "#00D45E",
+          "#3DF08B",
+          "#9AF7C1",
+          "#E0FDEC"
+        ],
+        "dayKit": "#00A347"
+      },
+      "cyan": {
+        "role": "secondary",
+        "displayName": "Broadcast Cyan",
+        "canonical": "#00E5FF",
+        "tonalRamp": [
+          "#002A30",
+          "#004D57",
+          "#00728A",
+          "#0091AD",
+          "#00E5FF",
+          "#5CEFFF",
+          "#A3F6FF",
+          "#E0FCFF"
+        ],
+        "dayKit": "#0091AD"
+      },
+      "violet": {
+        "role": "secondary",
+        "displayName": "Elite Violet",
+        "canonical": "#8B5CFF",
+        "tonalRamp": [
+          "#170B3D",
+          "#2B1670",
+          "#3C1D9A",
+          "#6A3BF0",
+          "#8B5CFF",
+          "#A98BFF",
+          "#CDBCFF",
+          "#EFE9FF"
+        ],
+        "dayKit": "#6A3BF0"
+      },
+      "violet-ink": {
+        "role": "secondary",
+        "displayName": "Violet Ink",
+        "canonical": "#A98BFF",
+        "tonalRamp": [
+          "#170B3D",
+          "#2B1670",
+          "#3C1D9A",
+          "#5A2FD6",
+          "#8B5CFF",
+          "#A98BFF",
+          "#CDBCFF",
+          "#EFE9FF"
+        ],
+        "dayKit": "#5A2FD6"
+      },
+      "night-ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#070B1F",
+        "tonalRamp": [
+          "#04071A",
+          "#070B1F",
+          "#0B1130",
+          "#0F173A",
+          "#18214A",
+          "#1C2754",
+          "#8C96C4",
+          "#F8F9FF"
+        ],
+        "dayKit": "#EEF1FB"
+      },
+      "night-panel": {
+        "role": "neutral",
+        "displayName": "Night Panel",
+        "canonical": "#0B1130",
+        "tonalRamp": [
+          "#04071A",
+          "#070B1F",
+          "#0B1130",
+          "#0F173A",
+          "#18214A",
+          "#1C2754",
+          "#8C96C4",
+          "#F8F9FF"
+        ],
+        "dayKit": "#FFFFFF"
+      },
+      "night-card": {
+        "role": "neutral",
+        "displayName": "Night Card",
+        "canonical": "#0F173A",
+        "tonalRamp": [
+          "#04071A",
+          "#070B1F",
+          "#0B1130",
+          "#0F173A",
+          "#18214A",
+          "#1C2754",
+          "#8C96C4",
+          "#F8F9FF"
+        ],
+        "dayKit": "#FFFFFF"
+      },
+      "night-elev": {
+        "role": "neutral",
+        "displayName": "Night Elev",
+        "canonical": "#18214A",
+        "tonalRamp": [
+          "#04071A",
+          "#070B1F",
+          "#0B1130",
+          "#0F173A",
+          "#18214A",
+          "#1C2754",
+          "#8C96C4",
+          "#F8F9FF"
+        ],
+        "dayKit": "#E6EAF7"
+      },
+      "night-hover": {
+        "role": "neutral",
+        "displayName": "Night Hover",
+        "canonical": "#1C2754",
+        "tonalRamp": [
+          "#04071A",
+          "#070B1F",
+          "#0B1130",
+          "#0F173A",
+          "#18214A",
+          "#1C2754",
+          "#8C96C4",
+          "#F8F9FF"
+        ],
+        "dayKit": "#DEE3F4"
+      },
+      "ticker-black": {
+        "role": "neutral",
+        "displayName": "Ticker Black",
+        "canonical": "#04071A",
+        "tonalRamp": [
+          "#04071A",
+          "#070B1F",
+          "#0B1130",
+          "#0F173A",
+          "#18214A",
+          "#1C2754",
+          "#8C96C4",
+          "#F8F9FF"
+        ]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Text",
+        "canonical": "#F8F9FF",
+        "tonalRamp": [
+          "#0B1130",
+          "#3E4770",
+          "#5E6790",
+          "#8C96C4",
+          "#B2BADE",
+          "#D5DAF0",
+          "#EEF1FB",
+          "#F8F9FF"
+        ],
+        "dayKit": "#0B1130"
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Text Secondary",
+        "canonical": "#B2BADE",
+        "tonalRamp": [
+          "#0B1130",
+          "#3E4770",
+          "#5E6790",
+          "#8C96C4",
+          "#B2BADE",
+          "#D5DAF0",
+          "#EEF1FB",
+          "#F8F9FF"
+        ],
+        "dayKit": "#3E4770"
+      },
+      "text-tertiary": {
+        "role": "neutral",
+        "displayName": "Text Tertiary",
+        "canonical": "#8C96C4",
+        "tonalRamp": [
+          "#0B1130",
+          "#3E4770",
+          "#5E6790",
+          "#8C96C4",
+          "#B2BADE",
+          "#D5DAF0",
+          "#EEF1FB",
+          "#F8F9FF"
+        ],
+        "dayKit": "#5E6790"
+      },
+      "on-flood": {
+        "role": "neutral",
+        "displayName": "On Kit (navy)",
+        "canonical": "#070B1F",
+        "tonalRamp": [
+          "#04071A",
+          "#070B1F",
+          "#0B1130",
+          "#0F173A",
+          "#18214A",
+          "#1C2754",
+          "#8C96C4",
+          "#F8F9FF"
+        ],
+        "dayKit": "#0B1130"
+      },
+      "tier-ink": {
+        "role": "neutral",
+        "displayName": "Tier Ink",
+        "canonical": "#0B1130",
+        "tonalRamp": [
+          "#04071A",
+          "#070B1F",
+          "#0B1130",
+          "#0F173A",
+          "#18214A",
+          "#1C2754",
+          "#8C96C4",
+          "#F8F9FF"
+        ]
+      }
     },
     "typographyMeta": {
-      "page-title": { "displayName": "Page title", "purpose": "One per laptop page." },
-      "phone-title": { "displayName": "Phone title", "purpose": "Phone screen headers." },
-      "body": { "displayName": "Body", "purpose": "Laptop text and task titles." },
-      "meta": { "displayName": "Meta", "purpose": "Category, notes, hints, group headers." },
-      "tag": { "displayName": "Tag", "purpose": "Uppercase labels: DAILY, RESCHEDULED, source badges." },
-      "number": { "displayName": "Number", "purpose": "PP, due times and counts in rows." }
+      "page-heading": {
+        "displayName": "Page heading",
+        "purpose": "One per laptop page; the count beside it is an outline."
+      },
+      "phone-title": {
+        "displayName": "Phone title",
+        "purpose": "Phone screen headers."
+      },
+      "dialog-title": {
+        "displayName": "Dialog title",
+        "purpose": "Dialog and sheet headings."
+      },
+      "plate": {
+        "displayName": "Plate",
+        "purpose": "Skewed group and section captions."
+      },
+      "ui-label": {
+        "displayName": "UI label",
+        "purpose": "Field labels, tile headers, chips, tags, due times."
+      },
+      "score-display": {
+        "displayName": "Score display",
+        "purpose": "Level total and other hero numbers."
+      },
+      "score-figure": {
+        "displayName": "Score figure",
+        "purpose": "Tier tags and inline PP figures."
+      },
+      "task-title": {
+        "displayName": "Task title",
+        "purpose": "Laptop task titles, single line."
+      },
+      "phone-task-title": {
+        "displayName": "Phone task title",
+        "purpose": "Phone task titles, two-line clamp."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Category, notes and secondary lines under titles."
+      }
     },
     "shadows": [
-      { "name": "shadow-pop", "value": "0 12px 32px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.3)", "purpose": "Popovers, menus, dialogs, toasts (dark theme)." },
-      { "name": "focus-glow", "value": "0 0 0 3px rgba(139,92,246,0.14)", "purpose": "Focused inputs and quick add." }
+      {
+        "name": "shadow-pop",
+        "value": "0 16px 40px -10px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.35)",
+        "dayValue": "0 16px 40px -12px rgba(11, 17, 48, 0.25), 0 2px 6px rgba(11, 17, 48, 0.08)",
+        "purpose": "Popovers, menus, dialogs, toasts."
+      },
+      {
+        "name": "shadow-btn",
+        "value": "0 6px 18px -8px rgba(255, 230, 0, 0.75)",
+        "dayValue": "0 6px 16px -8px rgba(160, 130, 0, 0.6)",
+        "purpose": "Primary buttons and the phone action button."
+      },
+      {
+        "name": "shadow-nav",
+        "value": "0 8px 20px -8px rgba(255, 109, 0, 0.75)",
+        "dayValue": "0 8px 18px -8px rgba(232, 95, 0, 0.6)",
+        "purpose": "Active sidebar pill and active phone nav icon."
+      },
+      {
+        "name": "card-ring",
+        "value": "0 0 0 4px var(--card)",
+        "purpose": "Seats the level badge and rings onto the kit stripes."
+      }
     ],
+    "gradients": [
+      {
+        "name": "tier-bronze",
+        "value": "linear-gradient(180deg, #F7C99B, #C98552 60%, #8F5427)",
+        "purpose": "PP under 100."
+      },
+      {
+        "name": "tier-silver",
+        "value": "linear-gradient(180deg, #FFFFFF, #CFD5DF 55%, #9AA3B3)",
+        "purpose": "PP 100 to 199."
+      },
+      {
+        "name": "tier-gold",
+        "value": "linear-gradient(180deg, #FFF6B5, #F4C430 55%, #C9971C)",
+        "purpose": "PP 200 to 399."
+      },
+      {
+        "name": "tier-elite",
+        "value": "linear-gradient(180deg, #6A3BF0, #3C1D9A)",
+        "purpose": "PP 400 and up, with a 2px cyan inset rim."
+      },
+      {
+        "name": "stripes",
+        "value": "repeating-linear-gradient(115deg, var(--tang) 0 22px, #FFFFFF 22px 34px, var(--tang) 34px 56px, var(--violet) 56px 60px)",
+        "purpose": "Top band of the player card, level card and phone hero only."
+      },
+      {
+        "name": "glow",
+        "value": "radial-gradient(60rem 30rem at 12% -12%, rgba(255, 109, 0, 0.13), transparent 60%), radial-gradient(50rem 28rem at 100% 0%, rgba(139, 92, 255, 0.16), transparent 60%)",
+        "dayValue": "radial-gradient(60rem 30rem at 12% -12%, rgba(232, 95, 0, 0.08), transparent 60%), radial-gradient(50rem 28rem at 100% 0%, rgba(106, 59, 240, 0.08), transparent 60%)",
+        "purpose": "Floodlight glow on the page ground."
+      },
+      {
+        "name": "xp",
+        "value": "linear-gradient(90deg, var(--tang), var(--flood))",
+        "purpose": "Level progress bars."
+      }
+    ],
+    "heatScale": {
+      "dark": [
+        "#18214A",
+        "rgba(255, 109, 0, 0.35)",
+        "rgba(255, 109, 0, 0.65)",
+        "#FF6D00",
+        "#FFE600"
+      ],
+      "day": [
+        "#E2E6F4",
+        "rgba(232, 95, 0, 0.3)",
+        "rgba(232, 95, 0, 0.6)",
+        "#E85F00",
+        "#B84A00"
+      ]
+    },
+    "skew": {
+      "name": "skew",
+      "value": "-12deg",
+      "purpose": "Plates, NEXT UP tags, streak day blocks; inner text counter-skewed."
+    },
+    "phoneRadii": {
+      "r-sm": "8px",
+      "r": "12px",
+      "r-lg": "14px"
+    },
     "motion": [
-      { "name": "ease-phone", "value": "cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Phone screens, sheets, press feedback." },
-      { "name": "hover", "value": "0.15s", "purpose": "Laptop hover and colour transitions." },
-      { "name": "pp-float", "value": "1.1s ease-out", "purpose": "Earned PP floats up from the check." }
+      {
+        "name": "ease-out-back-soft",
+        "value": "cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Popovers (0.14s), dialogs (0.22s), toasts (0.26s), PP float (1.1s), bars and progress fills; phone --ease for screens, sheets and cards."
+      },
+      {
+        "name": "hover",
+        "value": "0.12s to 0.15s",
+        "purpose": "Background, border and colour transitions on rows, buttons, nav."
+      },
+      {
+        "name": "ticker",
+        "value": "70s linear infinite",
+        "purpose": "LATEST ticker scroll; paused on hover, stopped under prefers-reduced-motion."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition durations collapse to ~0",
+        "purpose": "Global prefers-reduced-motion override on laptop and phone."
+      }
     ],
     "breakpoints": [
-      { "name": "rail", "value": "1200px" },
-      { "name": "stats", "value": "1100px" }
-    ]
+      {
+        "name": "rail-drop",
+        "value": "1200px",
+        "purpose": "Below this the right rail is hidden."
+      },
+      {
+        "name": "stats-collapse",
+        "value": "1100px",
+        "purpose": "Stats grid to one column, KPIs to two."
+      }
+    ],
+    "layout": {
+      "sidebar-w": "236px",
+      "rail-w": "330px",
+      "nav-h (phone)": "66px"
+    },
+    "fonts": {
+      "source": "@fontsource (self-hosted; CSP font-src 'self' data:)",
+      "families": [
+        "Inter 400/500/600/700",
+        "Anton 400",
+        "Barlow Condensed 600/700/800/900 + 700/800/900 italic (laptop), 800/900 italic (phone)"
+      ]
+    }
   },
   "components": [
-    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "The one action that moves the game forward.", "html": "<button class=\"ds-btn ds-btn-primary\">New task</button>", "css": ".ds-btn { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:8px; border:1px solid #2F2F3B; background:#16161D; color:#EDEDF2; font:600 13px Inter, system-ui, sans-serif; cursor:pointer; transition:background .15s, border-color .15s; } .ds-btn-primary { background:#8B5CF6; border-color:#8B5CF6; color:#fff; } .ds-btn-primary:hover { background:#A78BFA; border-color:#A78BFA; } .ds-btn:focus-visible { outline:2px solid #8B5CF6; outline-offset:2px; } .ds-btn:active { transform:translateY(1px); }" },
-    { "name": "Secondary Button", "kind": "button", "refersTo": "button-secondary", "description": "Everything that isn't the main action.", "html": "<button class=\"ds-btn2\">See all tasks</button>", "css": ".ds-btn2 { height:32px; padding:0 12px; border-radius:8px; border:1px solid #2F2F3B; background:#16161D; color:#EDEDF2; font:600 13px Inter, system-ui, sans-serif; cursor:pointer; } .ds-btn2:hover { background:#1F1F29; } .ds-btn2:focus-visible { outline:2px solid #8B5CF6; outline-offset:2px; } .ds-btn2:active { background:#1C1C25; }" },
-    { "name": "Chip", "kind": "chip", "refersTo": "chip", "description": "Quick-add settings.", "html": "<button class=\"ds-chip\">Medium ×1</button>", "css": ".ds-chip { height:26px; padding:0 9px; border-radius:6px; background:#1C1C25; border:1px solid #23232D; color:#A3A3B0; font:500 12px Inter, system-ui, sans-serif; cursor:pointer; } .ds-chip:hover { border-color:#2F2F3B; color:#EDEDF2; } .ds-chip:focus-visible { outline:2px solid #8B5CF6; outline-offset:2px; } .ds-chip:active { border-color:#8B5CF6; }" },
-    { "name": "Severity pill", "kind": "chip", "refersTo": "tag", "description": "Severity on a task row.", "html": "<span class=\"ds-sev\">MED</span>", "css": ".ds-sev { font:600 10.5px 'JetBrains Mono', monospace; padding:2px 7px; border-radius:5px; background:rgba(245,181,68,.12); color:#F5B544; }" },
-    { "name": "Source badge", "kind": "chip", "refersTo": "tag", "description": "Where a task came from; neutral by rule.", "html": "<span class=\"ds-src\">VALTR</span>", "css": ".ds-src { display:inline-flex; align-items:center; gap:4px; font:600 10.5px Inter, system-ui, sans-serif; letter-spacing:.3px; padding:1px 6px; border-radius:4px; background:#1C1C25; color:#A3A3B0; }" },
-    { "name": "Input", "kind": "input", "refersTo": "input", "description": "Text fields in dialogs.", "html": "<input class=\"ds-input\" placeholder=\"Title\">", "css": ".ds-input { width:100%; background:#16161D; border:1px solid #2F2F3B; border-radius:8px; padding:7px 10px; color:#EDEDF2; font:13px Inter, system-ui, sans-serif; outline:none; } .ds-input:focus { border-color:#8B5CF6; box-shadow:0 0 0 3px rgba(139,92,246,.14); } .ds-input:hover { border-color:#3a3a48; }" },
-    { "name": "Task row", "kind": "custom", "refersTo": "task-row", "description": "The laptop signature: check, title, meta, severity, due, PP.", "html": "<div class=\"ds-row\"><span class=\"ds-check\"></span><div class=\"ds-body\"><div>Change your github.com password</div><div class=\"ds-meta\">Lifestyle · VALTR</div></div><span class=\"ds-due\">21:00</span><span class=\"ds-pp\">+40</span></div>", "css": ".ds-row { display:flex; align-items:center; gap:12px; padding:10px 8px; border-bottom:1px solid #23232D; color:#EDEDF2; font:14px/1.5 Inter, system-ui, sans-serif; } .ds-row:hover { background:#1F1F29; border-radius:8px; } .ds-check { width:18px; height:18px; border-radius:50%; border:1.5px solid #F5B544; } .ds-body { flex:1; } .ds-meta { font-size:12px; color:#6E6E7C; } .ds-due { font:500 12px 'JetBrains Mono', monospace; color:#A3A3B0; } .ds-pp { font:700 13px 'JetBrains Mono', monospace; color:#F5B544; }" }
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The action you take: yellow with navy text and a yellow glow.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Add task</button>",
+      "css": ":host{--bg:#070B1F;--panel:#0B1130;--card:#0F173A;--elev:#18214A;--hover:#1C2754;--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--text:#F8F9FF;--text-2:#B2BADE;--text-3:#8C96C4;--on-flood:#070B1F;--tang:#FF6D00;--flood:#FFE600;--derby:#FF2D55;--derby-fill:#E0123A;--red-deep:#2A0C1F;--pitch:#00D45E;--cyan:#00E5FF;--violet:#8B5CFF;--tier-ink:#0B1130;--skew:-12deg;--head:'Barlow Condensed','Arial Narrow',sans-serif;--display:'Anton','Barlow Condensed',sans-serif;--font:'Inter',system-ui,sans-serif;--shadow-btn:0 6px 18px -8px rgba(255,230,0,.75);--shadow-nav:0 8px 20px -8px rgba(255,109,0,.75);--stripes:repeating-linear-gradient(115deg,#FF6D00 0 22px,#FFFFFF 22px 34px,#FF6D00 34px 56px,#8B5CFF 56px 60px);} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--card);color:var(--text);font:800 italic 15px var(--head);text-transform:uppercase;letter-spacing:.3px;cursor:pointer;transition:background .15s,transform .15s,filter .15s} .ds-btn:hover{background:var(--hover)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:3px solid var(--flood);outline-offset:2px} .ds-btn-primary{background:var(--flood);border-color:var(--flood);color:var(--on-flood);box-shadow:var(--shadow-btn)} .ds-btn-primary:hover{background:var(--flood);filter:brightness(1.06)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Default button on the card tone.",
+      "html": "<button class=\"ds-btn\">Cancel</button>",
+      "css": ":host{--bg:#070B1F;--panel:#0B1130;--card:#0F173A;--elev:#18214A;--hover:#1C2754;--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--text:#F8F9FF;--text-2:#B2BADE;--text-3:#8C96C4;--on-flood:#070B1F;--tang:#FF6D00;--flood:#FFE600;--derby:#FF2D55;--derby-fill:#E0123A;--red-deep:#2A0C1F;--pitch:#00D45E;--cyan:#00E5FF;--violet:#8B5CFF;--tier-ink:#0B1130;--skew:-12deg;--head:'Barlow Condensed','Arial Narrow',sans-serif;--display:'Anton','Barlow Condensed',sans-serif;--font:'Inter',system-ui,sans-serif;--shadow-btn:0 6px 18px -8px rgba(255,230,0,.75);--shadow-nav:0 8px 20px -8px rgba(255,109,0,.75);--stripes:repeating-linear-gradient(115deg,#FF6D00 0 22px,#FFFFFF 22px 34px,#FF6D00 34px 56px,#8B5CFF 56px 60px);} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--card);color:var(--text);font:800 italic 15px var(--head);text-transform:uppercase;letter-spacing:.3px;cursor:pointer;transition:background .15s,transform .15s,filter .15s} .ds-btn:hover{background:var(--hover)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:3px solid var(--flood);outline-offset:2px} "
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive action on the Derby fill with white text.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Delete</button>",
+      "css": ":host{--bg:#070B1F;--panel:#0B1130;--card:#0F173A;--elev:#18214A;--hover:#1C2754;--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--text:#F8F9FF;--text-2:#B2BADE;--text-3:#8C96C4;--on-flood:#070B1F;--tang:#FF6D00;--flood:#FFE600;--derby:#FF2D55;--derby-fill:#E0123A;--red-deep:#2A0C1F;--pitch:#00D45E;--cyan:#00E5FF;--violet:#8B5CFF;--tier-ink:#0B1130;--skew:-12deg;--head:'Barlow Condensed','Arial Narrow',sans-serif;--display:'Anton','Barlow Condensed',sans-serif;--font:'Inter',system-ui,sans-serif;--shadow-btn:0 6px 18px -8px rgba(255,230,0,.75);--shadow-nav:0 8px 20px -8px rgba(255,109,0,.75);--stripes:repeating-linear-gradient(115deg,#FF6D00 0 22px,#FFFFFF 22px 34px,#FF6D00 34px 56px,#8B5CFF 56px 60px);} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--card);color:var(--text);font:800 italic 15px var(--head);text-transform:uppercase;letter-spacing:.3px;cursor:pointer;transition:background .15s,transform .15s,filter .15s} .ds-btn:hover{background:var(--hover)} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:3px solid var(--flood);outline-offset:2px} .ds-btn-danger{background:var(--derby-fill);border-color:var(--derby-fill);color:#fff} .ds-btn-danger:hover{background:var(--derby);filter:brightness(1.08)}"
+    },
+    {
+      "name": "Plates",
+      "kind": "custom",
+      "refersTo": "plate",
+      "description": "Skewed TV-graphic captions, coloured by due bucket.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-plate ds-overdue\"><span>Overdue</span></span><span class=\"ds-plate\"><span>Today</span></span><span class=\"ds-plate ds-tomorrow\"><span>Tomorrow</span></span><span class=\"ds-plate ds-week\"><span>This week</span></span><span class=\"ds-plate ds-later\"><span>Later</span></span></div>",
+      "css": ":host{--bg:#070B1F;--panel:#0B1130;--card:#0F173A;--elev:#18214A;--hover:#1C2754;--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--text:#F8F9FF;--text-2:#B2BADE;--text-3:#8C96C4;--on-flood:#070B1F;--tang:#FF6D00;--flood:#FFE600;--derby:#FF2D55;--derby-fill:#E0123A;--red-deep:#2A0C1F;--pitch:#00D45E;--cyan:#00E5FF;--violet:#8B5CFF;--tier-ink:#0B1130;--skew:-12deg;--head:'Barlow Condensed','Arial Narrow',sans-serif;--display:'Anton','Barlow Condensed',sans-serif;--font:'Inter',system-ui,sans-serif;--shadow-btn:0 6px 18px -8px rgba(255,230,0,.75);--shadow-nav:0 8px 20px -8px rgba(255,109,0,.75);--stripes:repeating-linear-gradient(115deg,#FF6D00 0 22px,#FFFFFF 22px 34px,#FF6D00 34px 56px,#8B5CFF 56px 60px);} .ds-row{display:flex;gap:12px;flex-wrap:wrap;padding:8px} .ds-plate{display:inline-flex;transform:skewX(var(--skew));padding:3px 14px;border-radius:3px;background:var(--tang);color:var(--on-flood);font:900 italic 17px/1.15 var(--head);text-transform:uppercase;letter-spacing:.3px} .ds-plate>span{transform:skewX(calc(var(--skew)*-1))} .ds-overdue{background:var(--derby-fill);color:#fff} .ds-tomorrow{background:var(--flood)} .ds-week{background:var(--cyan);color:#04121A} .ds-later{background:var(--violet)}"
+    },
+    {
+      "name": "Tier Tags",
+      "kind": "chip",
+      "refersTo": "tier-tag",
+      "description": "PP worth as player-card finishes: bronze <100, silver <200, gold <400, elite >=400, late.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-tier\">+60</span><span class=\"ds-tier ds-silver\">+150</span><span class=\"ds-tier ds-gold\">+280</span><span class=\"ds-tier ds-elite\">+450</span><span class=\"ds-tier ds-late\">+40</span></div>",
+      "css": ":host{--bg:#070B1F;--panel:#0B1130;--card:#0F173A;--elev:#18214A;--hover:#1C2754;--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--text:#F8F9FF;--text-2:#B2BADE;--text-3:#8C96C4;--on-flood:#070B1F;--tang:#FF6D00;--flood:#FFE600;--derby:#FF2D55;--derby-fill:#E0123A;--red-deep:#2A0C1F;--pitch:#00D45E;--cyan:#00E5FF;--violet:#8B5CFF;--tier-ink:#0B1130;--skew:-12deg;--head:'Barlow Condensed','Arial Narrow',sans-serif;--display:'Anton','Barlow Condensed',sans-serif;--font:'Inter',system-ui,sans-serif;--shadow-btn:0 6px 18px -8px rgba(255,230,0,.75);--shadow-nav:0 8px 20px -8px rgba(255,109,0,.75);--stripes:repeating-linear-gradient(115deg,#FF6D00 0 22px,#FFFFFF 22px 34px,#FF6D00 34px 56px,#8B5CFF 56px 60px);} .ds-row{display:flex;gap:8px;padding:8px} .ds-tier{display:inline-grid;place-items:center;min-width:62px;height:30px;padding:0 8px;border-radius:8px;font:20px/1 var(--display);letter-spacing:.4px;color:var(--tier-ink);background:linear-gradient(180deg,#F7C99B,#C98552 60%,#8F5427)} .ds-silver{background:linear-gradient(180deg,#FFFFFF,#CFD5DF 55%,#9AA3B3)} .ds-gold{background:linear-gradient(180deg,#FFF6B5,#F4C430 55%,#C9971C)} .ds-elite{background:linear-gradient(180deg,#6A3BF0,#3C1D9A);color:#fff;box-shadow:inset 0 0 0 2px var(--cyan)} .ds-late{background:var(--derby-fill);color:#fff}"
+    },
+    {
+      "name": "Task Row",
+      "kind": "card",
+      "refersTo": "task-row",
+      "description": "A task as a card: category checkbox, title, meta, due time, tier tag; overdue turns the whole row red.",
+      "html": "<div class=\"ds-wrap\"><div class=\"ds-task\"><button class=\"ds-check\" style=\"--c:#00E5FF\" aria-label=\"Complete\"></button><div class=\"ds-body\"><div class=\"ds-title\">Problem set 4<span class=\"ds-next\"><span>Next up</span></span></div><div class=\"ds-meta\">College</div></div><span class=\"ds-due\">18:00</span><span class=\"ds-tier\">+80</span></div><div class=\"ds-task ds-late\"><button class=\"ds-check\" style=\"--c:#FF6D00\" aria-label=\"Complete\"></button><div class=\"ds-body\"><div class=\"ds-title\">Rotate passwords</div><div class=\"ds-meta\">Admin</div></div><span class=\"ds-due ds-due-late\">2h late</span><span class=\"ds-tier ds-tier-late\">+20</span></div></div>",
+      "css": ":host{--bg:#070B1F;--panel:#0B1130;--card:#0F173A;--elev:#18214A;--hover:#1C2754;--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--text:#F8F9FF;--text-2:#B2BADE;--text-3:#8C96C4;--on-flood:#070B1F;--tang:#FF6D00;--flood:#FFE600;--derby:#FF2D55;--derby-fill:#E0123A;--red-deep:#2A0C1F;--pitch:#00D45E;--cyan:#00E5FF;--violet:#8B5CFF;--tier-ink:#0B1130;--skew:-12deg;--head:'Barlow Condensed','Arial Narrow',sans-serif;--display:'Anton','Barlow Condensed',sans-serif;--font:'Inter',system-ui,sans-serif;--shadow-btn:0 6px 18px -8px rgba(255,230,0,.75);--shadow-nav:0 8px 20px -8px rgba(255,109,0,.75);--stripes:repeating-linear-gradient(115deg,#FF6D00 0 22px,#FFFFFF 22px 34px,#FF6D00 34px 56px,#8B5CFF 56px 60px);} .ds-wrap{background:var(--bg);padding:12px;font:14px/1.5 var(--font);color:var(--text)} .ds-task{display:flex;align-items:center;gap:12px;padding:9px 12px;margin-bottom:6px;background:var(--card);border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:background .12s,border-color .12s} .ds-task:hover{background:var(--hover);border-color:var(--border-strong)} .ds-late{background:var(--red-deep);border:2px solid var(--derby);padding:8px 11px} .ds-check{width:21px;height:21px;border-radius:6px;border:2.5px solid var(--c);background:none;flex-shrink:0;cursor:pointer} .ds-check:hover{background:color-mix(in srgb,var(--c) 22%,transparent)} .ds-check:focus-visible{outline:3px solid var(--flood);outline-offset:2px} .ds-body{flex:1;min-width:0} .ds-title{font-weight:700;font-size:14.5px} .ds-meta{font:800 13.5px var(--head);text-transform:uppercase;color:var(--text-2)} .ds-next{display:inline-flex;margin-left:10px;transform:skewX(var(--skew));padding:1px 8px;border-radius:3px;background:var(--flood);color:var(--on-flood);font:900 italic 12px/1.3 var(--head);text-transform:uppercase} .ds-next>span{transform:skewX(calc(var(--skew)*-1))} .ds-due{font:800 16px var(--head);text-transform:uppercase;color:var(--text-2);min-width:80px;text-align:right} .ds-due-late{color:#FF6B85} .ds-tier{display:inline-grid;place-items:center;min-width:62px;height:30px;border-radius:8px;font:20px/1 var(--display);color:var(--tier-ink);background:linear-gradient(180deg,#F7C99B,#C98552 60%,#8F5427)} .ds-tier-late{background:var(--derby-fill);color:#fff}"
+    },
+    {
+      "name": "Quick Add",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Dashed yellow box, the one place you type; solid on focus.",
+      "html": "<div class=\"ds-wrap\"><label class=\"ds-quick\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg><input placeholder=\"Add a task...\"></label></div>",
+      "css": ":host{--bg:#070B1F;--panel:#0B1130;--card:#0F173A;--elev:#18214A;--hover:#1C2754;--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--text:#F8F9FF;--text-2:#B2BADE;--text-3:#8C96C4;--on-flood:#070B1F;--tang:#FF6D00;--flood:#FFE600;--derby:#FF2D55;--derby-fill:#E0123A;--red-deep:#2A0C1F;--pitch:#00D45E;--cyan:#00E5FF;--violet:#8B5CFF;--tier-ink:#0B1130;--skew:-12deg;--head:'Barlow Condensed','Arial Narrow',sans-serif;--display:'Anton','Barlow Condensed',sans-serif;--font:'Inter',system-ui,sans-serif;--shadow-btn:0 6px 18px -8px rgba(255,230,0,.75);--shadow-nav:0 8px 20px -8px rgba(255,109,0,.75);--stripes:repeating-linear-gradient(115deg,#FF6D00 0 22px,#FFFFFF 22px 34px,#FF6D00 34px 56px,#8B5CFF 56px 60px);} .ds-wrap{background:var(--bg);padding:12px} .ds-quick{display:flex;align-items:center;gap:10px;background:var(--card);border:2px dashed color-mix(in srgb,var(--flood) 55%,transparent);border-radius:12px;padding:11px 14px;color:var(--flood);transition:box-shadow .15s,border-color .15s} .ds-quick:focus-within{border-color:var(--flood);border-style:solid;box-shadow:0 0 0 3px rgba(255,230,0,.13)} .ds-quick input{flex:1;background:none;border:none;outline:none;font:500 15px var(--font);color:var(--text)} .ds-quick input::placeholder{color:var(--text-3)}"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Condensed italic nav with the active item as an orange pill.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-item ds-on\" href=\"#\">Today<b>6</b></a><a class=\"ds-item\" href=\"#\">Upcoming<b>12</b></a><a class=\"ds-item\" href=\"#\">Board<b class=\"ds-hot\">3</b></a></nav>",
+      "css": ":host{--bg:#070B1F;--panel:#0B1130;--card:#0F173A;--elev:#18214A;--hover:#1C2754;--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--text:#F8F9FF;--text-2:#B2BADE;--text-3:#8C96C4;--on-flood:#070B1F;--tang:#FF6D00;--flood:#FFE600;--derby:#FF2D55;--derby-fill:#E0123A;--red-deep:#2A0C1F;--pitch:#00D45E;--cyan:#00E5FF;--violet:#8B5CFF;--tier-ink:#0B1130;--skew:-12deg;--head:'Barlow Condensed','Arial Narrow',sans-serif;--display:'Anton','Barlow Condensed',sans-serif;--font:'Inter',system-ui,sans-serif;--shadow-btn:0 6px 18px -8px rgba(255,230,0,.75);--shadow-nav:0 8px 20px -8px rgba(255,109,0,.75);--stripes:repeating-linear-gradient(115deg,#FF6D00 0 22px,#FFFFFF 22px 34px,#FF6D00 34px 56px,#8B5CFF 56px 60px);} .ds-nav{display:flex;flex-direction:column;gap:3px;width:212px;padding:12px;background:var(--panel)} .ds-item{display:flex;align-items:center;padding:8px 12px;border-radius:8px;color:var(--text-2);font:800 italic 16.5px var(--head);text-transform:uppercase;letter-spacing:.3px;text-decoration:none;transition:background .15s,color .15s} .ds-item:hover{background:var(--hover);color:var(--text)} .ds-item:focus-visible{outline:3px solid var(--flood);outline-offset:2px} .ds-item b{margin-left:auto;font:400 15px var(--display);color:var(--text-3)} .ds-item .ds-hot{color:#FF4D6D} .ds-on{background:var(--tang);color:var(--on-flood);box-shadow:var(--shadow-nav)} .ds-on b{color:var(--on-flood)}"
+    },
+    {
+      "name": "Level Card",
+      "kind": "card",
+      "refersTo": "",
+      "description": "Rail tile: kit-stripe band, yellow level badge, Anton total, orange-to-yellow progress.",
+      "html": "<div class=\"ds-level\"><div class=\"ds-kit\"></div><div class=\"ds-in\"><div class=\"ds-badge\">7</div><div class=\"ds-big\">1,840<small>PP</small></div><div class=\"ds-title\">Starting XI</div><div class=\"ds-xp\"><div style=\"width:62%\"></div></div></div></div>",
+      "css": ":host{--bg:#070B1F;--panel:#0B1130;--card:#0F173A;--elev:#18214A;--hover:#1C2754;--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--text:#F8F9FF;--text-2:#B2BADE;--text-3:#8C96C4;--on-flood:#070B1F;--tang:#FF6D00;--flood:#FFE600;--derby:#FF2D55;--derby-fill:#E0123A;--red-deep:#2A0C1F;--pitch:#00D45E;--cyan:#00E5FF;--violet:#8B5CFF;--tier-ink:#0B1130;--skew:-12deg;--head:'Barlow Condensed','Arial Narrow',sans-serif;--display:'Anton','Barlow Condensed',sans-serif;--font:'Inter',system-ui,sans-serif;--shadow-btn:0 6px 18px -8px rgba(255,230,0,.75);--shadow-nav:0 8px 20px -8px rgba(255,109,0,.75);--stripes:repeating-linear-gradient(115deg,#FF6D00 0 22px,#FFFFFF 22px 34px,#FF6D00 34px 56px,#8B5CFF 56px 60px);} .ds-level{width:298px;background:var(--card);border:1px solid var(--border-strong);border-radius:14px;overflow:hidden;color:var(--text)} .ds-kit{height:62px;background:var(--stripes)} .ds-in{padding:0 16px 16px;margin-top:-32px;position:relative} .ds-badge{width:62px;height:62px;border-radius:50%;background:var(--flood);color:var(--on-flood);display:grid;place-items:center;font:32px var(--display);box-shadow:0 0 0 4px var(--card)} .ds-big{font:54px/.95 var(--display);margin-top:10px} .ds-big small{font:22px var(--display);color:var(--text-3);margin-left:4px} .ds-title{font:900 italic 19px var(--head);text-transform:uppercase;color:#FF8A33} .ds-xp{height:10px;background:var(--elev);border-radius:99px;overflow:hidden;margin-top:10px} .ds-xp>div{height:100%;background:linear-gradient(90deg,var(--tang),var(--flood))}"
+    }
   ],
   "narrative": {
-    "northStar": "The Scoreboard After Dark",
-    "overview": "Motion is a scoreboard for one player, lit for late nights. The room is near-black and quiet; what glows is the score. Every surface is a dark, flat panel separated by hairlines, and colour is spent only where the game is: violet for drive and the next action, gold for points, ember for the streak, green for done, red for missed or late. The owner reads it at a glance, the way a player reads a HUD, so numbers sit in a monospace face and always line up.",
+    "northStar": "Matchday",
+    "overview": "Motion is played under floodlights. The ground is a night-match navy lit by two soft glows, orange from the top left and violet from the top right, and everything on it is dressed in cartoon kit colours and broadcast chrome: slanted TV-graphic plates, condensed italic captions, a red LATEST ticker, a W/D/L scoreline, player-card finishes on the points. The world is modelled on the owner's own FC Universe app, so the to-do list reads like a team sheet on the night of a fixture rather than a neutral productivity tool.\n\nIt is still an operating tool. Rows are cards in a calm stack; the loud parts are reserved for state that matters: what is overdue, what is next, how many points a task is worth right now. Kit colours each carry one job and are used as fills and borders; small text uses a deeper ink variant of the same hue so it stays legible. A daytime kit (light theme) keeps every role and swaps the navy for a pale blue-white ground. The phone is the same world at thumb scale: a striped hero player card, plated sections, a bottom nav with an orange pill and a tilted yellow action button.",
     "keyCharacteristics": [
-      "Dark-first, with a complete light theme driven by the same token names.",
-      "Flat tonal layers (bg, panel, card, raised) divided by 1px hairlines; shadows only on things that float.",
-      "Colour is semantic and scarce: every hue maps to a game concept.",
-      "Numbers (PP, times, counts, levels) are set in JetBrains Mono.",
-      "Tabler outline icons at 17px (laptop) and 20px (phone)."
+      "Floodlit night navy ground with an orange and violet radial glow; a pale daytime kit with identical roles.",
+      "One job per kit colour: orange is where you are, yellow is the action you take, red is danger and overdue, green is done, cyan is upcoming, violet is the biggest rewards.",
+      "Broadcast chrome: skewed plates at -12deg, condensed italic uppercase labels, Anton numerals, a scrolling ticker.",
+      "Points as player-card finishes: bronze, silver, gold, elite.",
+      "Overdue is the one thing allowed to turn a whole card red."
     ],
     "rules": [
-      { "name": "The Every-Hue-Means-Something Rule", "body": "A colour is only used for its game meaning: gold is points, red is loss or lateness, green is done, blue is neutral or deferred, violet is action. Anything without a game meaning (labels, provenance, metadata) is neutral grey.", "section": "colors" },
-      { "name": "The Soft-Behind-Signal Rule", "body": "A coloured label sits on its own `-soft` tint, never on another hue and never as solid fill, except the check circle when done.", "section": "colors" },
-      { "name": "The Mono-for-Money Rule", "body": "PP, due times, counts, levels and durations are always mono, so columns of numbers align and read as a score.", "section": "typography" },
-      { "name": "The Only-Floaters-Cast Rule", "body": "If it doesn't float over other content, it has no shadow.", "section": "elevation" }
+      {
+        "name": "The One Job Rule",
+        "body": "Each kit colour means one thing everywhere it appears. If a new element needs colour, it takes the colour of its meaning, never one picked for variety.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fill and Ink Rule",
+        "body": "Kit colours are for fills, borders, bars and rings. Any kit-coloured text smaller than a heading uses the matching ink token (`--tang-ink`, `--pitch-ink`, `--cyan-ink`, `--red-ink`, `--violet-ink`, and `--gold` for yellow), and text sitting on a kit fill uses `--on-accent` / `--on-flood` (navy) or white on Derby.",
+        "section": "colors"
+      },
+      {
+        "name": "The Yellow Means Go Rule",
+        "body": "Floodlight Yellow is the only colour of a primary action, and a primary button always carries navy text, never white.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three Voices Rule",
+        "body": "Anton speaks numbers, Barlow Condensed speaks labels and chrome, Inter speaks sentences. A task title is a sentence; a due time is a label; a PP value is a number.",
+        "section": "typography"
+      },
+      {
+        "name": "The Floodlight Rule",
+        "body": "Glows are coloured by the thing that casts them (yellow under the primary action, orange under the active nav). Neutral surfaces stay flat and tonal.",
+        "section": "elevation"
+      }
     ],
     "dos": [
-      "Do use the CSS custom properties in `css/tokens.css` (`--accent`, `--gold`, `--card`, `--border`…) so light and dark themes both work.",
-      "Do set PP, times and counts in `var(--mono)`.",
-      "Do show what a task is worth (gold `+N`) and what slipping costs (red) right where the decision is made.",
-      "Do keep laptop and phone in step: a new row element on `js/views/tasks.js` needs its counterpart in `js/phone/task-ui.js`.",
-      "Do use Tabler outline icons (`ti ti-*`) at the established sizes."
+      "**Do** give each kit colour its one job: Tang for where you are, Yellow for the action, Derby for danger and overdue, Pitch for done, Cyan for upcoming, Violet for the biggest rewards.",
+      "**Do** use kit colours as fills, borders, bars and rings, and the ink tokens (`--tang-ink`, `--pitch-ink`, `--cyan-ink`, `--red-ink`, `--violet-ink`, `--gold`) for small coloured text.",
+      "**Do** put navy text (`--on-flood`) on Yellow, Tang, Pitch and Cyan fills, and white text on the Derby fill (#E0123A).",
+      "**Do** set every score in Anton, every label and caption in Barlow Condensed uppercase, and every sentence in Inter.",
+      "**Do** colour group and section plates by due bucket: overdue Derby, today Tang, tomorrow Yellow, this week Cyan, later Violet.",
+      "**Do** finish points tags by value: bronze under 100, silver under 200, gold under 400, elite at 400 and above, late in solid Derby.",
+      "**Do** keep the skew at `--skew` (-12deg) and counter-skew the text inside so it reads upright.",
+      "**Do** stop the ticker and collapse animations under `prefers-reduced-motion`.",
+      "**Do** keep fonts self-hosted through @fontsource; the CSP allows only `font-src 'self' data:`."
     ],
     "donts": [
-      "Don't introduce a new hue, or use a signal colour for something that isn't its game meaning.",
-      "Don't add shadows to inline surfaces (rows, cards, chips); use tonal layers and hairlines.",
-      "Don't use decorative gradients; the phone hero card's single violet glow is the only one.",
-      "Don't hide PP or penalties behind a click.",
-      "Don't add a confirmation dialog to capture or completion; undo covers mistakes."
+      "**Don't** turn any card-scale surface red except an overdue task: overdue rows and cards are the only Red Deep surfaces with a full Derby border. Red elsewhere stays at tag, plate, icon or button scale.",
+      "**Don't** set small text in a raw kit colour (for example Tang #FF6D00 or Cyan #00E5FF body text in the day kit); use its ink.",
+      "**Don't** put white text on a yellow primary button.",
+      "**Don't** add coloured side stripes (a thick left or right border) to rounded cards; mark state with a full border, a fill, a plate or a tag.",
+      "**Don't** use the kit stripes anywhere except as the top band of the player card, level card and phone hero.",
+      "**Don't** load fonts from a CDN."
     ]
   }
 }

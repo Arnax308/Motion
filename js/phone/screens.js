@@ -17,7 +17,7 @@
 
   function syncButton() {
     const d = M.Sync.describe(M.Sync.status());
-    return `<button class="p-icon-btn" data-sync aria-label="${esc(d.label)}" title="${esc(d.label)}"><span class="sync-dot ${d.tone}"></span></button>`;
+    return `<button class="p-icon-btn" data-sync aria-label="${esc(d.label)}" title="${esc(d.label)}">${icon(d.tone === 'ok' ? 'cloud-check' : d.tone === 'danger' || d.tone === 'warn' ? 'cloud-x' : 'cloud-off')}<span class="sync-dot ${d.tone}"></span></button>`;
   }
 
   function emptyState(iconName, title, text, withButton) {
@@ -68,7 +68,7 @@
         let aside = '';
         if (key === 'overdue') aside = `auto-missed in ${UI.fmtDuration(Math.min(...list.map(t => Engine.autoMissAt(t).getTime())) - now)}`;
         else aside = `up to +${UI.fmtNum(list.reduce((s, t) => s + Engine.ppBreakdown(data, t, now).total, 0))}`;
-        return `<div class="p-section ${key}"><h3>${title}</h3><span class="n">${list.length}</span><span class="aside">${aside}</span></div>
+        return `<div class="p-section ${key}"><h3><span>${title}</span></h3><span class="n">${list.length}</span><span class="aside">${aside}</span></div>
           ${PhoneTasks.listHtml(list, data, now)}`;
       };
 
@@ -77,22 +77,23 @@
 
       this.content.innerHTML = `
         <div class="p-head">
-          <div><div class="p-eyebrow">${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-            <div class="p-title">${greeting(now)}</div></div>
+          <div><div class="p-title">${greeting(now)}</div>
+            <div class="p-sub">${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
           ${syncButton()}
         </div>
 
         <div class="hero press" data-goto-me>
+          <div class="hero-kit" aria-hidden="true"></div>
           <div class="hero-top">
-            <div class="ring" style="--p:${Math.round(lp.ratio * 100)}"><div><b>${lp.level}</b><small>LEVEL</small></div></div>
+            <div class="ring" style="--p:${Math.round(lp.ratio * 100)}"><div><b>${lp.level}</b><small>LVL</small></div></div>
             <div style="min-width:0"><div class="hero-name">${esc(lp.title)}</div>
               <div class="hero-sub">${UI.fmtNum(lp.toNext)} PP to level ${lp.level + 1}</div></div>
           </div>
           <div class="xpbar"><div style="width:${Math.round(lp.ratio * 100)}%"></div></div>
           <div class="hero-chips">
-            <div class="hero-chip">${icon('coin', 'gold')}<div><b class="gold">${UI.fmtNum(lp.pp)}</b><small>total PP</small></div></div>
-            <div class="hero-chip">${icon('flame', 'flame')}<div><b>${streak}</b><small>streak</small></div></div>
-            <div class="hero-chip">${icon('trophy', 'gold')}<div><b>${best}</b><small>best</small></div></div>
+            <div class="hero-chip"><b class="gold">${UI.fmtNum(lp.pp)}</b><small>total PP</small></div>
+            <div class="hero-chip"><b class="flame">${streak}</b><small>streak</small></div>
+            <div class="hero-chip"><b>${best}</b><small>best</small></div>
           </div>
         </div>
 
@@ -120,7 +121,7 @@
 
     init(root) {
       root.innerHTML = `
-        <div class="p-head"><div><div class="p-eyebrow" data-count></div><div class="p-title">Tasks</div></div>${syncButton()}</div>
+        <div class="p-head"><div><div class="p-title">Tasks</div><div class="p-sub" data-count></div></div>${syncButton()}</div>
         <label class="search">${icon('search')}<input type="search" placeholder="Search tasks" data-q enterkeyhint="search"></label>
         <div class="chips" data-filters></div>
         <div class="chips" data-cats style="margin-top:8px"></div>
@@ -188,7 +189,7 @@
       const label = key => key === 'overdue' ? 'Overdue' : key === todayKey ? 'Today' : key === tomorrowKey ? 'Tomorrow'
         : Engine.keyToDate(key).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
       out.innerHTML = [...groups.entries()].map(([key, items]) => `
-        <div class="day-head" ${key === 'overdue' ? 'style="color:var(--red)"' : ''}>${label(key)}<span class="muted mono" style="font-size:12px">${items.length}</span></div>
+        <div class="day-head plated ${key === 'overdue' ? 'overdue' : key === todayKey ? 'today' : key === tomorrowKey ? 'tomorrow' : ''}"><h3><span>${label(key)}</span></h3><span class="n">${items.length}</span></div>
         ${PhoneTasks.listHtml(items, data, now)}`).join('');
     }
   };
@@ -270,7 +271,7 @@
 
       this.content.innerHTML = `
         <div class="p-head">
-          <div><div class="p-eyebrow">Your progress</div><div class="p-title">Stats</div></div>
+          <div><div class="p-title">Stats</div><div class="p-sub">Your progress</div></div>
           <div class="month-sw">
             <button data-month="-1" aria-label="Previous month">${icon('chevron-left')}</button>
             <span>${new Date(y, m, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
@@ -283,13 +284,13 @@
           <div class="kpi"><span>Missed</span><b>${cur.missed}</b>${delta(cur.missed, last.missed, { lowerIsBetter: true })}</div>
           <div class="kpi"><span>Best day</span><b>${cur.bestDay ? UI.fmtShortDate(Engine.keyToDate(cur.bestDay.key)) : '—'}</b><em>${cur.bestDay ? '+' + UI.fmtNum(cur.bestDay.earned) + ' PP' : 'Nothing yet'}</em></div>
         </div>
-        <div class="p-section"><h3>Activity</h3><span class="aside">last 13 weeks</span></div>
+        <div class="p-section"><h3><span>Activity</span></h3><span class="aside">last 13 weeks</span></div>
         <div class="p-card"><div class="heat" style="grid-template-columns:repeat(${WEEKS},1fr)">${cells}</div>
           <div class="heat-foot"><span>${UI.fmtShortDate(start)}</span><span>Mon → Sun, darker = more PP</span></div></div>
-        <div class="p-section"><h3>PP per week</h3></div>
+        <div class="p-section"><h3><span>PP per week</span></h3></div>
         <div class="p-card"><div class="bars">${weeks.map(w => `<div class="bar ${w.cur ? 'cur' : ''}"><span>${w.earned ? UI.fmtNum(w.earned) : ''}</span>
           <div style="height:${Math.max(2, Math.round(w.earned / maxWeek * 100))}%"></div><span>${w.ws.getDate()}/${w.ws.getMonth() + 1}</span></div>`).join('')}</div></div>
-        <div class="p-section"><h3>Categories</h3><span class="aside">this month</span></div>
+        <div class="p-section"><h3><span>Categories</span></h3><span class="aside">this month</span></div>
         <div class="p-card">${catRows.length ? catRows.map(r => `<div class="catbar">
             <div class="cb-main"><div class="cb-top"><span>${esc(r.c.name)}</span><span>+${UI.fmtNum(r.earned)}</span></div>
               <div class="track"><div style="width:${Math.round(r.earned / maxCat * 100)}%;background:${esc(r.c.color)}"></div></div>

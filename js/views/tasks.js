@@ -17,6 +17,7 @@
 
   let root, groupsEl, filtersEl, chipsEl, titleInput, errorEl;
   let currentPage = 'today';
+  let nextUpId = null; // the soonest task due today, flagged on its row
   let qa = null;
 
   // QUICK ADD STATE
@@ -46,7 +47,7 @@
     root = pageEl;
     root.innerHTML = `
       <header class="page-head">
-        <h1 data-title>Today</h1><span class="sub" data-sub></span>
+        <h1><span data-title>Today</span><span class="outline" data-left></span></h1><span class="sub" data-sub></span>
         <span class="grow"></span>
         <button class="btn btn-primary" data-new>${icon('plus')}New task<span class="kbd">N</span></button>
       </header>
@@ -199,11 +200,6 @@
     if (!activeCategories().some(c => c.name === qa.category)) resetQuickAdd();
     updateChips();
 
-    root.querySelector('[data-title]').textContent = currentPage === 'today' ? 'Today' : 'All tasks';
-    root.querySelector('[data-sub]').textContent = currentPage === 'today'
-      ? now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })
-      : `${data.active_tasks.length} active`;
-
     renderFilters(data);
 
     const tasks = data.active_tasks
@@ -217,6 +213,17 @@
     });
 
     const shown = Object.values(groups).reduce((n, g) => n + g.length, 0);
+    // On Today, "left" and "up to" cover what's due by tonight, matching the nav badge and the ring
+    const dueSet = currentPage === 'today' ? (groups.overdue || []).concat(groups.today || []) : Object.values(groups).flat();
+    const onTable = dueSet.reduce((sum, t) => sum + Engine.ppBreakdown(data, t, now).total, 0);
+    nextUpId = currentPage === 'today' && groups.today && groups.today[0] ? groups.today[0].id : null;
+    root.querySelector('[data-title]').textContent = currentPage === 'today' ? 'Today' : 'All tasks';
+    root.querySelector('[data-left]').textContent = dueSet.length ? `${dueSet.length} left` : '';
+    root.querySelector('[data-sub]').textContent = [
+      currentPage === 'today' ? now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : `${data.active_tasks.length} active`,
+      onTable ? `up to +${UI.fmtNum(onTable)} PP${currentPage === 'today' ? ' today' : ''}` : ''
+    ].filter(Boolean).join(' · ');
+
     if (shown === 0) {
       groupsEl.className = '';
       groupsEl.innerHTML = emptyState(tasks.length, filter);
@@ -262,7 +269,8 @@
       const total = list.reduce((s, t) => s + Engine.ppBreakdown(data, t, now).total, 0);
       sum = `up to +${UI.fmtNum(total)} PP`;
     }
-    return `<div class="g-head g-${key}">${key === 'overdue' ? icon('alert-triangle') : ''}${GROUP_LABELS[key]}<span class="n">${list.length}</span><span class="sum">${sum}</span></div>`;
+    const plateIcon = { overdue: 'alert-triangle', today: 'sun', tomorrow: 'sunrise', week: 'calendar-week', later: 'calendar' }[key];
+    return `<div class="g-head g-${key}"><span class="plate"><span>${icon(plateIcon)}${GROUP_LABELS[key]}</span></span><span class="n">${list.length}</span><span class="sum">${sum}</span></div>`;
   }
 
   function renderGroups(groups, data, now) {
@@ -294,7 +302,7 @@
   function metaHtml(task, data) {
     const cat = Engine.findCategory(data, task.category);
     const parts = [cat
-      ? `<span><span class="dot" style="background:${esc(cat.color)}"></span>${esc(cat.name)}</span>`
+      ? `<span><span class="dot" style="background:${esc(cat.color)}"></span><span class="cat-name">${esc(cat.name)}</span></span>`
       : `<span class="uncat" title="This category was deleted"><span class="dot" style="background:var(--text-3)"></span>${esc(task.category || 'Uncategorized')}</span>`];
     if (task.recurring && task.recurring !== 'none') parts.push(`<span class="tag tag-repeat">${task.recurring === 'daily' ? 'DAILY' : 'WEEKLY'}</span>`);
     if (task.rescheduled) parts.push(`<span class="tag tag-resched" title="${esc(task.rescheduled_reason || 'Rescheduled')}">RESCHEDULED</span>`);
@@ -307,7 +315,15 @@
   function ppHtml(task, data, now) {
     const b = Engine.ppBreakdown(data, task, now);
     const why = TIMING_LABELS[b.timing] + (b.rescheduled ? ' · ½' : '');
-    return `<span class="pp">+${UI.fmtNum(b.total)}<small>${why}</small></span>`;
+    const tier = b.timing === 'late' ? 'late' : UI.tierOf(b.total);
+    return `<span class="pp"><span class="tier ${tier}">+${UI.fmtNum(b.total)}</span><small>${why}</small></span>`;
+  }
+
+  // The checkbox wears the task's category colour
+  function checkHtml(task, data) {
+    const cat = Engine.findCategory(data, task.category);
+    const color = cat ? esc(cat.color) : 'var(--text-3)';
+    return `<button class="check" style="--c:${color}" data-act="check" aria-label="Complete ${esc(task.title)}">${icon('check')}</button>`;
   }
 
   function toolsHtml(task) {
@@ -324,9 +340,9 @@
   function rowHtml(task, bucket, data, now) {
     const sev = Engine.severityOf(task.severity);
     const due = dueLabel(task, bucket, now);
-    return `<div class="row" data-id="${esc(task.id)}">
-      <button class="check sev-${esc(task.severity || 'med')}" data-act="check" aria-label="Complete ${esc(task.title)}">${icon('check')}</button>
-      <div class="r-body"><div class="r-title">${esc(task.title)}</div><div class="r-meta">${metaHtml(task, data)}</div></div>
+    return `<div class="row ${bucket === 'overdue' ? 'late' : ''}" data-id="${esc(task.id)}">
+      ${checkHtml(task, data)}
+      <div class="r-body"><div class="r-title">${esc(task.title)}${task.id === nextUpId ? '<span class="next-up"><span>Next up</span></span>' : ''}</div><div class="r-meta">${metaHtml(task, data)}</div></div>
       ${toolsHtml(task)}
       <span class="sev sev-${esc(task.severity || 'med')}">${sev.short}${task.severity === 'life_changing' ? ' ×5' : ''}</span>
       <span class="due ${due.cls}">${due.text}</span>
@@ -337,9 +353,9 @@
   function cardHtml(task, bucket, data, now) {
     const sev = Engine.severityOf(task.severity);
     const due = dueLabel(task, bucket, now);
-    return `<div class="bcard" data-id="${esc(task.id)}">
+    return `<div class="bcard ${bucket === 'overdue' ? 'late' : ''}" data-id="${esc(task.id)}">
       <div class="bcard-top">
-        <button class="check sev-${esc(task.severity || 'med')}" data-act="check" aria-label="Complete ${esc(task.title)}">${icon('check')}</button>
+        ${checkHtml(task, data)}
         <div class="r-body"><div class="r-title">${esc(task.title)}</div><div class="r-meta" style="flex-wrap:wrap">${metaHtml(task, data)}</div></div>
       </div>
       ${toolsHtml(task)}

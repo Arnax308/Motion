@@ -50,6 +50,11 @@
     return (n > 0 ? '+' : n < 0 ? '−' : '') + fmtNum(Math.abs(n));
   }
 
+  // Points tier, like a player-card finish: bronze < 100 ≤ silver < 200 ≤ gold < 400 ≤ elite
+  function tierOf(pp) {
+    return pp >= 400 ? 'elite' : pp >= 200 ? 'gold' : pp >= 100 ? 'silver' : 'bronze';
+  }
+
   function toHHMM(d) {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
@@ -425,7 +430,7 @@
 
   M.UI = {
     esc, icon, el, sourceOf, sourceLink, openSource,
-    fmtNum, fmtTime, fmtDay, fmtShortDate, fmtMonth, fmtDuration, fmtSigned, toHHMM,
+    fmtNum, fmtTime, fmtDay, fmtShortDate, fmtMonth, fmtDuration, fmtSigned, toHHMM, tierOf,
     popover, closePopover, menu, dialog, confirm, closeTop, isLayerOpen,
     toast, ppFloat, whenPicker, defaultDue
   };

@@ -32,18 +32,19 @@
       const sync = M.Sync.describe(M.Sync.status());
       const bands = Engine.TITLE_BANDS;
       this.content.innerHTML = `
-        <div class="p-head"><div><div class="p-eyebrow">Level ${lp.level}</div><div class="p-title">You</div></div></div>
+        <div class="p-head"><div><div class="p-title">You</div><div class="p-sub">Level ${lp.level}</div></div></div>
         <div class="hero">
+          <div class="hero-kit" aria-hidden="true"></div>
           <div class="hero-top">
-            <div class="ring" style="--p:${Math.round(lp.ratio * 100)};--size:76px"><div><b>${lp.level}</b><small>LEVEL</small></div></div>
+            <div class="ring" style="--p:${Math.round(lp.ratio * 100)};--size:76px"><div><b>${lp.level}</b><small>LVL</small></div></div>
             <div><div class="hero-name">${esc(lp.title)}</div>
               <div class="hero-sub">${UI.fmtNum(lp.pp)} PP · ${UI.fmtNum(lp.toNext)} to level ${lp.level + 1}</div></div>
           </div>
           <div class="xpbar"><div style="width:${Math.round(lp.ratio * 100)}%"></div></div>
           <div class="hero-chips">
-            <div class="hero-chip">${icon('flame', 'flame')}<div><b>${streak}</b><small>streak</small></div></div>
-            <div class="hero-chip">${icon('trophy', 'gold')}<div><b>${Math.max(data.best_streak || 0, streak)}</b><small>best</small></div></div>
-            <div class="hero-chip">${icon('checks')}<div><b>${data.history.filter(h => h.status === 'completed').length}</b><small>done</small></div></div>
+            <div class="hero-chip"><b class="flame">${streak}</b><small>streak</small></div>
+            <div class="hero-chip"><b>${Math.max(data.best_streak || 0, streak)}</b><small>best</small></div>
+            <div class="hero-chip"><b>${data.history.filter(h => h.status === 'completed').length}</b><small>done</small></div>
           </div>
           <ul class="ladder">${bands.map((b, i) => {
             const next = bands[i + 1];
@@ -51,7 +52,7 @@
             return `<li class="${cls}"><span class="lv">Lvl ${b.from}${next ? '–' + (next.from - 1) : '+'}</span>${esc(b.title)}${cls === 'now' ? icon('map-pin') : cls === 'done' ? icon('check') : icon('lock')}</li>`;
           }).join('')}</ul>
         </div>
-        <div class="p-section"><h3>Your stuff</h3></div>
+        <div class="p-section"><h3><span>Your stuff</span></h3></div>
         <div class="rows">
           <button class="row" data-push="history"><span class="r-ic">${icon('history')}</span><span class="r-main"><span class="r-title">History</span><span class="r-sub">${data.history.length} entries</span></span>${icon('chevron-right', 'chev')}</button>
           <button class="row" data-push="categories"><span class="r-ic">${icon('tags')}</span><span class="r-main"><span class="r-title">Categories</span><span class="r-sub">${data.categories.length} categories · weights multiply PP</span></span>${icon('chevron-right', 'chev')}</button>
@@ -269,14 +270,14 @@
           <button class="switch ${prefs[key] ? 'on' : ''}" data-toggle-time="${key}" role="switch" aria-checked="${!!prefs[key]}" aria-label="${label}"></button>
         </div>`;
       this.root.innerHTML = `${topbar('Settings')}
-        <div class="p-section" style="margin-top:8px"><h3>Sync</h3></div>
+        <div class="p-section" style="margin-top:8px"><h3><span>Sync</span></h3></div>
         <div class="rows">
           <div class="row"><span class="r-ic">${icon('cloud')}</span><span class="r-main"><span class="r-title"><span class="sync-dot ${d.tone}"></span> ${esc(d.label)}</span>
             <span class="r-sub">${s.state === 'off' ? 'Add your Firebase details to js/sync-config.js and rebuild.' : s.error ? esc(s.error) : `${data.sync.dirty.length} change${data.sync.dirty.length === 1 ? '' : 's'} waiting to upload`}</span></span></div>
           ${s.state !== 'off' ? `<button class="row" data-syncnow><span class="r-ic">${icon('refresh')}</span><span class="r-main"><span class="r-title">Sync now</span><span class="r-sub">Also: pull down on Home or Tasks</span></span></button>` : ''}
         </div>
 
-        <div class="p-section"><h3>Alerts</h3>${Platform.isNative ? '' : '<span class="aside">phone app only</span>'}</div>
+        <div class="p-section"><h3><span>Alerts</span></h3>${Platform.isNative ? '' : '<span class="aside">phone app only</span>'}</div>
         ${perm.ok ? '' : `<div class="rows" style="margin-bottom:10px"><button class="row" data-perm><span class="r-ic" style="color:var(--gold)">${icon('alert-triangle')}</span>
           <span class="r-main"><span class="r-title">Allow alerts</span><span class="r-sub">${esc(perm.message)}</span></span>${icon('chevron-right', 'chev')}</button></div>`}
         <div class="rows">
@@ -289,7 +290,7 @@
           <button class="row" data-test><span class="r-ic">${icon('bell-ringing')}</span><span class="r-main"><span class="r-title">Send a test alert</span><span class="r-sub">Arrives in 3 seconds</span></span></button>
         </div>
 
-        <div class="p-section"><h3>Appearance</h3></div>
+        <div class="p-section"><h3><span>Appearance</span></h3></div>
         <div class="segs">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button type="button" class="${theme === v ? 'on' : ''}" data-theme="${v}">${l}</button>`).join('')}</div>
 
         <p class="f-hint" style="text-align:center;margin-top:28px">Motion · device ${esc(data.sync.device_id)}</p>`;

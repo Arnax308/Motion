@@ -46,7 +46,7 @@
         ${data.categories.map(c => {
           const s = stats(data, c.name);
           const on = c.active !== false;
-          return `<div class="cat-card ${on ? '' : 'inactive'}" data-id="${esc(c.id)}">
+          return `<div class="cat-card ${on ? '' : 'inactive'}" style="--c:${esc(c.color)}" data-id="${esc(c.id)}">
             <div class="cat-top">
               <div class="cat-icon" style="background:${esc(c.color)}22;color:${esc(c.color)}">${icon(c.icon || 'tag')}</div>
               <div style="min-width:0"><div class="cat-name">${esc(c.name)}</div><div class="cat-weight">${c.weight}× PP</div></div>
