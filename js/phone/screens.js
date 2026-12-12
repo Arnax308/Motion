@@ -87,21 +87,15 @@
           <div class="hero-top">
             <div class="ring" style="--p:${Math.round(lp.ratio * 100)}"><div><b>${lp.level}</b><small>LVL</small></div></div>
             <div style="min-width:0"><div class="hero-name">${esc(lp.title)}</div>
-              <div class="hero-sub">${UI.fmtNum(lp.toNext)} PP to level ${lp.level + 1}</div></div>
+              <div class="hero-sub">${UI.fmtNum(lp.pp)} PP · ${UI.fmtNum(lp.toNext)} to level ${lp.level + 1}</div></div>
           </div>
           <div class="xpbar"><div style="width:${Math.round(lp.ratio * 100)}%"></div></div>
+          <!-- Today's game in one row: done, earned, still up for grabs, streak -->
           <div class="hero-chips">
-            <div class="hero-chip"><b class="gold">${UI.fmtNum(lp.pp)}</b><small>total PP</small></div>
-            <div class="hero-chip"><b class="flame">${streak}</b><small>streak</small></div>
-            <div class="hero-chip"><b>${best}</b><small>best</small></div>
-          </div>
-        </div>
-
-        <div class="p-card today-strip">
-          <div class="ring" style="--p:${total ? Math.round(done / total * 100) : 0}"><div><b>${done}/${total}</b></div></div>
-          <div class="today-kv">
-            <span>Earned today<b class="${net < 0 ? 'neg' : 'gold'}">${UI.fmtSigned(net)}</b></span>
-            <span>On the table<b>+${UI.fmtNum(onTable)}</b></span>
+            <div class="hero-chip"><b>${done}/${total}</b><small>done today</small></div>
+            <div class="hero-chip"><b class="${net < 0 ? 'neg' : 'gold'}">${UI.fmtSigned(net)}</b><small>earned</small></div>
+            <div class="hero-chip"><b>+${UI.fmtNum(onTable)}</b><small>on table</small></div>
+            <div class="hero-chip" title="Best ${best}"><b class="flame">${streak}</b><small>streak</small></div>
           </div>
         </div>
 

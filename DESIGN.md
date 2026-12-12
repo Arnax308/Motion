@@ -49,13 +49,13 @@ colors:
 typography:
   page-heading:
     fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "52px"
+    fontSize: "42px"
     fontWeight: 900
     lineHeight: 0.86
     letterSpacing: "0"
   phone-title:
     fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "44px"
+    fontSize: "36px"
     fontWeight: 900
     lineHeight: 0.95
     letterSpacing: "0.2px"
@@ -214,7 +214,7 @@ It is still an operating tool. Rows are cards in a calm stack; the loud parts ar
 **Key Characteristics:**
 - Floodlit night navy ground with an orange and violet radial glow; a pale daytime kit with identical roles.
 - One job per kit colour: orange is where you are, yellow is the action you take, red is danger and overdue, green is done, cyan is upcoming, violet is the biggest rewards.
-- Broadcast chrome: skewed plates at -12deg, condensed italic uppercase labels, Anton numerals, a scrolling ticker.
+- Broadcast chrome: skewed plates at -12deg, condensed uppercase labels (italic only on headings), Anton numerals, a scrolling ticker.
 - Points as player-card finishes: bronze, silver, gold, elite.
 - Overdue is the one thing allowed to turn a whole card red.
 
@@ -257,11 +257,13 @@ Saturated kit colours on a deep navy pitch, each hue owning a single meaning, wi
 All three are self-hosted through @fontsource (Inter 400/500/600/700, Anton 400, Barlow Condensed 600/700/800/900 plus 700/800/900 italic on the laptop and 800/900 italic on the phone), because the CSP allows only `font-src 'self' data:`. Body numerals are tabular.
 
 ### Hierarchy
-- **Page heading** (Barlow Condensed 900 italic, 52px, line-height 0.86, uppercase): one per laptop page; the count beside it is set as an outline (2px text stroke, transparent fill).
-- **Phone title** (Barlow Condensed 900 italic, 44px, 0.95): phone screen headers; pushed screens use 28px.
+- **Page heading** (Barlow Condensed 900 italic, 42px, line-height 0.9, uppercase): one per laptop page; the count beside it is set as an outline (2px text stroke, transparent fill).
+- **Phone title** (Barlow Condensed 900 italic, 36px, 0.95): phone screen headers; pushed screens use 28px.
 - **Dialog and sheet title** (Barlow Condensed 900 italic, 24px laptop, 26px phone sheet).
-- **Plate** (Barlow Condensed 900 italic, 17px, 0.3px tracking, uppercase): group and section names on skewed plates.
-- **Nav and buttons** (Barlow Condensed 800 italic, 15 to 16.5px laptop; 900 italic 19px for phone full-width buttons).
+- **Plate** (Barlow Condensed 900, 17px, 0.3px tracking, uppercase, upright inside the skewed slab): group and section names.
+- **Nav and buttons** (Barlow Condensed 800 upright, 15 to 16.5px laptop; 900 italic 19px for phone full-width buttons).
+
+**Italic rule:** italic is reserved for headings (19px and up). Labels, nav, chips, plates and sums stay upright, which keeps the broadcast voice without shouting.
 - **UI label** (Barlow Condensed 800, 12 to 14px, 0.3 to 0.8px tracking, uppercase): field labels, tile headers, chips, tags, due times.
 - **Score display** (Anton, 54px level total; 32 to 34px streak and KPI values; 24 to 26px rings and W/D/L; 17 to 20px tier tags and inline figures).
 - **Task title** (Inter 700, 14.5px, single line with ellipsis on laptop; Inter 650, 15.5px/1.3, two-line clamp on phone).
@@ -274,7 +276,7 @@ All three are self-hosted through @fontsource (Inter 400/500/600/700, Anton 400,
 
 The laptop app is a three-column grid: a 236px sidebar, a fluid main column, and a 330px right rail. Below 1200px the rail is dropped. Pages that do not need the rail (`.no-rail`) run two columns.
 
-The main column scrolls under a sticky top bar (92% ground with a 10px backdrop blur) that holds the THIS WEEK scoreline (min-height 48px) and, below it, the 30px LATEST ticker. Page content uses a 28px horizontal gutter: page head (20px top, 14px bottom), quick add, filters, then task groups. Task rows stack with a 6px gap; group heads have 14px above and 8px below. The rail is 18px by 16px padded with tiles 12px apart; small tiles sit in a two-column grid. Stats uses four KPI tiles and a 3:2 grid that collapses to one column below 1100px.
+The main column scrolls under a sticky top bar (92% ground with a 10px backdrop blur) that holds only the 30px LATEST ticker; this week's results live in the rail's This week tile. Page content uses a 28px horizontal gutter: page head (20px top, 14px bottom), quick add, filters, then task groups. Task rows stack with a 6px gap; group heads have 14px above and 8px below. The rail is 18px by 16px padded with tiles 12px apart; small tiles sit in a two-column grid. Stats uses four KPI tiles and a 3:2 grid that collapses to one column below 1100px.
 
 The phone is a single scrolling screen with a 16px gutter, a 66px bottom nav plus safe-area inset, and pushed screens that slide over the tabs from the right. Sections are 24px apart; task cards stack with an 8px gap. Touch targets are 44px or larger.
 
@@ -330,7 +332,9 @@ Cards in a stack, not table lines. Card fill, 1px hairline, 12px radius, 9px by 
 - **Phone:** swipe right to complete (green ground), left to reveal defer (cyan) and reschedule (gold); titles clamp to two lines.
 
 ### Quick add
-The one place you type. A card with a 2px dashed yellow border, 12px radius, a yellow plus icon, a 15px Inter input, and a chips row below a hairline that ends in a live PP estimate in gold. Focus turns the border solid yellow with a 3px soft-yellow ring.
+The one place you type. A card with a 1.5px dashed yellow border (40% strength), 12px radius, a yellow plus icon and a 15px Inter input. The chips row (category, severity, due, base, repeat, note, live PP estimate) stays folded until you click into quick add or press its shortcut, and folds away again when you click elsewhere with the title empty. Focus turns the border solid yellow with a 3px soft-yellow ring.
+
+Task rows show a severity badge only when it isn't Medium (the default), and the small timing note under the points tag only when it lowers the PP (late, rescheduled); the full reason stays in the tag's tooltip.
 
 ### Chips, segmented control, switch
 - **Chips:** 26px, 5px radius, elev fill, condensed 800 13px uppercase; hover adds a strong border; open state borders yellow. Phone chips are 38px, 10px radius, and fill Tang when on.
@@ -340,12 +344,12 @@ The one place you type. A card with a 2px dashed yellow border, 12px radius, a y
 
 ### Navigation
 - **Laptop sidebar:** logo (orange disc with a white inner ring, two-line condensed wordmark), nav items in Barlow Condensed 800 italic 16.5px with Anton counts; the active item is a solid Tang pill with navy text and the nav glow; a hot count on the active item becomes a small Derby tag. Category items run upright and slightly smaller with diamond dots. The foot holds the **mini player card**: kit-stripe band, a yellow level ring seated on it, title and two stat wells.
-- **Top bar:** the THIS WEEK scoreline (a card pill with a Tang label, then W, D, L in green, gold and red ink, and weekly PP), then the **LATEST ticker**: a Derby tag, a masked scrolling track of condensed caps separated by yellow diamonds, paused on hover, stopped under reduced motion.
-- **Page head:** the 52px condensed italic heading with its outlined count, a condensed italic subline, actions to the right.
+- **Top bar:** just the **LATEST ticker**, leading with the stakes (the next auto-miss, the biggest reward on the table), then the streak and up to three recent results with repeats folded ("5× … missed"): a Derby tag, a masked scrolling track of condensed caps separated by yellow diamonds, paused on hover, stopped under reduced motion.
+- **Page head:** the 42px condensed italic heading with its outlined count (what's due by tonight on Today), an upright condensed subline with the date and "up to +PP today", actions to the right.
 - **Phone bottom nav:** five slots on a blurred panel; the active icon sits in a Tang pill with the nav glow; the centre slot is a 58px yellow action button rotated -6deg (icon counter-rotated) and seated with a 4px ground-coloured ring.
 
 ### Right rail tiles
-- **Level card:** kit-stripe band, a 62px yellow badge with Anton level overlapping it, a 54px Anton total, the title in tang ink, and an orange-to-yellow progress bar.
+- **No level card in the rail:** the sidebar player card already carries level, title, PP and streak, so the rail starts with the Today and Streak tiles. The This week tile header carries the week's net PP.
 - **Today ring:** an 88px conic ring in Pitch Green with done, PP and missed figures below.
 - **Streak:** Anton count, a row of seven skewed day blocks (Tang when kept, outlined for today).
 - **This week:** cyan day bars (current day yellow, negative Derby), then a W/D/L split with Anton figures and a thin proportional bar.
@@ -379,5 +383,5 @@ Empty states centre a tang-ink icon, a 24px condensed italic heading and a short
 - **Don't** set small text in a raw kit colour (for example Tang #FF6D00 or Cyan #00E5FF body text in the day kit); use its ink.
 - **Don't** put white text on a yellow primary button.
 - **Don't** add coloured side stripes (a thick left or right border) to rounded cards; mark state with a full border, a fill, a plate or a tag.
-- **Don't** use the kit stripes anywhere except as the top band of the player card, level card and phone hero.
+- **Don't** use the kit stripes anywhere except as the top band of the sidebar player card and the phone hero (28px tall there; today's done, earned, on-table and streak sit in one chip row inside the hero, with no separate today card).
 - **Don't** load fonts from a CDN.

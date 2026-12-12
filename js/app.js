@@ -115,7 +115,7 @@
       </div>`;
   }
 
-  // TOP BAR: this week's scoreline and the LATEST ticker
+  // TOP BAR: the LATEST ticker (this week's results live in the rail)
   function weekResults(data, now) {
     const from = Engine.startOfWeek(now);
     const r = { done: 0, deferred: 0, missed: 0, pp: 0 };
@@ -132,17 +132,6 @@
   function renderTopbar() {
     const data = Store.get();
     const now = new Date();
-    const w = weekResults(data, now);
-    $('[data-scoreline]').innerHTML = `
-      <span class="score" title="This week: done, deferred, missed">
-        <span class="lbl">This week</span>
-        <span class="w"><b>${w.done}</b>done</span><span class="sep">·</span>
-        <span class="d"><b>${w.deferred}</b>deferred</span><span class="sep">·</span>
-        <span class="l"><b>${w.missed}</b>missed</span>
-      </span>
-      <span class="grow"></span>
-      <span class="pp-week">Week PP<b class="${w.pp < 0 ? 'neg' : ''}">${UI.fmtSigned(w.pp)}</b></span>`;
-
     const items = tickerItems(data, now);
     const ticker = $('[data-ticker]');
     ticker.hidden = !items.length;
@@ -246,19 +235,7 @@
     const streakNote = !streak ? 'Finish a task to start one'
       : data.last_completion_date === todayKey ? 'Today’s covered' : 'Finish one today to keep it';
 
-    const lp = Engine.levelProgress(data.total_pp);
-
     $('.rail').innerHTML = `
-      <div class="card level-card">
-        <div class="kit" aria-hidden="true"></div>
-        <div class="in">
-          <div class="badge" title="Level ${lp.level}">${lp.level}</div>
-          <div class="big">${UI.fmtNum(lp.pp)}<small>PP</small></div>
-          <div class="title">${esc(lp.title)}</div>
-          <div class="xp" title="${UI.fmtNum(lp.pp - lp.start)} / ${UI.fmtNum(lp.next - lp.start)} PP this level"><div style="width:${Math.round(lp.ratio * 100)}%"></div></div>
-          <div class="xp-row"><span>${UI.fmtNum(lp.toNext)} PP to level ${lp.level + 1}</span>${lp.nextTitle ? `<span>${esc(lp.nextTitle)} at ${lp.nextTitleLevel}</span>` : ''}</div>
-        </div>
-      </div>
       <div class="tiles-2">
         <div class="card tile" style="--c:var(--pitch)">
           <div class="card-h">Today${icon('target')}</div>
@@ -274,7 +251,7 @@
         </div>
       </div>
       <div class="card tile" style="--c:var(--cyan)">
-        <div class="card-h">This week<button class="link" data-goto="stats">Stats</button></div>
+        <div class="card-h">This week<span class="week-pp ${w.pp < 0 ? 'neg' : ''}">${UI.fmtSigned(w.pp)} PP</span><button class="link" data-goto="stats">Stats</button></div>
         <div class="week-bars">${bars}</div>
         <div class="wdl"><span class="w"><b>${w.done}</b>Done</span><span class="d"><b>${w.deferred}</b>Deferred</span><span class="l"><b>${w.missed}</b>Missed</span></div>
         <div class="split">${played ? `<i style="flex:${w.done};background:var(--pitch)"></i><i style="flex:${w.deferred};background:var(--flood)"></i><i style="flex:${w.missed};background:var(--derby)"></i>` : ''}</div>

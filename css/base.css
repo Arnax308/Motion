@@ -38,7 +38,7 @@ i.ti { font-size: 17px; line-height: 1; }
 .hd { font-family: var(--head); font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0.2px; }
 
 /* Slanted TV-graphics plate; its text is straightened by the inner span */
-.plate { display: inline-flex; align-items: center; transform: skewX(var(--skew)); padding: 3px 14px; border-radius: 3px; background: var(--tang); color: var(--on-accent); font: 900 italic 17px/1.15 var(--head); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; }
+.plate { display: inline-flex; align-items: center; transform: skewX(var(--skew)); padding: 3px 14px; border-radius: 3px; background: var(--tang); color: var(--on-accent); font: 900 17px/1.15 var(--head); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; }
 .plate > span { display: inline-flex; align-items: center; gap: 6px; transform: skewX(calc(var(--skew) * -1)); }
 .plate i.ti { font-size: 15px; font-style: normal; }
 
@@ -66,7 +66,7 @@ i.ti { font-size: 17px; line-height: 1; }
   border: 1px solid var(--border-strong);
   background: var(--card);
   color: var(--text);
-  font: 800 italic 15px var(--head);
+  font: 800 15px var(--head);
   text-transform: uppercase;
   letter-spacing: 0.3px;
   white-space: nowrap;
@@ -298,9 +298,9 @@ input[type="range"] { width: 100%; accent-color: var(--tang); }
 .toast.level { border: 2px solid var(--flood); }
 .toast.level .toast-icon { background: var(--flood); color: var(--on-flood); }
 .toast-text { min-width: 0; }
-.toast-title { font: 900 italic 17px/1.15 var(--head); text-transform: uppercase; letter-spacing: 0.2px; }
+.toast-title { font: 900 17px/1.15 var(--head); text-transform: uppercase; letter-spacing: 0.2px; }
 .toast-body { font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.toast-undo { margin-left: auto; font: 800 italic 14px var(--head); text-transform: uppercase; color: var(--flood); padding: 4px 8px; border-radius: var(--radius-sm); }
+.toast-undo { margin-left: auto; font: 800 14px var(--head); text-transform: uppercase; color: var(--flood); padding: 4px 8px; border-radius: var(--radius-sm); }
 .toast-undo:hover { background: var(--gold-soft); }
 :root[data-theme="light"] .toast-undo { color: var(--tang-ink); }
 

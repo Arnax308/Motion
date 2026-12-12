@@ -162,6 +162,20 @@
 
     titleInput.addEventListener('input', () => { errorEl.hidden = true; });
 
+    // The option chips stay folded away until you start adding a task
+    const form = root.querySelector('[data-quick]');
+    const setOpen = open => form.classList.toggle('open', open);
+    form.addEventListener('focusin', () => setOpen(true));
+    form.addEventListener('mousedown', () => setOpen(true));
+    document.addEventListener('mousedown', e => {
+      if (!form.classList.contains('open') || titleInput.value.trim()) return;
+      if (form.contains(e.target) || e.target.closest('.popover, .dialog-overlay')) return;
+      setOpen(false);
+    });
+    titleInput.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !titleInput.value) { setOpen(false); titleInput.blur(); }
+    });
+
     root.querySelector('[data-quick]').addEventListener('submit', e => {
       e.preventDefault();
       const title = titleInput.value.trim();
@@ -185,6 +199,7 @@
   }
 
   function focusQuickAdd() {
+    root.querySelector('[data-quick]').classList.add('open');
     titleInput.focus();
     titleInput.scrollIntoView({ block: 'nearest' });
   }
@@ -316,7 +331,15 @@
     const b = Engine.ppBreakdown(data, task, now);
     const why = TIMING_LABELS[b.timing] + (b.rescheduled ? ' · ½' : '');
     const tier = b.timing === 'late' ? 'late' : UI.tierOf(b.total);
-    return `<span class="pp"><span class="tier ${tier}">+${UI.fmtNum(b.total)}</span><small>${why}</small></span>`;
+    const note = b.timing === 'late' || b.rescheduled ? `<small>${why}</small>` : '';
+    return `<span class="pp" title="${why}"><span class="tier ${tier}">+${UI.fmtNum(b.total)}</span>${note}</span>`;
+  }
+
+  // Medium is the default, so only other severities get a badge
+  function sevHtml(task, sev) {
+    const key = task.severity || 'med';
+    if (key === 'med') return '<span class="sev sev-none"></span>';
+    return `<span class="sev sev-${esc(key)}">${sev.short}${key === 'life_changing' ? ' ×5' : ''}</span>`;
   }
 
   // The checkbox wears the task's category colour
@@ -344,7 +367,7 @@
       ${checkHtml(task, data)}
       <div class="r-body"><div class="r-title">${esc(task.title)}${task.id === nextUpId ? '<span class="next-up"><span>Next up</span></span>' : ''}</div><div class="r-meta">${metaHtml(task, data)}</div></div>
       ${toolsHtml(task)}
-      <span class="sev sev-${esc(task.severity || 'med')}">${sev.short}${task.severity === 'life_changing' ? ' ×5' : ''}</span>
+      ${sevHtml(task, sev)}
       <span class="due ${due.cls}">${due.text}</span>
       ${ppHtml(task, data, now)}
     </div>`;
@@ -359,7 +382,7 @@
         <div class="r-body"><div class="r-title">${esc(task.title)}</div><div class="r-meta" style="flex-wrap:wrap">${metaHtml(task, data)}</div></div>
       </div>
       ${toolsHtml(task)}
-      <div class="bcard-foot"><span class="sev sev-${esc(task.severity || 'med')}">${sev.short}</span><span class="due ${due.cls}">${due.text}</span>${ppHtml(task, data, now)}</div>
+      <div class="bcard-foot">${sevHtml(task, sev)}<span class="due ${due.cls}">${due.text}</span>${ppHtml(task, data, now)}</div>
     </div>`;
   }
 

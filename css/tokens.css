@@ -64,11 +64,11 @@
   --tier-ink: #0B1130;
 
   /* Kit stripes for the level plate */
-  --stripes: repeating-linear-gradient(115deg, var(--tang) 0 22px, #FFFFFF 22px 34px, var(--tang) 34px 56px, var(--violet) 56px 60px);
+  --stripes: repeating-linear-gradient(115deg, var(--tang) 0 26px, rgba(255, 255, 255, 0.85) 26px 32px, var(--tang) 32px 58px, var(--violet) 58px 61px);
 
   /* Floodlight glow behind the night pitch */
-  --glow: radial-gradient(60rem 30rem at 12% -12%, rgba(255, 109, 0, 0.13), transparent 60%),
-          radial-gradient(50rem 28rem at 100% 0%, rgba(139, 92, 255, 0.16), transparent 60%);
+  --glow: radial-gradient(60rem 30rem at 12% -12%, rgba(255, 109, 0, 0.08), transparent 60%),
+          radial-gradient(50rem 28rem at 100% 0%, rgba(139, 92, 255, 0.10), transparent 60%);
 
   --heat-0: #18214A;
   --heat-1: rgba(255, 109, 0, 0.35);
@@ -77,8 +77,8 @@
   --heat-4: #FFE600;
 
   --shadow-pop: 0 16px 40px -10px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.35);
-  --shadow-btn: 0 6px 18px -8px rgba(255, 230, 0, 0.75);
-  --shadow-nav: 0 8px 20px -8px rgba(255, 109, 0, 0.75);
+  --shadow-btn: 0 4px 12px -8px rgba(255, 230, 0, 0.5);
+  --shadow-nav: 0 4px 12px -8px rgba(255, 109, 0, 0.5);
 
   /* Type: Anton for scores, Barlow Condensed for headings, labels and figures, Inter for reading */
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -147,8 +147,8 @@
   --heat-4: #B84A00;
 
   --shadow-pop: 0 16px 40px -12px rgba(11, 17, 48, 0.25), 0 2px 6px rgba(11, 17, 48, 0.08);
-  --shadow-btn: 0 6px 16px -8px rgba(160, 130, 0, 0.6);
-  --shadow-nav: 0 8px 18px -8px rgba(232, 95, 0, 0.6);
+  --shadow-btn: 0 4px 10px -8px rgba(160, 130, 0, 0.45);
+  --shadow-nav: 0 4px 10px -8px rgba(232, 95, 0, 0.45);
 
   color-scheme: light;
 }
