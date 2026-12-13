@@ -19,7 +19,10 @@
     root.addEventListener('click', e => {
       const btn = e.target.closest('[data-act]');
       if (!btn) return;
-      if (btn.dataset.act === 'sync-now') {
+      if (btn.dataset.act === 'theme') {
+        window.MotionTheme.set(btn.dataset.mode);
+        render();
+      } else if (btn.dataset.act === 'sync-now') {
         M.Sync.syncNow();
         render();
       } else if (btn.dataset.act === 'test-alert') {
@@ -158,10 +161,23 @@
     </div>`;
   }
 
+  function appearanceCard() {
+    const mode = window.MotionTheme.get();
+    return `<div class="card settings-card">
+      <div class="card-h">Appearance</div>
+      <div class="settings-row"><span>Theme</span>
+        <div class="seg" role="group" aria-label="Theme">
+          ${[['system', 'device-desktop', 'Match system'], ['light', 'sun', 'Light'], ['dark', 'moon', 'Dark']].map(([m, ic, label]) =>
+            `<button data-act="theme" data-mode="${m}" class="${mode === m ? 'on' : ''}" aria-pressed="${mode === m}">${icon(ic)}${label}</button>`).join('')}
+        </div></div>
+    </div>`;
+  }
+
   function render() {
     root.innerHTML = `
       <header class="page-head"><h1>Settings</h1><span class="grow"></span></header>
       <div class="page-body settings">
+        ${appearanceCard()}
         ${syncCard()}
         ${alertsCard()}
         ${connectionsCard()}

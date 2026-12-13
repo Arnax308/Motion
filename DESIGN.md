@@ -410,7 +410,7 @@ Both are self-hosted through @fontsource (Inter 400/500/600/700, Bricolage Grote
 
 The laptop app is a three-column grid: a 236px sidebar, a fluid main column, and a 330px right rail. Below 1200px the rail is dropped; pages that do not need it (`.no-rail`) run two columns.
 
-The main column scrolls under a sticky top bar (ground at 92% with a 10px backdrop blur) holding one 36px **Now** line. Page content uses a 28px horizontal gutter: page head (20px top, 14px bottom), quick add, filters, then task groups. Task rows stack with a 6px gap; group heads have 16px above and 8px below. The rail is padded 18px by 16px with tiles 12px apart; Today and Streak sit in a two-column grid, This week and How PP works run full width. Stats uses four KPI tiles and a 3:2 grid that collapses to one column (and two KPI columns) below 1100px.
+The main column has no top bar: the page head is the first thing. Page content uses a 28px horizontal gutter: page head (20px top, 14px bottom), quick add, filters, then task groups. Task rows stack with a 6px gap; group heads have 16px above and 8px below. The rail is padded 18px by 16px and holds only two stacked tiles, Today and Streak. Stats opens with four KPI tiles, then a full-width This week card, then a 3:2 grid that collapses to one column (and two KPI columns) below 1100px.
 
 The phone is a single scrolling screen with a 16px gutter, a 66px bottom nav plus safe-area inset, and pushed screens that slide over the tabs from the right. Sections are 24px apart; task cards stack with an 8px gap. Touch targets are 44px or larger.
 
@@ -478,8 +478,8 @@ The one place you type. A card with a 1px strong hairline, 14px radius, an orang
 - **Inputs:** panel fill, strong hairline, 10px radius; focus turns the border orange with a 3px soft-orange ring. Field labels are Bricolage 700 13px uppercase.
 
 ### Navigation
-- **Laptop sidebar:** the logo (a 36px momentum-gradient tile, 11px radius, with a white bolt, beside "Motion" in Bricolage 800 21px and the mode line in Inter), nav items in Bricolage 600 15px with counts; the active item is a soft-orange fill with primary text and an orange icon; a hot count becomes a small Derby pill. Category items are 14.5px with 11px dots. Side labels are 13px uppercase tracked. The foot holds the **player card**: a 4px momentum bar, a 58px level ring filled in the gradient, the title in Bricolage 700 16px, total PP, and two stat wells (streak, best).
-- **Top bar:** one still **Now** line: a soft-orange "Now" pill tag, then up to four stakes items in Inter 500 13px separated by 4px tertiary dots, with figures in Bricolage 700 (green ink for gains, red ink for losses). Stakes come first (the next auto-miss, the biggest reward on the table, the streak), then recent results with repeats folded. It does not scroll; the end fades through a mask.
+- **Laptop sidebar:** kept to wayfinding. The logo (a 36px momentum-gradient tile, 11px radius, with a white bolt, beside "Motion" in Bricolage 800 21px and the mode line in Inter), then the six nav items in Bricolage 600 15px; the active item is a soft-orange fill with primary text and an orange icon. Only Today carries a count, and it becomes a small Derby pill when anything is overdue. No category list (the filter chips on the task pages do that job) and no theme switch (it lives in Settings, Appearance). The foot holds the compact **player card** (a 4px momentum bar, then a 50px level ring in the gradient beside the title in Bricolage 700 15px and total PP) and a one-line sync status.
+- **No top bar.** The stakes it used to repeat are already on the page: the overdue group head carries the auto-miss countdown and the page head carries "up to +PP today".
 - **Page head:** the 32px heading with its count ("6 left"), an Inter subline with the date and "up to +PP today", actions to the right.
 - **Phone bottom nav:** five slots on a 90% panel with an 18px blur; the active icon sits in a soft-orange 8px pill with an orange icon; the centre slot is a 58px momentum-gradient action button, 18px radius, raised 22px and seated with a 4px ground ring.
 
@@ -487,9 +487,17 @@ The one place you type. A card with a 1px strong hairline, 14px radius, an orang
 Calm tiles; colour lives in numbers and icons. Card fill, 1px hairline, 16px radius, 14px by 16px padding; headers in Bricolage 700 12px uppercase tracked tertiary, with the icon in the tile's colour (`--c`).
 - **Today:** an 84px conic ring in Pitch Green, done count inside, Earned (green ink) and On table below.
 - **Streak:** the count at 34px, seven 8px rounded day blocks (Tang when kept, outlined for today), a note and best.
-- **This week:** the week's net PP in the header, cyan day bars (current day Tang, negative Derby), Done/Deferred/Missed figures in green, gold and red ink, and an 8px proportional split bar.
-- **How PP works:** a breakdown list with dashed separators ending in a gold total.
-No level card in the rail: the sidebar player card already carries level, title and PP.
+No level card, week chart or breakdown in the rail. This week lives on Stats (day bars with their PP above, current day Tang, negative Derby, future days faded; Done/Deferred/Missed figures in green, gold and red ink; an 8px proportional split bar). How a task's PP is worked out is behind the **ⓘ** button beside its points: a 26px round tertiary icon that opens a popover with the breakdown (dashed separators, a primary-text total) and what missing it costs.
+
+### Board: the runway
+The board is a runway of days, not status buckets: Overdue (only when there is any), Today (always), then one lane per day in the next week that has something due, then Later. Each lane head has the day name in Bricolage 800 19px (Today in tang ink, Overdue in red ink), its date or a hint, the task count, the PP riding on it, and a 5px stake meter scaled against the heaviest lane (momentum gradient for Today, Derby for Overdue, soft Tang otherwise). Empty lanes show a dashed "Nothing due" well.
+Cards are **stake cards**: category dot and name, the tier tag top right, the title in Inter 700 15px wrapping freely, repeat/source/severity tags, then the checkbox, due time, and the ⓘ button. Overdue and today's cards end in a 4px **fuse** that drains: overdue toward the 72h auto-miss (Derby), today toward the deadline (Tang). Cards lift 2px on hover; hover tools sit top right on the raised tone.
+
+### Feel: press, win, loss
+Every button squishes on press (0.88 for icon buttons, 0.96 for wide ones, 0.98 for stake cards) and springs back with a slight overshoot.
+- **Win (completing a task):** the checkbox fills green and pops, sparks in the momentum colours burst from it (more for higher tiers, grey and orange for a late finish), a green shockwave ring expands, the row floods green from the left and slides away, and the +PP rises, then arcs into the sidebar level ring (the phone hero ring), which gulps it with a scale bump. Clearing everything due today rains confetti across the screen with a "Today cleared" toast.
+- **Loss (marking missed):** the screen edges flash red, the row shakes hard, drains to grey and drops away, the −PP falls and tumbles, and the level ring flinches. Auto-missed tasks flash the screen edges too.
+- Effects live in `css/fx.css` and `UI.fx`, shared by the laptop and the phone. Every effect removes itself on a timer as well as on finish, and reduced motion keeps only the colour change.
 
 ### Dialogs, sheets, popovers, toasts
 - **Dialog:** 460px, card fill, strong hairline, 16px radius, pop shadow, 24px Bricolage title with a tang-ink icon, footer on the panel tone; enters with a 10px rise and 0.98 scale over 0.22s.
@@ -500,8 +508,8 @@ No level card in the rail: the sidebar player card already carries level, title 
 ### Phone hero (signature)
 The player card at thumb scale: card fill, 1px hairline, 16px radius, a 4px momentum bar across the top, a 60px gradient level ring with "LVL" beneath the number, the title in 20px Bricolage, total PP and points to the next level in Inter, an 8px momentum XP bar, then four stat wells (done today, earned, on table, streak) in elev with 19px figures.
 
-### Empty states, PP float, level-up
-Empty states centre a tang-ink icon (on phone, inside a 68px soft-orange tile with a 20px radius), a 24px Bricolage heading and a short Inter line. Completing a task floats the earned PP in Bricolage 800 26px yellow (green ink in the day theme) up and out over 1.1s. The phone level-up screen blurs the ground, shows a 132px gradient ring with the new level at 60px, the title at 44px, and falls confetti.
+### Empty states and level-up
+Empty states centre a tang-ink icon (on phone, inside a 68px soft-orange tile with a 20px radius), a 24px Bricolage heading and a short Inter line. The earned PP is part of the win effect (see Feel). The phone level-up screen blurs the ground, shows a 132px gradient ring with the new level at 60px, the title at 44px, and falls confetti.
 
 ## Do's and Don'ts
 

@@ -106,6 +106,7 @@
   }
 
   async function init() {
+    M.UI.fx.bindPress();
     await Store.load();
 
     const host = $('.p-screens');

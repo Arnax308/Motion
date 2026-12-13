@@ -66,20 +66,22 @@
     if (!task) return;
     const preview = Engine.ppBreakdown(Store.get(), task, new Date());
     P.haptic.success();
-    if (card) {
-      const check = card.querySelector('.tcheck');
-      check.classList.add('done');
-      P.ppFloat(check, `+${UI.fmtNum(preview.total)}`);
-      card.classList.add('leaving');
-    }
+    if (card && card.classList.contains('fx-won')) return;
+    const wait = card ? UI.fx.win({
+      check: card.querySelector('.tcheck'), item: card, text: `+${UI.fmtNum(preview.total)}`,
+      tier: preview.timing === 'late' ? 'late' : UI.tierOf(preview.total),
+      getTarget: () => document.querySelector('.p-screen.on .hero .ring')
+    }) : 0;
+    const wasDue = ['overdue', 'today'].includes(Engine.bucketFor(task.deadline, new Date()));
     setTimeout(() => {
       const res = Store.mutate(d => Engine.completeTask(d, id), { undoable: true });
       if (!res) return;
+      if (wasDue && UI.fx.dayCleared(Store.get(), new Date())) UI.fx.rain();
       const why = { early: 'early bonus ×2', ontime: 'on time', late: 'late, halved' }[res.breakdown.timing];
       const extra = res.catchUp ? ` · ${res.catchUp} skipped repeat${res.catchUp === 1 ? '' : 's'} −${res.catchUpLoss}` : '';
       P.snack({ title: `+${UI.fmtNum(res.earned)} PP`, body: `${res.task.title} — ${why}${res.respawned ? ' · next one added' : ''}${extra}`, icon: 'check', tone: 'success', undo: true });
       if (res.levelAfter > res.levelBefore) setTimeout(() => P.celebrate(res.levelAfter, Engine.titleFor(res.levelAfter)), 400);
-    }, card ? 280 : 0);
+    }, wait);
   }
 
   function defer(id) {
@@ -90,10 +92,19 @@
   }
 
   function miss(id) {
-    const res = Store.mutate(d => Engine.missTask(d, id), { undoable: true });
-    if (!res) return;
+    const task = findTask(id);
+    if (!task) return;
     P.haptic.warn();
-    P.snack({ title: `Missed · −${res.loss + res.catchUpLoss} PP`, body: res.task.title, icon: 'x', tone: 'danger', undo: true });
+    const card = document.querySelector(`.p-screen.on .tcard[data-id="${CSS.escape(id)}"]`);
+    const wait = UI.fx.lose({
+      item: card, anchor: card && card.querySelector('.tier'), text: `−${Engine.missPenalty(task)}`,
+      getTarget: () => document.querySelector('.p-screen.on .hero .ring')
+    });
+    setTimeout(() => {
+      const res = Store.mutate(d => Engine.missTask(d, id), { undoable: true });
+      if (!res) return;
+      P.snack({ title: `Missed · −${res.loss + res.catchUpLoss} PP`, body: res.task.title, icon: 'x', tone: 'danger', undo: true });
+    }, wait);
   }
 
   function remove(id) {

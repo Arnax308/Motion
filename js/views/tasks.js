@@ -296,12 +296,89 @@
       </div>`).join('');
   }
 
+  // BOARD: a runway of days. Overdue, today, then each day that has something on it,
+  // then later. Each column shows how much PP rides on it; each card is a stake card.
+  function boardColumns(tasks, now) {
+    const todayKey = Engine.dateKey(now);
+    const horizon = Engine.dateKey(Engine.addDays(now, 7));
+    const cols = new Map();
+    const col = (key, make) => { if (!cols.has(key)) cols.set(key, Object.assign({ key, tasks: [] }, make())); return cols.get(key); };
+    col('today', () => ({ kind: 'today', label: 'Today', sub: now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), order: 1 }));
+    tasks.forEach(t => {
+      const d = new Date(t.deadline);
+      const key = Engine.dateKey(d);
+      let c;
+      if (d < now) c = col('overdue', () => ({ kind: 'overdue', label: 'Overdue', sub: 'Finish before they auto-miss', order: 0 }));
+      else if (key === todayKey) c = cols.get('today');
+      else if (key < horizon) {
+        const tomorrow = key === Engine.dateKey(Engine.addDays(now, 1));
+        c = col(key, () => ({ kind: 'day', label: tomorrow ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'long' }),
+          sub: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), order: 2 + Engine.daysBetweenKeys(todayKey, key) }));
+      } else c = col('later', () => ({ kind: 'later', label: 'Later', sub: 'Next week and beyond', order: 99 }));
+      c.tasks.push(t);
+    });
+    return [...cols.values()].sort((a, b) => a.order - b.order);
+  }
+
   function renderBoard(groups, data, now) {
-    groupsEl.className = 'board';
-    groupsEl.innerHTML = Object.keys(groups).filter(k => k !== 'overdue' || groups[k].length).map(k => `
-      <div class="b-col">${groupHeader(k, groups[k], data, now)}
-        ${groups[k].length ? groups[k].map(t => cardHtml(t, k, data, now)).join('') : '<div class="b-empty">Nothing here</div>'}
-      </div>`).join('');
+    const tasks = Object.values(groups).flat();
+    const cols = boardColumns(tasks, now);
+    cols.forEach(c => { c.pp = c.tasks.reduce((s, t) => s + Engine.ppBreakdown(data, t, now).total, 0); });
+    const top = Math.max(1, ...cols.map(c => c.pp));
+    groupsEl.className = 'board runway';
+    groupsEl.innerHTML = cols.map(c => `
+      <section class="lane lane-${c.kind}">
+        <header class="lane-h">
+          <div class="lane-name"><b>${c.label}</b><span>${esc(c.sub)}</span></div>
+          <div class="lane-stake"><span>${c.tasks.length ? `${c.tasks.length} task${c.tasks.length === 1 ? '' : 's'}` : 'Clear'}</span><b>${c.pp ? '+' + UI.fmtNum(c.pp) : '0'} PP</b></div>
+          <div class="lane-meter"><i style="width:${Math.round(c.pp / top * 100)}%"></i></div>
+        </header>
+        ${c.tasks.length ? c.tasks.map(t => stakeCardHtml(t, data, now)).join('') : '<div class="lane-empty">Nothing due. Add one above.</div>'}
+      </section>`).join('');
+  }
+
+  // Time left as a draining fuse: before the auto-miss when overdue, before the deadline today
+  function fuseHtml(task, now) {
+    const due = new Date(task.deadline);
+    if (due < now) {
+      const left = Engine.autoMissAt(task) - now;
+      const pct = Math.max(2, Math.min(100, left / (Engine.AUTO_MISS_HOURS * 3600 * 1000) * 100));
+      return `<div class="fuse late" title="Auto-missed in ${UI.fmtDuration(left)}"><i style="width:${pct}%"></i></div>`;
+    }
+    if (Engine.dateKey(due) !== Engine.dateKey(now)) return '';
+    const start = Engine.startOfDay(now);
+    const pct = Math.max(2, Math.min(100, (due - now) / Math.max(1, due - start) * 100));
+    return `<div class="fuse" title="${UI.fmtDuration(due - now)} left"><i style="width:${pct}%"></i></div>`;
+  }
+
+  function stakeCardHtml(task, data, now) {
+    const bucket = Engine.bucketFor(task.deadline, now);
+    const due = dueLabel(task, bucket, now);
+    const b = Engine.ppBreakdown(data, task, now);
+    const tier = b.timing === 'late' ? 'late' : UI.tierOf(b.total);
+    const cat = Engine.findCategory(data, task.category);
+    const sev = Engine.severityOf(task.severity);
+    const tags = [];
+    if (task.recurring && task.recurring !== 'none') tags.push(`<span class="tag tag-repeat">${task.recurring === 'daily' ? 'DAILY' : 'WEEKLY'}</span>`);
+    const src = UI.sourceOf(task);
+    if (src) tags.push(`<span class="tag tag-src" title="From ${src.label}">${icon(src.icon)}${src.label.toUpperCase()}</span>`);
+    if ((task.severity || 'med') !== 'med') tags.push(sevHtml(task, sev));
+    return `<article class="scard tier-${tier} ${bucket === 'overdue' ? 'late' : ''} ${task.id === nextUpId ? 'next' : ''}" data-id="${esc(task.id)}">
+      <div class="sc-top">
+        <span class="sc-cat"><span class="dot" style="background:${cat ? esc(cat.color) : 'var(--text-3)'}"></span>${esc(cat ? cat.name : task.category || 'Uncategorized')}</span>
+        <span class="tier ${tier}">+${UI.fmtNum(b.total)}</span>
+      </div>
+      <div class="sc-title">${esc(task.title)}</div>
+      ${tags.length ? `<div class="sc-tags">${tags.join('')}</div>` : ''}
+      <div class="sc-foot">
+        ${checkHtml(task, data)}
+        <span class="due ${due.cls}">${due.text}</span>
+        ${b.timing === 'late' || b.rescheduled ? `<small class="sc-why">${TIMING_LABELS[b.timing]}${b.rescheduled ? ' · ½' : ''}</small>` : ''}
+        <button class="pp-info" data-act="why" title="How this is worked out" aria-label="How +${UI.fmtNum(b.total)} PP is worked out">${icon('info-circle')}</button>
+      </div>
+      ${fuseHtml(task, now)}
+      ${toolsHtml(task)}
+    </article>`;
   }
 
   function dueLabel(task, bucket, now) {
@@ -332,7 +409,29 @@
     const why = TIMING_LABELS[b.timing] + (b.rescheduled ? ' · ½' : '');
     const tier = b.timing === 'late' ? 'late' : UI.tierOf(b.total);
     const note = b.timing === 'late' || b.rescheduled ? `<small>${why}</small>` : '';
-    return `<span class="pp" title="${why}"><span class="tier ${tier}">+${UI.fmtNum(b.total)}</span>${note}</span>`;
+    return `<span class="pp"><span class="tier ${tier}">+${UI.fmtNum(b.total)}</span>${note}</span>
+      <button class="pp-info" data-act="why" title="How this is worked out" aria-label="How +${UI.fmtNum(b.total)} PP is worked out">${icon('info-circle')}</button>`;
+  }
+
+  // The "i" beside the points: how the number is worked out, and what missing it costs
+  function breakdownHtml(task, data, now) {
+    const b = Engine.ppBreakdown(data, task, now);
+    const tip = b.timing === 'early' ? 'If you finish it now.'
+      : b.timing === 'ontime' ? 'Within the last hour: no early bonus.'
+        : 'Already late: PP is halved.';
+    return `<div class="why">
+      <div class="why-h">How “+${UI.fmtNum(b.total)}” is worked out</div>
+      <ul class="breakdown">
+        ${b.steps.map(s => `<li><span>${esc(s.label)}</span><span>${esc(s.value)}</span></li>`).join('')}
+        <li class="total"><span>Total</span><span>${UI.fmtNum(b.total)} PP</span></li>
+      </ul>
+      <p class="bd-note">${tip} Missing it costs ${Engine.missPenalty(task)} PP.</p>
+    </div>`;
+  }
+
+  function openWhy(id, anchor) {
+    const task = findTask(id);
+    if (task) UI.popover(anchor, breakdownHtml(task, Store.get(), new Date()), { padded: true, autofocus: false });
   }
 
   // Medium is the default, so only other severities get a badge
@@ -373,19 +472,6 @@
     </div>`;
   }
 
-  function cardHtml(task, bucket, data, now) {
-    const sev = Engine.severityOf(task.severity);
-    const due = dueLabel(task, bucket, now);
-    return `<div class="bcard ${bucket === 'overdue' ? 'late' : ''}" data-id="${esc(task.id)}">
-      <div class="bcard-top">
-        ${checkHtml(task, data)}
-        <div class="r-body"><div class="r-title">${esc(task.title)}</div><div class="r-meta" style="flex-wrap:wrap">${metaHtml(task, data)}</div></div>
-      </div>
-      ${toolsHtml(task)}
-      <div class="bcard-foot">${sevHtml(task, sev)}<span class="due ${due.cls}">${due.text}</span>${ppHtml(task, data, now)}</div>
-    </div>`;
-  }
-
   // ACTIONS
   function bindList() {
     groupsEl.addEventListener('click', e => {
@@ -399,15 +485,8 @@
       else if (act === 'defer') defer(id);
       else if (act === 'open') openLink(id);
       else if (act === 'more') openMore(id, actEl);
+      else if (act === 'why') openWhy(id, actEl);
       else openEdit(id);
-    });
-
-    groupsEl.addEventListener('mouseover', e => {
-      const item = e.target.closest('[data-id]');
-      if (item && M.State.railTaskId !== item.dataset.id) {
-        M.State.railTaskId = item.dataset.id;
-        M.App.renderRail();
-      }
     });
   }
 
@@ -423,14 +502,22 @@
   function complete(id, checkEl, itemEl) {
     const task = findTask(id);
     if (!task) return;
+    if (itemEl.classList.contains('fx-won')) return; // already on its way out
     const preview = Engine.ppBreakdown(Store.get(), task, new Date());
-    checkEl.classList.add('done');
-    itemEl.classList.add('leaving');
-    UI.ppFloat(checkEl, `+${UI.fmtNum(preview.total)}`);
+    const wait = UI.fx.win({
+      check: checkEl, item: itemEl, text: `+${UI.fmtNum(preview.total)}`,
+      tier: preview.timing === 'late' ? 'late' : UI.tierOf(preview.total),
+      getTarget: () => document.querySelector('[data-player] .ring')
+    });
 
+    const wasDue = ['overdue', 'today'].includes(Engine.bucketFor(task.deadline, new Date()));
     setTimeout(() => {
       const res = Store.mutate(d => Engine.completeTask(d, id), { undoable: true });
       if (!res) return;
+      if (wasDue && UI.fx.dayCleared(Store.get(), new Date())) {
+        UI.fx.rain();
+        UI.toast({ title: 'Today cleared', body: 'Everything due today is done. Take the win.', icon: 'confetti', tone: 'level', duration: 6000 });
+      }
       const why = { early: 'early bonus ×2', ontime: 'on time', late: 'late, halved' }[res.breakdown.timing];
       UI.toast({
         title: `+${UI.fmtNum(res.earned)} PP`,
@@ -438,7 +525,7 @@
         icon: 'check', tone: 'success', undo: true
       });
       if (res.levelAfter > res.levelBefore) M.App.celebrateLevel(res.levelAfter);
-    }, 280);
+    }, wait);
   }
 
   function defer(id) {
@@ -447,8 +534,17 @@
   }
 
   function miss(id) {
-    const res = Store.mutate(d => Engine.missTask(d, id), { undoable: true });
-    if (res) UI.toast({ title: `Marked missed · −${res.loss + res.catchUpLoss} PP`, body: `${res.task.title}${catchUpNote(res)}`, icon: 'x', tone: 'danger', undo: true });
+    const task = findTask(id);
+    if (!task) return;
+    const item = groupsEl.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    const wait = UI.fx.lose({
+      item, anchor: item && item.querySelector('.tier'), text: `−${Engine.missPenalty(task)}`,
+      getTarget: () => document.querySelector('[data-player] .ring')
+    });
+    setTimeout(() => {
+      const res = Store.mutate(d => Engine.missTask(d, id), { undoable: true });
+      if (res) UI.toast({ title: `Missed · −${res.loss + res.catchUpLoss} PP`, body: `${res.task.title}${catchUpNote(res)}`, icon: 'x', tone: 'danger', undo: true });
+    }, wait);
   }
 
   function remove(id) {

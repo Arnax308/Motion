@@ -39,6 +39,48 @@
     return `<em class="${good ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${amount} vs ${opts.prevName}</em>`;
   }
 
+  // THIS WEEK: Monday to today, as bars per day plus the done / deferred / missed split
+  function weekCard(data, now) {
+    const from = Engine.startOfWeek(now);
+    const todayKey = Engine.dateKey(now);
+    const w = { done: 0, deferred: 0, missed: 0, pp: 0 };
+    data.history.forEach(h => {
+      if (new Date(h.completion_time) < from) return;
+      if (h.status === 'completed') w.done++;
+      else if (h.status === 'deferred') w.deferred++;
+      else if (h.status === 'missed') w.missed++;
+      w.pp += h.pp_earned || 0;
+    });
+    const daily = Engine.dailyAggregate(data.history);
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = Engine.addDays(from, i);
+      const key = Engine.dateKey(d);
+      days.push({ d, agg: daily[key], now: key === todayKey, future: key > todayKey });
+    }
+    const top = Math.max(1, ...days.map(x => Math.abs(x.agg ? x.agg.pp : 0)));
+    const bars = days.map(x => {
+      const pp = x.agg ? x.agg.pp : 0;
+      const h = pp ? Math.max(6, Math.round(Math.abs(pp) / top * 96)) : 4;
+      const tip = `${UI.fmtDay(x.d)}: ${x.agg ? `${x.agg.completed} done, ${x.agg.missed} missed, ${UI.fmtSigned(pp)} PP` : x.future ? 'still to come' : 'nothing'}`;
+      return `<div class="${x.now ? 'now' : ''} ${x.future ? 'future' : ''}" title="${tip}">
+        <span class="wk-pp">${pp ? UI.fmtSigned(pp) : ''}</span>
+        <i class="${!pp ? 'nil' : pp < 0 ? 'neg' : ''}" style="height:${h}px"></i>
+        <span>${x.d.toLocaleDateString('en-US', { weekday: 'short' })}</span></div>`;
+    }).join('');
+    const played = w.done + w.deferred + w.missed;
+    return `<div class="card week-card">
+      <div class="card-h">This week<span class="week-pp ${w.pp < 0 ? 'neg' : ''}">${UI.fmtSigned(w.pp)} PP</span></div>
+      <div class="week-body">
+        <div class="week-bars">${bars}</div>
+        <div class="week-side">
+          <div class="wdl"><span><b class="w">${w.done}</b>Done</span><span><b class="d">${w.deferred}</b>Deferred</span><span><b class="l">${w.missed}</b>Missed</span></div>
+          <div class="split">${played ? `<i style="flex:${w.done};background:var(--pitch)"></i><i style="flex:${w.deferred};background:var(--flood)"></i><i style="flex:${w.missed};background:var(--derby)"></i>` : ''}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
   function render() {
     const data = Store.get();
     const today = new Date();
@@ -78,6 +120,7 @@
           <div class="kpi"><span>Best day</span><b>${cur.bestDay ? UI.fmtShortDate(Engine.keyToDate(cur.bestDay.key)) : '—'}</b>
             <em>${cur.bestDay ? `+${UI.fmtNum(cur.bestDay.earned)} PP` : 'Complete a task to set one'}</em></div>
         </div>
+        ${isCurrent ? weekCard(data, today) : ''}
         <div class="stats-grid">
           <div class="card">
             <div class="card-h">Activity · last ${HEAT_WEEKS} weeks</div>

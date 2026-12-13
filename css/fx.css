@@ -1,0 +1,61 @@
+/* ==========================================================================
+   MOTION FX — how a win and a loss feel. Loaded by the laptop and the phone.
+   Finishing a task is a celebration; missing one should sting.
+   ========================================================================== */
+
+/* Sparks and the shockwave ring around a ticked box */
+.fx-spark { position: fixed; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 2px; z-index: 500; pointer-events: none; }
+.fx-shock {
+  position: fixed; z-index: 499; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
+  border: 2px solid var(--pitch); pointer-events: none; animation: fx-shock 0.55s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+@keyframes fx-shock { from { transform: scale(0.6); opacity: 1; } to { transform: scale(4.2); opacity: 0; } }
+
+/* The points that pop out: wins rise and fly to your level, losses fall away */
+.fx-num { position: fixed; left: 0; top: 0; z-index: 501; pointer-events: none; white-space: nowrap; font: 800 30px/1 var(--display); letter-spacing: -0.5px; }
+.fx-num.win { color: var(--pitch); }
+.fx-num.lose { color: var(--derby); }
+:root[data-theme="light"] .fx-num.win { color: var(--pitch-ink); }
+:root[data-theme="light"] .fx-num.lose { color: var(--red-ink); }
+
+/* A won row floods green from the left, then slides away */
+.fx-won { position: relative; }
+.fx-won::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; transform-origin: left;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pitch) 34%, transparent), color-mix(in srgb, var(--pitch) 10%, transparent));
+  animation: fx-sweep 0.42s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+@keyframes fx-sweep { from { transform: scaleX(0); opacity: 1; } to { transform: scaleX(1); opacity: 1; } }
+.fx-won.fx-out { animation: fx-out 0.3s cubic-bezier(.4, 0, .8, .4) forwards; }
+@keyframes fx-out { to { transform: translateX(40px) scale(0.98); opacity: 0; } }
+
+/* A lost row shakes, drains to grey, and drops */
+.fx-lost { animation: fx-shake 0.42s cubic-bezier(.36, .07, .19, .97) both; filter: grayscale(0.9) brightness(0.75); transition: filter 0.3s; }
+@keyframes fx-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(5px); }
+  30%, 50%, 70% { transform: translateX(-8px); }
+  40%, 60% { transform: translateX(8px); }
+}
+.fx-lost.fx-drop { animation: fx-drop 0.4s cubic-bezier(.55, 0, .9, .4) forwards; }
+@keyframes fx-drop { to { transform: translateY(30px) rotate(-1.5deg); opacity: 0; } }
+
+/* Red closes in from the screen edges */
+.fx-vignette { position: fixed; inset: 0; z-index: 498; pointer-events: none; box-shadow: inset 0 0 180px 40px rgba(224, 18, 58, 0.5); animation: fx-vig 0.9s ease-out forwards; }
+@keyframes fx-vig { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Your level ring gulps the points in, or flinches */
+.fx-gain { animation: fx-gain 0.55s cubic-bezier(.2, .8, .2, 1); }
+@keyframes fx-gain { 0% { transform: scale(1); } 35% { transform: scale(1.18); box-shadow: 0 0 0 8px color-mix(in srgb, var(--pitch) 25%, transparent); } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
+.fx-hit { animation: fx-hit 0.5s; }
+@keyframes fx-hit {
+  15% { transform: translateX(-4px) rotate(-6deg); }
+  35% { transform: translateX(4px) rotate(5deg); }
+  55% { transform: translateX(-3px) rotate(-3deg); }
+  75% { transform: translateX(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-won::after { animation-duration: 0.01ms; }
+  .fx-won.fx-out, .fx-lost, .fx-lost.fx-drop, .fx-gain, .fx-hit { animation: none; }
+}

@@ -248,15 +248,6 @@
     return dismiss;
   }
 
-  function ppFloat(anchorEl, text) {
-    const r = anchorEl.getBoundingClientRect();
-    const f = el(`<div class="pp-float">${esc(text)}</div>`);
-    f.style.left = `${r.left - 4}px`;
-    f.style.top = `${r.top - 6}px`;
-    document.body.appendChild(f);
-    setTimeout(() => f.remove(), 1200);
-  }
-
   // WHEN PICKER — quick days, time presets, typed time and a calendar
   const TIME_PRESETS = [['09:00', '9 AM'], ['12:00', '12 PM'], ['18:00', '6 PM'], ['21:00', '9 PM'], ['23:59', '11:59']];
 
@@ -428,10 +419,187 @@
     return Promise.resolve(true);
   }
 
+  // FX — how a press, a win and a loss feel. Shared by the laptop and the phone.
+  const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const WIN_COLORS = ['#FF7A1A', '#FF4D8D', '#8B5CFF', '#FFD23F', '#00D45E'];
+  const SPARKS = { bronze: 12, silver: 16, gold: 22, elite: 32, late: 8 };
+
+  // Every button squishes on press and springs back on release
+  function bindPress() {
+    document.addEventListener('pointerdown', e => {
+      if (e.button || calm()) return;
+      const b = e.target.closest('button:not(:disabled), .scard');
+      if (!b || !b.animate) return;
+      const s = b.classList.contains('scard') ? 0.98 : b.offsetWidth > 120 ? 0.96 : 0.88;
+      const down = b.animate([{ transform: 'scale(1)' }, { transform: `scale(${s})` }], { duration: 90, easing: 'ease-out', fill: 'forwards' });
+      const up = () => {
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        down.cancel();
+        b.animate([{ transform: `scale(${s})` }, { transform: 'scale(1.04)', offset: 0.55 }, { transform: 'scale(1)' }], { duration: 280, easing: 'ease-out' });
+      };
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    }, true);
+  }
+
+  // Run a one-shot animation and remove the node after it, even if frames never come
+  // (a hidden or background window pauses animations, which would strand the node)
+  function play(node, frames, opts) {
+    return new Promise(res => {
+      let gone = false;
+      const done = () => { if (gone) return; gone = true; node.remove(); res(); };
+      node.animate(frames, opts).onfinish = done;
+      setTimeout(done, (opts.delay || 0) + opts.duration + 300);
+    });
+  }
+
+  function centerOf(node) {
+    const r = node.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  // Sparks flying out of a point, falling a little as they go
+  function burst(x, y, count, colors) {
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('i');
+      p.className = 'fx-spark';
+      p.style.background = colors[i % colors.length];
+      if (i % 3 === 0) p.style.borderRadius = '50%';
+      document.body.appendChild(p);
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const dist = 46 + Math.random() * 54;
+      const dx = Math.cos(a) * dist, dy = Math.sin(a) * dist;
+      const spin = (Math.random() - 0.5) * 540;
+      play(p, [
+        { transform: `translate(${x}px, ${y}px) rotate(0deg) scale(1)`, opacity: 1 },
+        { transform: `translate(${x + dx}px, ${y + dy}px) rotate(${spin / 2}deg) scale(1)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${x + dx * 1.15}px, ${y + dy + 46}px) rotate(${spin}deg) scale(0.4)`, opacity: 0 }
+      ], { duration: 760 + Math.random() * 260, easing: 'cubic-bezier(.15,.7,.35,1)' });
+    }
+    const ring = document.createElement('i');
+    ring.className = 'fx-shock';
+    ring.style.left = `${x}px`;
+    ring.style.top = `${y}px`;
+    document.body.appendChild(ring);
+    setTimeout(() => ring.remove(), 600);
+  }
+
+  // A number that pops up from a point; wins fly to the target, losses fall away
+  function number(x, y, text, kind, target) {
+    const n = el(`<div class="fx-num ${kind}">${esc(text)}</div>`);
+    document.body.appendChild(n);
+    const w = n.offsetWidth, h = n.offsetHeight;
+    const at = (px, py, extra) => `translate(${px - w / 2}px, ${py - h / 2}px) ${extra || ''}`;
+    let frames;
+    if (kind === 'win' && target) {
+      const t = centerOf(target);
+      const midX = (x + t.x) / 2, midY = Math.min(y, t.y) - 90;
+      frames = [
+        { transform: at(x, y, 'scale(0.6)'), opacity: 0 },
+        { transform: at(x, y - 34, 'scale(1.25)'), opacity: 1, offset: 0.22 },
+        { transform: at(x, y - 40, 'scale(1)'), opacity: 1, offset: 0.42 },
+        { transform: at(midX, midY, 'scale(0.75)'), opacity: 1, offset: 0.72 },
+        { transform: at(t.x, t.y, 'scale(0.3)'), opacity: 0.2 }
+      ];
+    } else if (kind === 'win') {
+      frames = [
+        { transform: at(x, y, 'scale(0.6)'), opacity: 0 },
+        { transform: at(x, y - 36, 'scale(1.25)'), opacity: 1, offset: 0.25 },
+        { transform: at(x, y - 60, 'scale(1)'), opacity: 0 }
+      ];
+    } else {
+      frames = [
+        { transform: at(x, y, 'scale(1.3)'), opacity: 0 },
+        { transform: at(x, y, 'scale(1)'), opacity: 1, offset: 0.2 },
+        { transform: at(x - 6, y + 10, 'rotate(-6deg)'), opacity: 1, offset: 0.45 },
+        { transform: at(x - 10, y + 90, 'rotate(-14deg)'), opacity: 0 }
+      ];
+    }
+    return play(n, frames, { duration: kind === 'win' && target ? 1050 : 950, easing: kind === 'win' ? 'cubic-bezier(.3,.7,.4,1)' : 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
+  }
+
+  function bump(target, cls) {
+    if (!target) return;
+    target.classList.remove(cls);
+    void target.offsetWidth;
+    target.classList.add(cls);
+    setTimeout(() => target.classList.remove(cls), 700);
+  }
+
+  // A win: the check pops, sparks fly, the row floods green, the points fly into your level
+  // getTarget is called on arrival, after the screen has re-rendered
+  function win(opts) {
+    const { check, item, text, tier, getTarget } = opts;
+    if (check) check.classList.add('done');
+    if (item) item.classList.add('fx-won');
+    if (calm()) return 120;
+    if (check) {
+      const c = centerOf(check);
+      burst(c.x, c.y, SPARKS[tier] || 12, tier === 'late' ? ['#FF7A1A', '#8D93B8'] : WIN_COLORS);
+      const target = getTarget && getTarget();
+      number(c.x, c.y - 6, text, 'win', target && target.offsetParent ? target : null).then(() => bump(getTarget && getTarget(), 'fx-gain'));
+    }
+    if (item) setTimeout(() => item.classList.add('fx-out'), 430);
+    return 620;
+  }
+
+  // A loss: the row shakes, drains of colour and drops; the points fall; the screen edges flash red
+  function lose(opts) {
+    const { item, anchor, text, getTarget } = opts;
+    flash();
+    if (calm()) return 0;
+    if (item) {
+      item.classList.add('fx-lost');
+      setTimeout(() => item.classList.add('fx-drop'), 420);
+    }
+    const from = anchor || item;
+    if (from) {
+      const c = centerOf(from);
+      number(c.x, c.y, text, 'lose');
+    }
+    setTimeout(() => bump(getTarget && getTarget(), 'fx-hit'), 200);
+    return item ? 820 : 300;
+  }
+
+  // Confetti across the whole screen: for clearing the day
+  function rain() {
+    if (calm()) return;
+    const W = window.innerWidth, H = window.innerHeight;
+    for (let i = 0; i < 70; i++) {
+      const p = document.createElement('i');
+      p.className = 'fx-spark';
+      p.style.background = WIN_COLORS[i % WIN_COLORS.length];
+      p.style.width = `${6 + Math.random() * 6}px`;
+      p.style.height = `${8 + Math.random() * 8}px`;
+      document.body.appendChild(p);
+      const x = Math.random() * W, drift = (Math.random() - 0.5) * 160, spin = (Math.random() - 0.5) * 900;
+      play(p, [
+        { transform: `translate(${x}px, -20px) rotate(0deg)`, opacity: 1 },
+        { transform: `translate(${x + drift}px, ${H + 20}px) rotate(${spin}deg)`, opacity: 0.9 }
+      ], { duration: 1600 + Math.random() * 1400, delay: Math.random() * 500, easing: 'cubic-bezier(.3,.2,.6,1)', fill: 'backwards' });
+    }
+  }
+
+  // Nothing left due today (or overdue)?
+  function dayCleared(data, now) {
+    return !data.active_tasks.some(t => ['overdue', 'today'].includes(M.Engine.bucketFor(t.deadline, now)));
+  }
+
+  function flash() {
+    if (calm()) return;
+    const v = document.createElement('div');
+    v.className = 'fx-vignette';
+    document.body.appendChild(v);
+    setTimeout(() => v.remove(), 950);
+  }
+
+  const fx = { bindPress, burst, win, lose, flash, rain, dayCleared, calm };
+
   M.UI = {
-    esc, icon, el, sourceOf, sourceLink, openSource,
+    esc, icon, el, fx, sourceOf, sourceLink, openSource,
     fmtNum, fmtTime, fmtDay, fmtShortDate, fmtMonth, fmtDuration, fmtSigned, toHHMM, tierOf,
     popover, closePopover, menu, dialog, confirm, closeTop, isLayerOpen,
-    toast, ppFloat, whenPicker, defaultDue
+    toast, whenPicker, defaultDue
   };
 })();

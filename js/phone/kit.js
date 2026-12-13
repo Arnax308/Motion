@@ -295,15 +295,6 @@
     });
   }
 
-  function ppFloat(anchor, text) {
-    const r = anchor.getBoundingClientRect();
-    const f = el(`<div class="pp-float">${esc(text)}</div>`);
-    f.style.left = `${r.left}px`;
-    f.style.top = `${r.top - 8}px`;
-    document.body.appendChild(f);
-    setTimeout(() => f.remove(), 1200);
-  }
-
   function celebrate(level, title) {
     haptic.success();
     const colors = ['#8B5CF6', '#A78BFA', '#F5B544', '#34D399', '#60A5FA', '#F472B6'];
@@ -321,5 +312,5 @@
     document.body.appendChild(overlay);
   }
 
-  M.P = { haptic, relDue, fullDue, sheet, closeTopSheet, confirmSheet, snack, bindSwipe, bindPullToRefresh, ppFloat, celebrate };
+  M.P = { haptic, relDue, fullDue, sheet, closeTopSheet, confirmSheet, snack, bindSwipe, bindPullToRefresh, celebrate };
 })();
