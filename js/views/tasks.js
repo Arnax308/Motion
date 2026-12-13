@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TASKS VIEW — Today and All tasks pages: quick add, list/board, actions.
+   TASKS VIEW — Today and All tasks pages: quick add, list / orbit / sky, actions.
    ========================================================================== */
 
 (function () {
@@ -240,6 +240,7 @@
     ].filter(Boolean).join(' · ');
 
     if (shown === 0) {
+      dropCosmos();
       groupsEl.className = '';
       groupsEl.innerHTML = emptyState(tasks.length, filter);
       const btn = groupsEl.querySelector('[data-goto-all]');
@@ -247,9 +248,8 @@
       return;
     }
 
-    groupsEl.style.removeProperty('--gutter');
-    if (M.State.layout === 'board') renderGraph(groups, data, now);
-    else renderGroups(groups, data, now);
+    if (M.State.layout === 'orbit' || M.State.layout === 'sky') renderCosmos(groups, data, now, M.State.layout);
+    else { dropCosmos(); renderGroups(groups, data, now); }
   }
 
   function emptyState(totalForFilter, filter) {
@@ -269,8 +269,9 @@
     filtersEl.innerHTML = `<button class="filter ${!M.State.category ? 'on' : ''}" data-cat="">All</button>`
       + cats.map(c => `<button class="filter ${M.State.category === c.name ? 'on' : ''}" data-cat="${esc(c.name)}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')
       + `<div class="seg push" role="group" aria-label="Layout">
-          <button class="${M.State.layout === 'list' ? 'on' : ''}" data-layout="list" title="List">${icon('list')}</button>
-          <button class="${M.State.layout === 'board' ? 'on' : ''}" data-layout="board" title="Graph">${icon('git-branch')}</button>
+          <button class="${M.State.layout === 'list' ? 'on' : ''}" data-layout="list" title="List" aria-label="List view">${icon('list')}</button>
+          <button class="${M.State.layout === 'orbit' ? 'on' : ''}" data-layout="orbit" title="Orbit" aria-label="Orbit view">${icon('planet')}</button>
+          <button class="${M.State.layout === 'sky' ? 'on' : ''}" data-layout="sky" title="Constellations" aria-label="Constellation view">${icon('stars')}</button>
         </div>`;
     filtersEl.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => M.App.setCategory(b.dataset.cat || null)));
     filtersEl.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => M.App.setLayout(b.dataset.layout)));
@@ -297,104 +298,94 @@
       </div>`).join('');
   }
 
-  // GRAPH: your tasks as a git log. Each category is a branch forked off main,
-  // each task a commit on it (bigger node, bigger reward), HEAD marks now.
-  const ROW_H = { task: 58, sep: 36, head: 36 };
-  const LANE_X0 = 14, LANE_GAP = 22;
+  // COSMOS: the orbit and sky views (js/views/cosmos.js). The instance is kept
+  // across renders so planets and stars keep their places and motion.
+  let cosmos = null;
+  function dropCosmos() { if (cosmos) { cosmos.destroy(); cosmos = null; } }
 
-  function shortHash(id) {
-    let h = 2166136261;
-    for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return (h >>> 0).toString(16).padStart(8, '0').slice(0, 7);
+  function colorOf(data, name) { const c = Engine.findCategory(data, name); return c ? c.color : '#8D93B8'; }
+
+  function cardHead(color, cat, dueText, dueCls) {
+    return `<div class="cz-card-h"><span class="dot"></span>${esc(cat || 'Uncategorized')}<span class="due ${dueCls}">${esc(dueText)}</span></div>`;
   }
 
-  function branchName(name) {
-    return String(name || 'uncategorized').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function activeCard(t, data, now, bucket) {
+    const due = dueLabel(t, bucket, now);
+    const src = UI.sourceLink(t) ? UI.sourceOf(t) : null;
+    return `${cardHead(colorOf(data, t.category), t.category, due.text, due.cls)}
+      <div class="cz-card-t">${esc(t.title)}</div>
+      <div class="cz-card-pp">${ppHtml(t, data, now)}</div>
+      <div class="cz-card-hint">Click to act on it</div>
+      <div class="cz-card-a">
+        <button class="btn btn-sm btn-primary" data-act="check">${icon('check')}Complete</button>
+        ${src ? `<button class="icon-btn" data-act="open" title="${src.open}" aria-label="${src.open}">${icon('external-link')}</button>` : ''}
+        <button class="icon-btn" data-act="reschedule" title="Reschedule" aria-label="Reschedule">${icon('calendar-repeat')}</button>
+        <button class="icon-btn" data-act="defer" title="Defer (no PP change)" aria-label="Defer">${icon('player-pause')}</button>
+        <button class="icon-btn" data-act="edit" title="Edit" aria-label="Edit">${icon('pencil')}</button>
+        <button class="icon-btn" data-act="more" title="More" aria-label="More">${icon('dots')}</button>
+      </div>`;
   }
 
-  function dayLabel(d, now) {
-    const key = Engine.dateKey(d);
-    const date = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-    if (key === Engine.dateKey(now)) return `Today · ${date}`;
-    if (key === Engine.dateKey(Engine.addDays(now, 1))) return `Tomorrow · ${date}`;
-    return date;
+  function histCard(h, data) {
+    const when = new Date(h.completion_time);
+    const day = when.toLocaleDateString('en-US', { weekday: 'short' });
+    const label = { completed: 'Done', missed: 'Missed', deferred: 'Deferred' }[h.status] || h.status;
+    const pp = h.pp_earned || 0;
+    return `${cardHead(colorOf(data, h.category), h.category, `${label} ${day} ${UI.fmtTime(when)}`, h.status === 'missed' ? 'late' : '')}
+      <div class="cz-card-t">${esc(h.title)}</div>
+      <div class="cz-card-pp">${pp > 0 ? UI.ppTag(pp) : `<span class="cz-lost ${pp < 0 ? 'neg' : ''}">${UI.fmtSigned(pp)} PP</span>`}</div>`;
   }
 
-  function renderGraph(groups, data, now) {
-    const tasks = Object.values(groups).flat().sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
-    // Lanes: main, then one per category in order of first appearance
-    const lanes = [];
-    tasks.forEach(t => { if (!lanes.includes(t.category)) lanes.push(t.category); });
-    const laneX = cat => LANE_X0 + (lanes.indexOf(cat) + 1) * LANE_GAP;
-    const gutter = LANE_X0 + (lanes.length + 1) * LANE_GAP;
-
-    // Rows top to bottom: overdue commits, HEAD, then a header per day
-    const rows = [];
-    let headDone = false, lastDay = null;
-    tasks.forEach(t => {
-      const d = new Date(t.deadline);
-      if (d >= now && !headDone) { rows.push({ kind: 'head' }); headDone = true; }
-      if (d < now) {
-        if (!rows.length) rows.push({ kind: 'sep', label: 'Overdue', late: true });
-      } else {
-        const key = Engine.dateKey(d);
-        if (key !== lastDay) { rows.push({ kind: 'sep', label: dayLabel(d, now) }); lastDay = key; }
-      }
-      rows.push({ kind: 'task', t, late: d < now });
+  function renderCosmos(groups, data, now, layout) {
+    if (!cosmos || cosmos.mode !== layout || !groupsEl.contains(cosmos.el)) {
+      dropCosmos();
+      groupsEl.className = 'cosmos-host';
+      groupsEl.innerHTML = '';
+      cosmos = M.Cosmos.create(groupsEl, layout);
+    }
+    const sizes = M.Cosmos.sizes;
+    const items = Object.values(groups).flat().map(t => {
+      const bucket = Engine.bucketFor(t.deadline, now);
+      const b = Engine.ppBreakdown(data, t, now);
+      const tier = UI.tierOf(b.total), late = bucket === 'overdue';
+      const due = dueLabel(t, bucket, now);
+      return {
+        key: t.id, id: t.id, title: t.title, cat: t.category, color: colorOf(data, t.category), bucket,
+        deadline: new Date(t.deadline).getTime(), late, size: sizes[layout][tier],
+        cls: `t-${tier}${late ? ' late' : ''}${t.id === nextUpId ? ' next' : ''}`,
+        showLabel: layout === 'sky' || ['overdue', 'today', 'tomorrow'].includes(bucket) || tier === 'gold' || tier === 'elite',
+        aria: `${t.title}, ${late ? 'overdue by' : 'due'} ${due.text.replace('−', '')}`,
+        card: activeCard(t, data, now, bucket)
+      };
     });
-    if (!headDone) rows.push({ kind: 'head' });
-    let y = 0;
-    rows.forEach(r => { r.y = y + ROW_H[r.kind] / 2; y += ROW_H[r.kind]; });
-    const H = y;
-
-    // Branch lines: fork off main above the first commit, merge back below the last
-    const paths = [];
-    paths.push(`<line x1="${LANE_X0}" y1="0" x2="${LANE_X0}" y2="${H}" class="gg-main"/>`);
-    lanes.forEach(cat => {
-      const mine = rows.filter(r => r.kind === 'task' && r.t.category === cat);
-      const x = laneX(cat), y0 = mine[0].y, y1 = mine[mine.length - 1].y;
-      const c = Engine.findCategory(data, cat);
-      const color = c ? esc(c.color) : 'var(--text-3)';
-      const bend = 16;
-      paths.push(`<path d="M${LANE_X0} ${Math.max(0, y0 - 26)} C${LANE_X0} ${y0 - 26 + bend}, ${x} ${y0 - bend}, ${x} ${y0} L${x} ${y1} C${x} ${y1 + bend}, ${LANE_X0} ${y1 + 26 - bend}, ${LANE_X0} ${Math.min(H, y1 + 26)}" stroke="${color}" class="gg-branch-line"/>`);
-    });
-    const head = rows.find(r => r.kind === 'head');
-    const nowText = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-
-    groupsEl.className = 'gitgraph';
-    groupsEl.style.setProperty('--gutter', `${gutter}px`);
-    groupsEl.innerHTML = `
-      <svg class="gg-lines" width="${gutter}" height="${H}" aria-hidden="true">${paths.join('')}</svg>
-      ${rows.map(r => {
-        if (r.kind === 'head') return `<div class="gg-head" style="height:${ROW_H.head}px"><span class="gg-head-tag">HEAD → now</span><span class="gg-head-time">${nowText}</span></div>`;
-        if (r.kind === 'sep') return `<div class="gg-sep ${r.late ? 'late' : ''}" style="height:${ROW_H.sep}px">${esc(r.label)}</div>`;
-        return graphRowHtml(r.t, data, now, laneX(r.t.category), r.late);
-      }).join('')}`;
-  }
-
-  function graphRowHtml(task, data, now, x, late) {
-    const bucket = Engine.bucketFor(task.deadline, now);
-    const due = dueLabel(task, bucket, now);
-    const b = Engine.ppBreakdown(data, task, now);
-    const cat = Engine.findCategory(data, task.category);
-    const color = cat ? esc(cat.color) : 'var(--text-3)';
-    const size = { bronze: 12, silver: 14, gold: 17, elite: 20 }[UI.tierOf(b.total)];
-    const tags = [];
-    if (task.recurring && task.recurring !== 'none') tags.push(`<span class="tag tag-repeat">${task.recurring === 'daily' ? 'DAILY' : 'WEEKLY'}</span>`);
-    const src = UI.sourceOf(task);
-    if (src) tags.push(`<span class="tag tag-src" title="From ${src.label}">${icon(src.icon)}${src.label.toUpperCase()}</span>`);
-    if ((task.severity || 'med') !== 'med') tags.push(sevHtml(task, Engine.severityOf(task.severity)));
-    return `<div class="gg-row ${late ? 'late' : ''} ${task.id === nextUpId ? 'next' : ''}" data-id="${esc(task.id)}" style="height:${ROW_H.task}px">
-      <button class="check gg-node" style="--c:${color};--x:${x}px;--s:${size}px" data-act="check" aria-label="Complete ${esc(task.title)}" title="Complete">${icon('check')}</button>
-      <code class="gg-hash">${shortHash(task.id)}</code>
-      <div class="gg-body">
-        <div class="gg-title">${esc(task.title)}${task.id === nextUpId ? '<span class="next-up"><span>Next up</span></span>' : ''}</div>
-        <div class="gg-meta"><span class="gg-branch" style="--c:${color}">${icon('git-branch')}${esc(branchName(task.category))}</span>${tags.join('')}</div>
-      </div>
-      ${toolsHtml(task)}
-      <span class="due ${due.cls}">${due.text}</span>
-      ${ppHtml(task, data, now)}
-    </div>`;
+    let categories = [];
+    if (layout === 'sky') {
+      // The week so far: what you finished (lit) and missed, from the start of the week or 3 days back
+      const d0 = Engine.startOfDay(now).getTime();
+      const t0 = Math.min(Engine.startOfWeek(now).getTime(), d0 - 3 * 864e5);
+      const filter = M.State.category;
+      (data.history || []).forEach(h => {
+        const at = new Date(h.deadline || h.completion_time).getTime();
+        if (!(at >= t0 && at <= now.getTime() + 30 * 864e5) || (filter && h.category !== filter)) return;
+        if (!['completed', 'missed', 'deferred'].includes(h.status)) return;
+        const tier = UI.tierOf(Math.abs(h.pp_earned || h.base_pp || 0));
+        items.push({
+          key: `h:${h.id}`, taskId: h.task_id, hist: true, status: h.status, title: h.title, cat: h.category,
+          color: colorOf(data, h.category), deadline: at, size: sizes.hist[tier],
+          cls: `hist ${h.status === 'completed' ? 'done' : h.status}`, showLabel: false,
+          aria: `${h.title}, ${h.status}`, card: histCard(h, data)
+        });
+      });
+      const names = [...new Set(items.map(i => i.cat))];
+      const order = data.categories.map(c => c.name);
+      names.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+      categories = names.map(name => ({
+        name, color: colorOf(data, name),
+        lit: items.filter(i => i.cat === name && i.hist && i.status === 'completed').length,
+        left: items.filter(i => i.cat === name && !i.hist).length
+      }));
+    }
+    cosmos.update({ now, items, categories });
   }
 
   function dueLabel(task, bucket, now) {
@@ -496,6 +487,17 @@
       const id = item.dataset.id;
       const actEl = e.target.closest('[data-act]');
       const act = actEl ? actEl.dataset.act : 'edit';
+      // In the space views a planet or star opens its card (cosmos.js); the card's buttons act
+      if (item.closest('.cosmos')) {
+        if (!actEl || act === 'peek') return;
+        if (act === 'check') {
+          const node = groupsEl.querySelector(`.cz-node[data-id="${CSS.escape(id)}"]`);
+          if (cosmos) cosmos.unpin();
+          if (node) complete(id, node.querySelector('.cz-body'), node);
+          return;
+        }
+        if (cosmos && !['why', 'more', 'open'].includes(act)) cosmos.unpin();
+      }
       if (act === 'check' || act === 'complete') complete(id, item.querySelector('.check'), item);
       else if (act === 'reschedule') openReschedule(id);
       else if (act === 'defer') defer(id);
