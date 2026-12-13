@@ -115,7 +115,7 @@
       </div>`;
   }
 
-  // TOP BAR: the LATEST ticker (this week's results live in the rail)
+  // TOP BAR: one still line of what's at stake (this week's results live in the rail)
   function weekResults(data, now) {
     const from = Engine.startOfWeek(now);
     const r = { done: 0, deferred: 0, missed: 0, pp: 0 };
@@ -136,13 +136,12 @@
     const ticker = $('[data-ticker]');
     ticker.hidden = !items.length;
     if (!items.length) { ticker.innerHTML = ''; return; }
-    const run = items.map(t => `<span class="ticker-item">${t}</span>`).join('');
+    const run = items.slice(0, 4).map(t => `<span class="ticker-item">${t}</span>`).join('');
     // Rewriting the same items would restart the scroll, so only swap when they change
     if (ticker.dataset.run === run) return;
     ticker.dataset.run = run;
-    // The run is doubled so the loop is seamless; the copy is hidden from screen readers
-    ticker.innerHTML = `<span class="ticker-tag">Latest</span>
-      <div class="ticker-track"><div class="ticker-run">${run}<span aria-hidden="true" style="display:contents">${run}</span></div></div>`;
+    ticker.innerHTML = `<span class="ticker-tag">Now</span>
+      <div class="ticker-track"><div class="ticker-run">${run}</div></div>`;
   }
 
   // Stakes first (what's about to be lost, what's up for grabs), then recent results

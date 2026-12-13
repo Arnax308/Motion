@@ -1,42 +1,64 @@
 ---
 name: Motion
-description: The Ultimate Lock-In App. A scored game over everything the owner has to do, dressed as a floodlit matchday.
+description: The Ultimate Lock-In App. A scored game over everything the owner has to do, played on a deep indigo night with one streak of momentum running through it.
 colors:
-  night-ground: "#070B1F"
-  night-panel: "#0B1130"
-  night-card: "#0F173A"
-  night-elev: "#18214A"
-  night-hover: "#1C2754"
-  ticker-black: "#04071A"
-  hairline: "rgba(255, 255, 255, 0.08)"
-  hairline-strong: "rgba(255, 255, 255, 0.16)"
-  text-primary: "#F8F9FF"
-  text-secondary: "#B2BADE"
-  text-tertiary: "#8C96C4"
-  tang: "#FF6D00"
-  tang-hi: "#FF8A33"
-  flood: "#FFE600"
+  night-ground: "#0B0D1C"
+  night-panel: "#10132A"
+  night-card: "#151934"
+  night-elev: "#1E2342"
+  night-hover: "#242A4E"
+  overlay: "rgba(4, 5, 14, 0.7)"
+  hairline: "rgba(255, 255, 255, 0.07)"
+  hairline-strong: "rgba(255, 255, 255, 0.14)"
+  text-primary: "#F6F7FC"
+  text-secondary: "#B4B9D6"
+  text-tertiary: "#8D93B8"
+  white: "#FFFFFF"
+  black: "#000000"
+  tang: "#FF7A1A"
+  tang-hi: "#FF9445"
+  tang-soft: "rgba(255, 122, 26, 0.14)"
+  momentum-pink: "#FF4D8D"
+  pink: "#FF40A0"
+  flood: "#FFD23F"
+  gold-soft: "rgba(255, 210, 63, 0.13)"
   derby: "#FF2D55"
   derby-fill: "#E0123A"
   red-deep: "#2A0C1F"
+  red-ink: "#FF4D6D"
+  red-ink-late: "#FF6B85"
+  red-soft: "rgba(255, 45, 85, 0.15)"
   pitch: "#00D45E"
+  green-soft: "rgba(0, 212, 94, 0.14)"
+  done-ink: "#04140A"
   cyan: "#00E5FF"
+  cyan-soft: "rgba(0, 229, 255, 0.12)"
   violet: "#8B5CFF"
   violet-ink: "#A98BFF"
-  red-ink: "#FF4D6D"
-  on-flood: "#070B1F"
-  tier-ink: "#0B1130"
-  day-ground: "#EEF1FB"
+  violet-tag-ink: "#B9A0FF"
+  violet-soft: "rgba(139, 92, 255, 0.18)"
+  tier-ink: "#14172E"
+  tier-bronze-hi: "#EDB48A"
+  tier-bronze-lo: "#CC8A5A"
+  tier-silver-hi: "#E8ECF3"
+  tier-silver-lo: "#B8C0CF"
+  tier-gold-hi: "#FFE27A"
+  tier-gold-lo: "#F5B82E"
+  day-ground: "#F3F4FA"
   day-card: "#FFFFFF"
-  day-elev: "#E6EAF7"
-  day-border: "#DADFF0"
-  day-text: "#0B1130"
-  day-text-secondary: "#3E4770"
-  day-text-tertiary: "#5E6790"
-  day-tang: "#E85F00"
+  day-elev: "#ECEEF6"
+  day-hover: "#E4E7F2"
+  day-border: "#E0E3EF"
+  day-border-strong: "#C9CDE0"
+  day-overlay: "rgba(11, 13, 28, 0.4)"
+  day-text: "#14172E"
+  day-text-secondary: "#444A6B"
+  day-text-tertiary: "#5F6587"
+  day-tang: "#F06A0A"
+  day-tang-hi: "#C25200"
   day-tang-ink: "#B84A00"
-  day-flood: "#FFD600"
-  day-gold-ink: "#8A6A00"
+  day-flood: "#FFC94A"
+  day-gold-ink: "#8A6200"
   day-derby: "#E0123A"
   day-red-ink: "#B80D30"
   day-red-deep: "#FDE7EC"
@@ -46,48 +68,101 @@ colors:
   day-cyan-ink: "#00728A"
   day-violet: "#6A3BF0"
   day-violet-ink: "#5A2FD6"
+  day-heat-top: "#D6336C"
+  cat-violet: "#8B5CF6"
+  cat-lavender: "#A78BFA"
+  cat-blue: "#60A5FA"
+  cat-sky: "#38BDF8"
+  cat-green: "#34D399"
+  cat-lime: "#A3E635"
+  cat-amber: "#F5B544"
+  cat-orange: "#FB923C"
+  cat-red: "#F87171"
+  cat-pink: "#F472B6"
+  cat-slate: "#94A3B8"
 typography:
   page-heading:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "42px"
-    fontWeight: 900
-    lineHeight: 0.86
-    letterSpacing: "0"
-  phone-title:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "36px"
-    fontWeight: 900
-    lineHeight: 0.95
-    letterSpacing: "0.2px"
-  dialog-title:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "24px"
-    fontWeight: 900
-    lineHeight: 1
-    letterSpacing: "0.2px"
-  plate:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "17px"
-    fontWeight: 900
-    lineHeight: 1.15
-    letterSpacing: "0.3px"
-  ui-label:
-    fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
-    fontSize: "13px"
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "32px"
     fontWeight: 800
-    lineHeight: 1.5
-    letterSpacing: "0.6px"
-  score-display:
-    fontFamily: "Anton, Barlow Condensed, sans-serif"
-    fontSize: "54px"
-    fontWeight: 400
-    lineHeight: 0.95
-    letterSpacing: "0.5px"
-  score-figure:
-    fontFamily: "Anton, Barlow Condensed, sans-serif"
-    fontSize: "20px"
-    fontWeight: 400
     lineHeight: 1
+    letterSpacing: "-0.6px"
+  phone-title:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "30px"
+    fontWeight: 800
+    lineHeight: 1.05
+    letterSpacing: "-0.6px"
+  sheet-title:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "26px"
+    fontWeight: 800
+    lineHeight: 1
+  dialog-title:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "24px"
+    fontWeight: 800
+    lineHeight: 1
+  card-title:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "20px"
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: "-0.3px"
+  figure-xl:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "34px"
+    fontWeight: 800
+    lineHeight: 1
+    letterSpacing: "-0.3px"
+  figure-lg:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "24px"
+    fontWeight: 800
+    lineHeight: 1.05
+    letterSpacing: "-0.3px"
+  figure-md:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "18px"
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: "-0.3px"
+  tier:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "16px"
+    fontWeight: 800
+    lineHeight: 1
+  due:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "16px"
+    fontWeight: 800
+  pill-label:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "15px"
+    fontWeight: 700
+    lineHeight: 1.2
+  nav:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+  button:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "14px"
+    fontWeight: 700
+  phone-button:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "19px"
+    fontWeight: 800
+  small-caps:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "12px"
+    fontWeight: 700
+    letterSpacing: "0.7px"
+  tag:
+    fontFamily: "Bricolage Grotesque, Inter, sans-serif"
+    fontSize: "11.5px"
+    fontWeight: 700
+    lineHeight: 1.5
     letterSpacing: "0.4px"
   task-title:
     fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
@@ -104,75 +179,105 @@ typography:
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
+  phone-body:
+    fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.45
   meta:
     fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "12.5px"
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 1.5
+  code:
+    fontFamily: "ui-monospace, Consolas, monospace"
+    fontSize: "12px"
+    fontWeight: 600
 rounded:
-  plate: "3px"
-  sm: "6px"
-  md: "8px"
-  lg: "12px"
-  xl: "14px"
-  hero: "16px"
+  hair: "1px"
+  cell: "2px"
+  track: "3px"
+  tag: "4px"
+  chip: "5px"
+  sm: "7px"
+  phone-sm: "8px"
+  icon: "9px"
+  md: "10px"
+  logo: "11px"
+  phone-md: "12px"
+  lg: "14px"
+  switch: "15px"
+  xl: "16px"
   sheet: "18px"
-  pill: "99px"
+  badge: "20px"
+  pill: "999px"
 spacing:
   page-gutter: "28px"
   phone-gutter: "16px"
   row-gap: "6px"
+  phone-row-gap: "8px"
   rail-gap: "12px"
   card-pad: "14px 16px"
+  phone-section-gap: "24px"
 components:
   button-primary:
-    backgroundColor: "{colors.flood}"
-    textColor: "{colors.on-flood}"
-    typography: "{typography.ui-label}"
+    backgroundColor: "{colors.tang}"
+    textColor: "{colors.night-ground}"
+    typography: "{typography.button}"
     rounded: "{rounded.md}"
     padding: "0 14px"
     height: "34px"
   button-secondary:
     backgroundColor: "{colors.night-card}"
     textColor: "{colors.text-primary}"
+    typography: "{typography.button}"
     rounded: "{rounded.md}"
     padding: "0 14px"
     height: "34px"
   button-danger:
     backgroundColor: "{colors.derby-fill}"
-    textColor: "{colors.text-primary}"
+    textColor: "{colors.white}"
     rounded: "{rounded.md}"
     padding: "0 14px"
     height: "34px"
   phone-button-primary:
-    backgroundColor: "{colors.flood}"
-    textColor: "{colors.on-flood}"
-    rounded: "{rounded.lg}"
+    backgroundColor: "{colors.tang}"
+    textColor: "{colors.night-ground}"
+    typography: "{typography.phone-button}"
+    rounded: "{rounded.phone-md}"
     height: "54px"
     width: "100%"
-  plate:
-    backgroundColor: "{colors.tang}"
-    textColor: "{colors.on-flood}"
-    typography: "{typography.plate}"
-    rounded: "{rounded.plate}"
-    padding: "3px 14px"
-  plate-overdue:
-    backgroundColor: "{colors.derby-fill}"
+  section-pill:
     textColor: "{colors.text-primary}"
+    typography: "{typography.pill-label}"
+    rounded: "{rounded.pill}"
+    padding: "3px 12px 3px 10px"
+  section-pill-overdue:
+    backgroundColor: "{colors.derby-fill}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.pill}"
+  next-up:
+    backgroundColor: "{colors.tang-soft}"
+    textColor: "{colors.tang-hi}"
+    typography: "{typography.tag}"
+    rounded: "{rounded.pill}"
+    padding: "0 8px"
   nav-item-active:
-    backgroundColor: "{colors.tang}"
-    textColor: "{colors.on-flood}"
+    backgroundColor: "{colors.tang-soft}"
+    textColor: "{colors.text-primary}"
+    typography: "{typography.nav}"
     rounded: "{rounded.md}"
     padding: "8px 12px"
   tier-tag:
     textColor: "{colors.tier-ink}"
-    typography: "{typography.score-figure}"
-    rounded: "{rounded.md}"
-    padding: "0 8px"
-    height: "30px"
+    typography: "{typography.tier}"
+    rounded: "{rounded.pill}"
+    padding: "0 10px"
+    height: "28px"
   tier-tag-late:
     backgroundColor: "{colors.derby-fill}"
-    textColor: "{colors.text-primary}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.pill}"
   task-row:
     backgroundColor: "{colors.night-card}"
     textColor: "{colors.text-primary}"
@@ -180,11 +285,18 @@ components:
     padding: "9px 12px"
   task-row-overdue:
     backgroundColor: "{colors.red-deep}"
-    padding: "8px 11px"
+    rounded: "{rounded.lg}"
+    padding: "8.5px 11.5px"
+  checkbox:
+    rounded: "{rounded.pill}"
+    size: "21px"
+  phone-checkbox:
+    rounded: "{rounded.pill}"
+    size: "30px"
   chip:
     backgroundColor: "{colors.night-elev}"
     textColor: "{colors.text-secondary}"
-    rounded: "5px"
+    rounded: "{rounded.chip}"
     padding: "0 9px"
     height: "26px"
   input:
@@ -192,6 +304,14 @@ components:
     textColor: "{colors.text-primary}"
     rounded: "{rounded.md}"
     padding: "7px 10px"
+  quick-add:
+    backgroundColor: "{colors.night-card}"
+    rounded: "{rounded.lg}"
+    padding: "11px 14px"
+  tile:
+    backgroundColor: "{colors.night-card}"
+    rounded: "{rounded.xl}"
+    padding: "14px 16px"
   dialog:
     backgroundColor: "{colors.night-card}"
     rounded: "{rounded.xl}"
@@ -199,189 +319,211 @@ components:
   phone-sheet:
     backgroundColor: "{colors.night-panel}"
     rounded: "{rounded.sheet}"
+  phone-fab:
+    textColor: "{colors.white}"
+    rounded: "{rounded.sheet}"
+    size: "58px"
 ---
 
 # Design System: Motion
 
 ## Overview
 
-**Creative North Star: "Matchday"**
+**Creative North Star: "Momentum"**
 
-Motion is played under floodlights. The ground is a night-match navy lit by two soft glows, orange from the top left and violet from the top right, and everything on it is dressed in cartoon kit colours and broadcast chrome: slanted TV-graphic plates, condensed italic captions, a red LATEST ticker, a W/D/L scoreline, player-card finishes on the points. The world is modelled on the owner's own FC Universe app, so the to-do list reads like a team sheet on the night of a fixture rather than a neutral productivity tool.
+Motion is a game you play against your own to-do list, at night. The ground is a deep indigo, almost black, lit by one faint warm wash from the top; on it sit calm cards in a tonal stack, and through it runs a single streak of colour, the momentum gradient, from orange (you, now) through pink to violet (the biggest rewards). That streak is the brand: it marks the logo, your level, your progress and the rarest points, and nothing else.
 
-It is still an operating tool. Rows are cards in a calm stack; the loud parts are reserved for state that matters: what is overdue, what is next, how many points a task is worth right now. Kit colours each carry one job and are used as fills and borders; small text uses a deeper ink variant of the same hue so it stays legible. A daytime kit (light theme) keeps every role and swaps the navy for a pale blue-white ground. The phone is the same world at thumb scale: a striped hero player card, plated sections, a bottom nav with an orange pill and a tilted yellow action button.
+It replaced the earlier "Matchday" world. The football-broadcast chrome is gone: no condensed italic caps, no skewed plates, no kit stripes, no scrolling ticker, no player-card shine on every surface. What stays is the game: levels, streaks, points finished as bronze, silver, gold and elite, and an overdue list that is deliberately loud. Headings and numbers speak in a friendly, characterful grotesque in sentence case; sentences speak in Inter.
+
+It is still an operating tool first. Colour lives in icons, numbers, checkboxes and small pills, while tiles and rows stay neutral with 1px hairlines. The one card-scale exception is overdue work, which turns its whole row red on purpose. A day theme keeps every role and swaps the indigo for a pale blue-white ground. The phone is the same world at thumb scale: a hero player card topped by the momentum bar, tinted section pills, swipeable task cards, and a momentum-gradient action button in the bottom nav.
 
 **Key Characteristics:**
-- Floodlit night navy ground with an orange and violet radial glow; a pale daytime kit with identical roles.
-- One job per kit colour: orange is where you are, yellow is the action you take, red is danger and overdue, green is done, cyan is upcoming, violet is the biggest rewards.
-- Broadcast chrome: skewed plates at -12deg, condensed uppercase labels (italic only on headings), Anton numerals, a scrolling ticker.
-- Points as player-card finishes: bronze, silver, gold, elite.
+- Deep indigo night ground (#0B0D1C) with one faint orange wash from the top; a pale day theme (#F3F4FA) with identical roles.
+- One signature: the momentum gradient (#FF7A1A → #FF4D8D → #8B5CFF), on six small surfaces only.
+- Orange is you and your action; yellow is reward; red is danger and overdue; green is done; cyan is upcoming; violet is the biggest rewards.
+- Bricolage Grotesque for headings, labels and numbers, Inter for reading; sentence case, never italic.
+- Neutral tiles with 1px hairlines; colour lives in icons, numbers and pills.
 - Overdue is the one thing allowed to turn a whole card red.
 
 ## Colors
 
-Saturated kit colours on a deep navy pitch, each hue owning a single meaning, with paired ink tones for text.
+Saturated game colours on a deep indigo night, each hue owning one meaning, each paired with a darker ink tone for small text in the day theme.
 
 ### Primary
-- **Tang Orange** (#FF6D00; day #E85F00): where you are. The active sidebar pill, the phone nav icon pill, the default plate, today's group plate, active segments and chips, the level title, streak days. Text set in orange uses **Tang Ink** (#FF8A33; day #B84A00).
-- **Floodlight Yellow** (#FFE600; day #FFD600): the action you take. Primary buttons, the focus ring and caret, the dashed quick-add border, the level badge and progress ring, NEXT UP tags, the tomorrow plate, the current week's bar. Text on yellow is always navy (#070B1F; day #0B1130). In the day kit, yellow text becomes **Gold Ink** (#8A6A00) and the focus ring and caret switch to Tang.
+- **Tang Orange** (#FF7A1A; day #F06A0A): you, and the action you take. Primary buttons, the focus ring and caret, focused input and quick-add borders, the active nav icon, the Today section pill tint, the current day's bar, kept streak days, the momentum gradient's first stop. Text set in orange uses **Tang Ink** (#FF9445; day #B84A00). Its soft tint (#FF7A1A at 14%; day 11%) fills the active nav item, the Next up pill, the Now tag and selected picker cells.
+- **Momentum** (gradient #FF7A1A → #FF4D8D at 55% → #8B5CFF): the signature. See The Momentum Rule.
 
 ### Secondary
-- **Derby Red** (#FF2D55 border, #E0123A fill; day #E0123A): danger and overdue. Overdue row borders, the overdue plate, late tier tags, the LATEST ticker tag, danger buttons, missed history icons, negative bars. White text on the #E0123A fill; small red text uses **Red Ink** (#FF4D6D; day #B80D30). The overdue card ground is **Red Deep** (#2A0C1F; day #FDE7EC).
-- **Pitch Green** (#00D45E; day #00A347, ink #007A36): done and earned. Ticked checkboxes, the Today ring, positive PP, the W in W/D/L, switches when on.
-- **Broadcast Cyan** (#00E5FF; day #0091AD, ink #00728A): upcoming and informational. This-week plate, week and month bars, repeat tags, deferred status, the elite tier's inset rim.
-- **Elite Violet** (#8B5CFF; day #6A3BF0, ink #A98BFF / #5A2FD6): the biggest rewards. Later plate, high severity, the right half of the floodlight glow, the thin violet pinstripe in the kit stripes.
+- **Reward Yellow** (#FFD23F; day #FFC94A): rewards, not actions. The gold tier tag, the Tomorrow section pill tint, the Deferred share of the week split, the PP float on completion. Yellow text uses **Gold Ink** (`--gold`: #FFD23F; day #8A6200) for due-soon times, estimates, totals and the D in Done/Deferred/Missed.
+- **Derby Red** (#FF2D55 line, #E0123A fill; day #E0123A): danger and overdue. The Overdue pill (solid), overdue row borders, late tier tags, danger buttons, missed status icons, negative bars, the hot nav count. White text on the #E0123A fill; small red text uses **Red Ink** (#FF4D6D; day #B80D30). The overdue card ground is **Red Deep** (#2A0C1F; day #FDE7EC).
+- **Pitch Green** (#00D45E; day #00A347, ink #007A36): done and earned. Ticked checkboxes, the Today ring, positive PP, sync OK, switches when on. Ink on a green fill is #04140A.
+- **Cyan** (#00E5FF; day #0091AD, ink #00728A): upcoming and informational. The This week pill tint, week and month bars (mixed 70% into the card), repeat tags, deferred status, info toasts.
+- **Violet** (#8B5CFF; day #6A3BF0, ink #A98BFF / #5A2FD6): the biggest rewards. The Later pill tint, high severity tags, the gradient's last stop, the fourth KPI.
 
 ### Neutral
-- **Night Ground** (#070B1F; day #EEF1FB): page background under the glow.
-- **Night Panel** (#0B1130; day #FFFFFF): sidebar, rail, inputs, sheet and dialog footers.
-- **Night Card** (#0F173A; day #FFFFFF): rows, tiles, dialogs, popovers, toasts.
-- **Night Elev** (#18214A; day #E6EAF7) and **Night Hover** (#1C2754; day #DEE3F4): chips, stat wells, empty bars; hover state.
-- **Hairlines** (rgba(255,255,255,0.08) and 0.16; day #DADFF0 and #C3CAE3).
-- **Text** (#F8F9FF / #B2BADE / #8C96C4; day #0B1130 / #3E4770 / #5E6790): primary, secondary, tertiary.
-- **Ticker Black** (#04071A): the ticker strip stays night-dark in both kits.
+- **Night Ground** (#0B0D1C; day #F3F4FA): page background under the warm wash.
+- **Night Panel** (#10132A; day #FFFFFF): sidebar (94%), rail (70%), inputs, segmented wells, sheet and dialog footers.
+- **Night Card** (#151934; day #FFFFFF): rows, tiles, dialogs, popovers, toasts, the player card.
+- **Night Elev** (#1E2342; day #ECEEF6) and **Night Hover** (#242A4E; day #E4E7F2): chips, stat wells, empty bars, selected segments; hover state.
+- **Hairlines** (rgba(255,255,255,0.07) and 0.14; day #E0E3EF and #C9CDE0).
+- **Text** (#F6F7FC / #B4B9D6 / #8D93B8; day #14172E / #444A6B / #5F6587): primary, secondary, tertiary.
+- **Tier Ink** (#14172E): text on bronze, silver and gold tags in both themes.
+
+### Category swatches
+User-picked category colours, applied to the category dot, the checkbox ring and the category icon: #8B5CF6, #60A5FA, #38BDF8, #34D399, #A3E635, #F5B544, #FB923C, #F87171, #F472B6, #94A3B8 (plus #A78BFA in level-up confetti). They belong to the user's data, not to the meaning system, so they never colour a pill, button or tag.
 
 ### Named Rules
-**The One Job Rule.** Each kit colour means one thing everywhere it appears. If a new element needs colour, it takes the colour of its meaning, never one picked for variety.
+**The One Job Rule.** Each game colour means one thing everywhere it appears. A new element takes the colour of its meaning, never one picked for variety.
 
-**The Fill and Ink Rule.** Kit colours are for fills, borders, bars and rings. Any kit-coloured text smaller than a heading uses the matching ink token (`--tang-ink`, `--pitch-ink`, `--cyan-ink`, `--red-ink`, `--violet-ink`, and `--gold` for yellow), and text sitting on a kit fill uses `--on-accent` / `--on-flood` (navy) or white on Derby.
+**The Fill and Ink Rule.** Game colours are for fills, borders, bars, rings, icons and pill tints. Coloured text smaller than a heading uses the matching ink token (`--tang-ink`, `--pitch-ink`, `--cyan-ink`, `--red-ink`, `--violet-ink`, `--gold`), and text on a solid fill uses navy (`--on-accent`) on orange, yellow and green, white on Derby and on the momentum gradient.
 
-**The Yellow Means Go Rule.** Floodlight Yellow is the only colour of a primary action, and a primary button always carries navy text, never white.
+**The Momentum Rule.** The momentum gradient appears in exactly six places: the logo mark, the level ring and XP bar, the 4px bar topping the player card and the phone hero, the elite tier tag, the phone action button, and the level-up toast border and icon. It is never applied to text and never used as a large fill.
+
+**The Orange Is You Rule.** The primary action is orange with navy text. Yellow is never a button; it is a reward.
 
 ## Typography
 
-**Display Font:** Anton (fallback Barlow Condensed), for every number that is a score: PP values, tier tags, levels, KPIs, counts, streaks.
-**Heading and Label Font:** Barlow Condensed 600 to 900, upright and italic, uppercase, for headings, plates, buttons, nav, chips, tile headers, due times and all UI chrome. It is the broadcast caption voice.
-**Body Font:** Inter 400 to 700, for reading: task titles, notes, inputs, dialog copy, meta lines.
+**Heading, Label and Number Font:** Bricolage Grotesque 500 to 800 (fallback Inter, sans-serif), for page and sheet titles, section pills, buttons, nav, chips, due times, tile headers and every figure: PP, tier tags, levels, KPIs, rings, streaks. `--head`, `--display` and `--mono` all resolve to it.
+**Body Font:** Inter 400 to 700 (fallback system-ui, -apple-system, Segoe UI, sans-serif), for reading: task titles, notes, inputs, dialog copy, meta lines, the Now line.
 
-All three are self-hosted through @fontsource (Inter 400/500/600/700, Anton 400, Barlow Condensed 600/700/800/900 plus 700/800/900 italic on the laptop and 800/900 italic on the phone), because the CSP allows only `font-src 'self' data:`. Body numerals are tabular.
+Both are self-hosted through @fontsource (Inter 400/500/600/700, Bricolage Grotesque 500/600/700/800, latin subsets), because the CSP allows only `font-src 'self' data:`. Body numerals are tabular. Inline code in Settings uses the platform monospace (ui-monospace, Consolas).
 
 ### Hierarchy
-- **Page heading** (Barlow Condensed 900 italic, 42px, line-height 0.9, uppercase): one per laptop page; the count beside it is set as an outline (2px text stroke, transparent fill).
-- **Phone title** (Barlow Condensed 900 italic, 36px, 0.95): phone screen headers; pushed screens use 28px.
-- **Dialog and sheet title** (Barlow Condensed 900 italic, 24px laptop, 26px phone sheet).
-- **Plate** (Barlow Condensed 900, 17px, 0.3px tracking, uppercase, upright inside the skewed slab): group and section names.
-- **Nav and buttons** (Barlow Condensed 800 upright, 15 to 16.5px laptop; 900 italic 19px for phone full-width buttons).
-
-**Italic rule:** italic is reserved for headings (19px and up). Labels, nav, chips, plates and sums stay upright, which keeps the broadcast voice without shouting.
-- **UI label** (Barlow Condensed 800, 12 to 14px, 0.3 to 0.8px tracking, uppercase): field labels, tile headers, chips, tags, due times.
-- **Score display** (Anton, 54px level total; 32 to 34px streak and KPI values; 24 to 26px rings and W/D/L; 17 to 20px tier tags and inline figures).
+- **Page heading** (Bricolage 800, 32px, line-height 1, -0.6px): one per laptop page; the count beside it is 20px 600 in tertiary text.
+- **Phone title** (Bricolage 800, 30px/1.05, -0.6px): phone screen headers; pushed screens use 22px.
+- **Sheet and dialog title** (Bricolage 800, 26px phone sheet, 24px laptop dialog, also empty-state headings).
+- **Card title** (Bricolage 800, 20px/1.1): the phone hero name; the laptop player title is 16px 700.
+- **Figures** (Bricolage 800, -0.3px): 32 to 34px KPIs and streak count, 22 to 24px rings and Done/Deferred/Missed, 18 to 20px stat wells and breakdown totals.
+- **Section pill** (Bricolage 700, 15px/1.2, sentence case): group and section names.
+- **Nav** (Bricolage 600, 15px; 14.5px for categories) and **buttons** (Bricolage 700, 14px laptop; 800 19px phone full-width).
+- **Tier and due** (Bricolage 800, 16px laptop; 15.5 to 17px tier and 14px due on phone).
+- **Small caps** (Bricolage 700, 11.5 to 13px, 0.4 to 1.5px tracking, uppercase): tile headers, side labels, field labels, KPI labels, tags, the Now tag.
 - **Task title** (Inter 700, 14.5px, single line with ellipsis on laptop; Inter 650, 15.5px/1.3, two-line clamp on phone).
-- **Body** (Inter 400, 14px/1.5 laptop, 15px/1.45 phone) and **Meta** (Inter, 12.5px, secondary or tertiary colour).
+- **Body** (Inter 400, 14px/1.5 laptop, 15px/1.45 phone) and **Meta** (Inter 500 to 600, 12.5px, secondary or tertiary).
 
 ### Named Rules
-**The Three Voices Rule.** Anton speaks numbers, Barlow Condensed speaks labels and chrome, Inter speaks sentences. A task title is a sentence; a due time is a label; a PP value is a number.
+**The Two Voices Rule.** Bricolage speaks headings, labels and numbers; Inter speaks sentences. A task title is a sentence; a due time is a label; a PP value is a number.
+
+**The Small Caps Rule.** Text is sentence case and upright. Uppercase with tracking is only for small labels at 13px and below (card headers, side labels, field labels, tags); nothing is ever italic.
 
 ## Layout
 
-The laptop app is a three-column grid: a 236px sidebar, a fluid main column, and a 330px right rail. Below 1200px the rail is dropped. Pages that do not need the rail (`.no-rail`) run two columns.
+The laptop app is a three-column grid: a 236px sidebar, a fluid main column, and a 330px right rail. Below 1200px the rail is dropped; pages that do not need it (`.no-rail`) run two columns.
 
-The main column scrolls under a sticky top bar (92% ground with a 10px backdrop blur) that holds only the 30px LATEST ticker; this week's results live in the rail's This week tile. Page content uses a 28px horizontal gutter: page head (20px top, 14px bottom), quick add, filters, then task groups. Task rows stack with a 6px gap; group heads have 14px above and 8px below. The rail is 18px by 16px padded with tiles 12px apart; small tiles sit in a two-column grid. Stats uses four KPI tiles and a 3:2 grid that collapses to one column below 1100px.
+The main column scrolls under a sticky top bar (ground at 92% with a 10px backdrop blur) holding one 36px **Now** line. Page content uses a 28px horizontal gutter: page head (20px top, 14px bottom), quick add, filters, then task groups. Task rows stack with a 6px gap; group heads have 16px above and 8px below. The rail is padded 18px by 16px with tiles 12px apart; Today and Streak sit in a two-column grid, This week and How PP works run full width. Stats uses four KPI tiles and a 3:2 grid that collapses to one column (and two KPI columns) below 1100px.
 
 The phone is a single scrolling screen with a 16px gutter, a 66px bottom nav plus safe-area inset, and pushed screens that slide over the tabs from the right. Sections are 24px apart; task cards stack with an 8px gap. Touch targets are 44px or larger.
 
 ## Elevation & Depth
 
-Depth is mostly tonal: ground, panel, card, elev, hover step up in lightness, separated by hairlines. Shadows are reserved for things that float or that you press.
+Depth is tonal: ground, panel, card, elev and hover step up in lightness, separated by 1px hairlines. Buttons and nav carry no shadow (`--shadow-btn` and `--shadow-nav` are `none`). Shadows are reserved for things that float.
 
 **Shadow Vocabulary**
-- **Pop** (`0 16px 40px -10px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.35)`; day `0 16px 40px -12px rgba(11,17,48,0.25), 0 2px 6px rgba(11,17,48,0.08)`): popovers, menus, dialogs, toasts.
-- **Button glow** (`0 6px 18px -8px rgba(255,230,0,0.75)`; day `0 6px 16px -8px rgba(160,130,0,0.6)`): primary buttons and the phone action button.
-- **Nav glow** (`0 8px 20px -8px rgba(255,109,0,0.75)`; day `0 8px 18px -8px rgba(232,95,0,0.6)`): the active sidebar pill and the active phone nav icon.
-- **Card ring** (`0 0 0 4px var(--card)`): a cutout ring that seats the level badge and progress ring onto the kit stripes.
+- **Pop** (`0 16px 40px -10px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.35)`; day `0 16px 40px -12px rgba(11,17,48,0.25), 0 2px 6px rgba(11,17,48,0.08)`): popovers, menus, dialogs, toasts, the phone snackbar.
+- **Focus ring** (`0 0 0 3px` tang at 14%): focused inputs, search and quick add, alongside an orange border.
+- **Seat ring** (`0 0 0 4px var(--bg)`): seats the phone action button into the nav; `0 0 0 2px var(--card)` seats the sync dot on its button.
+- **Level pulse** (`0 0 0 10px` tang at 14%, twice): the level ring on level-up.
 
-The page ground carries the **floodlight glow**: two radial gradients, orange (13% alpha) at the top left and violet (16% alpha) at the top right, fixed behind the content; halved in the day kit.
+The page ground carries one **warm wash**: a radial gradient (70rem by 32rem at 30% -20%), orange at 6% alpha (day 5%), fixed behind the content.
 
 ### Named Rules
-**The Floodlight Rule.** Glows are coloured by the thing that casts them (yellow under the primary action, orange under the active nav). Neutral surfaces stay flat and tonal.
+**The Flat Tile Rule.** Tiles, rows and cards are flat and tonal with a 1px hairline; only things that float above the page (menus, dialogs, toasts, the snackbar) cast a shadow, and no glow sits under buttons or nav.
 
 ## Shapes
 
-Corners are gently rounded and consistent: 6px for small controls and icon buttons, 8px for buttons, inputs, tier tags and nav pills, 12px for task rows and toasts, 14px for tiles, dialogs and board columns, 16px for the phone hero, 18px for the top of phone sheets, and full pills only for progress bars. Plates and NEXT UP tags are nearly square (3px) and slanted with `skewX(-12deg)`; their text is counter-skewed so it stays upright. Streak day blocks share the same skew.
+Corners are soft and consistent. Laptop: 7px for icon buttons, segments and small wells, 10px for buttons, inputs, nav items, chips in pickers and toast icons, 14px for task rows, board cards, popovers and toasts, 16px for tiles, KPIs, dialogs and board columns. Phone: 8px for nav icon pills and segments, 12px for inputs, buttons and inner rows, 14px for cards and task cards, 16px for the hero, 18px for sheet tops and the action button. Small detail radii: 1 to 4px on bar tops, heat cells and tags, 5px on quick-add chips, 9px on phone row icons, 11px on the logo mark, 20px on the phone empty-state icon.
 
-Small markers are diamonds: category dots, ticker bullets and colour swatches are squares rotated 45deg. The kit stripes (`repeating-linear-gradient(115deg, …)`: tang, white, tang, with a thin violet pinstripe) appear only as a horizontal band across the top of the player card, the level card and the phone hero.
+Pills (999px) carry every label that names or scores something: section pills, the Overdue pill, Next up, the Now tag, tier tags, the hot nav count. Circles carry state: checkboxes, rings, category dots, sync dots, swatches. Progress bars and streak days are fully rounded tracks.
 
-Stat tiles, KPIs and category cards are outlined with a 2px border in their meaning colour (`--c`) rather than filled. Quick add and the new-category card use a 2px dashed yellow border at 50 to 55% strength that turns solid on focus or hover.
+Tiles, KPIs, category cards and rows use a 1px neutral border; colour goes into the header icon and the number, never the border. The only coloured card borders are overdue (1.5px Derby at 75% on laptop rows, 1.5px Derby on phone cards, 2px Derby on board cards) and focus (orange). The new-category card is the one dashed border (1.5px, strong hairline, orange on hover).
+
+### Named Rules
+**The Pill Rule.** Anything that labels or scores is a pill; anything that holds content is a rounded card; anything that holds state is a circle.
 
 ## Components
 
 ### Buttons
-Broadcast captions you can press. Barlow Condensed 800 italic 15px uppercase, 34px tall, 14px horizontal padding, 8px radius.
-- **Primary:** Floodlight Yellow fill and border, navy text, button glow; hover brightens 6%; active nudges down 1px. Keyboard hints inside it use navy at 35%/75%.
+Clear and warm, never shouting. Bricolage 700 14px, 34px tall, 14px horizontal padding, 10px radius, no shadow.
+- **Primary:** Tang fill and border, navy text; hover brightens 7%; active nudges down 1px. Keyboard hints inside it use navy at 30% border, 70% text.
 - **Secondary (default):** card fill, strong hairline, primary text; hover moves to the hover tone.
 - **Ghost:** transparent, secondary text; hover fills.
 - **Danger:** Derby fill (#E0123A) with white text.
-- **Small:** 28px tall, 13px.
-- **Disabled:** 45% opacity, no movement.
-- **Phone:** full width, 54px, 12px radius, 900 italic 19px; press scales to 0.98. Phone danger is a soft red fill with a 2px red inset and red-ink text. A success state turns the primary green.
+- **Small:** 28px tall, 13px. **Disabled:** 45% opacity, no movement.
+- **Phone:** full width, 54px, 12px radius, Bricolage 800 19px; press scales to 0.98. Phone danger is a soft red fill with a 2px red inset and red-ink text. A success state turns the primary green.
 
-### Plates (signature)
-The TV-graphic caption. An inline slab skewed -12deg, 3px radius, 3px by 14px padding, Barlow Condensed 900 italic 17px, text counter-skewed upright. Default Tang with navy text. Task groups colour their plate by due bucket: overdue Derby with white, today Tang, tomorrow Yellow with navy, this week Cyan with near-black, later Violet. Phone sections use the same plates (neutral elev by default; overdue, today, tomorrow coloured).
+### Section pills
+Soft tinted labels. Inline pill, 3px by 12px padding, Bricolage 700 15px, primary text on the group colour (`--pc`) mixed at 15%, with an icon in the full group colour. Task groups: Overdue is the one solid pill (Derby fill, white text and icon), Today Tang, Tomorrow Yellow, This week Cyan, Later Violet. A count follows in tertiary 12.5px, and a sum sits at the right (red ink for overdue: "auto-missed in 1h 11m"). Phone sections use the same pills (tertiary tint by default; overdue, today, tomorrow coloured).
 
 ### Tier tags (signature)
-The points a task is worth, finished like a player card. Anton 20px in a 30px tall, 62px minimum tag with an 8px radius and navy ink. Finish by value (from `tierOf`): **bronze** under 100 PP, **silver** 100 to 199, **gold** 200 to 399 (vertical metallic gradients), **elite** 400 and up (deep violet gradient, white text, 2px cyan inset rim). **Late** tags are solid Derby with white text. Negative values use soft red with a red inset; zero uses soft cyan.
+The points a task is worth. A pill 28px tall, 58px minimum, Bricolage 800 16px in Tier Ink. Finish by value: **bronze** under 100 PP, **silver** 100 to 199, **gold** 200 to 399 (soft vertical metallic gradients), **elite** 400 and up (the momentum gradient with white text). **Late** tags are solid Derby with white text and a small red-ink timing note beneath ("late ×½"). History badges for negative and zero values use soft red or soft cyan with a 1.5px inset.
 
 ### Task rows
-Cards in a stack, not table lines. Card fill, 1px hairline, 12px radius, 9px by 12px padding, 12px internal gap: checkbox, title and meta, hover tools, due time, tier tag.
-- **Checkbox:** 21px (30px on phone), 6px radius, 2.5px border in the task's category colour; hover tints it 22%; done fills Pitch Green with a check and scales to 1.1.
-- **Title** Inter 700; **meta** line holds the category name in condensed caps, notes, and tags (repeat in cyan ink, rescheduled in gold, source neutral).
-- **NEXT UP:** the soonest task due today wears a small skewed yellow tag with navy text after its title.
-- **Due time:** Barlow Condensed 800 16px; red ink when late, gold when soon.
+Cards in a stack. Card fill, 1px hairline, 14px radius, 9px by 12px padding, 12px internal gap: checkbox, title and meta, hover tools, severity, due time, tier tag.
+- **Checkbox:** a 21px circle (30px on phone) with a 2px ring in the task's category colour; hover tints it 22%; done fills Pitch Green with a check and scales to 1.1.
+- **Title** Inter 700; the **meta** line holds the category dot and name, the source tag (neutral elev), repeat tag (cyan ink) and the note in tertiary.
+- **Next up:** the soonest task due today wears a small soft-orange pill after its title.
+- **Severity:** shown only when not Medium; the empty slot keeps the due column aligned.
+- **Due time:** Bricolage 800 16px; red ink when late, gold when soon.
 - **Hover tools** appear in an elev pill on hover or focus-within.
-- **Overdue:** the whole row turns Red Deep with a 2px Derby border (padding drops 1px to hold size).
-- **Phone:** swipe right to complete (green ground), left to reveal defer (cyan) and reschedule (gold); titles clamp to two lines.
+- **Overdue:** the whole row turns Red Deep with a 1.5px Derby border at 75% (padding drops half a pixel to hold size).
+- **Phone:** swipe right to complete (green ground), left to reveal defer (cyan) and reschedule (gold); titles clamp to two lines; the due time reads "2d 22h late" above the tag.
 
 ### Quick add
-The one place you type. A card with a 1.5px dashed yellow border (40% strength), 12px radius, a yellow plus icon and a 15px Inter input. The chips row (category, severity, due, base, repeat, note, live PP estimate) stays folded until you click into quick add or press its shortcut, and folds away again when you click elsewhere with the title empty. Focus turns the border solid yellow with a 3px soft-yellow ring.
+The one place you type. A card with a 1px strong hairline, 14px radius, an orange plus-circle icon and a 15px Inter 500 input. The chips row (category, severity, due, base, repeat, note, live PP estimate in gold) stays folded until you click into it or press its shortcut, and folds away again when you leave with the title empty. Focus turns the border orange with a 3px soft-orange ring.
 
-Task rows show a severity badge only when it isn't Medium (the default), and the small timing note under the points tag only when it lowers the PP (late, rescheduled); the full reason stays in the tag's tooltip.
-
-### Chips, segmented control, switch
-- **Chips:** 26px, 5px radius, elev fill, condensed 800 13px uppercase; hover adds a strong border; open state borders yellow. Phone chips are 38px, 10px radius, and fill Tang when on.
-- **Segmented control:** panel well with 2px padding; the selected segment fills Tang with navy text. Phone severity segments fill by severity (low green, med yellow, high tang, life-changing Derby).
-- **Switch:** 34 by 20px track, white knob; on is Pitch Green.
-- **Inputs:** panel fill, strong hairline, 8px radius; focus turns the border yellow with a 3px soft-yellow ring. Field labels are condensed 800 13px uppercase.
+### Chips, segmented control, switch, inputs
+- **Chips:** 26px, 5px radius, elev fill, Bricolage 600 13px; hover adds a strong border; open state borders orange. Phone chips are 38px, 10px radius, card fill; on is soft orange with an orange border.
+- **Segmented control and filters:** panel well with 2px padding; the selected segment is elev with a strong inset hairline. Phone severity segments fill by severity (low green, med yellow, high tang, life-changing Derby).
+- **Switch:** 34 by 20px track (50 by 30px phone), white knob; on is Pitch Green.
+- **Inputs:** panel fill, strong hairline, 10px radius; focus turns the border orange with a 3px soft-orange ring. Field labels are Bricolage 700 13px uppercase.
 
 ### Navigation
-- **Laptop sidebar:** logo (orange disc with a white inner ring, two-line condensed wordmark), nav items in Barlow Condensed 800 italic 16.5px with Anton counts; the active item is a solid Tang pill with navy text and the nav glow; a hot count on the active item becomes a small Derby tag. Category items run upright and slightly smaller with diamond dots. The foot holds the **mini player card**: kit-stripe band, a yellow level ring seated on it, title and two stat wells.
-- **Top bar:** just the **LATEST ticker**, leading with the stakes (the next auto-miss, the biggest reward on the table), then the streak and up to three recent results with repeats folded ("5× … missed"): a Derby tag, a masked scrolling track of condensed caps separated by yellow diamonds, paused on hover, stopped under reduced motion.
-- **Page head:** the 42px condensed italic heading with its outlined count (what's due by tonight on Today), an upright condensed subline with the date and "up to +PP today", actions to the right.
-- **Phone bottom nav:** five slots on a blurred panel; the active icon sits in a Tang pill with the nav glow; the centre slot is a 58px yellow action button rotated -6deg (icon counter-rotated) and seated with a 4px ground-coloured ring.
+- **Laptop sidebar:** the logo (a 36px momentum-gradient tile, 11px radius, with a white bolt, beside "Motion" in Bricolage 800 21px and the mode line in Inter), nav items in Bricolage 600 15px with counts; the active item is a soft-orange fill with primary text and an orange icon; a hot count becomes a small Derby pill. Category items are 14.5px with 11px dots. Side labels are 13px uppercase tracked. The foot holds the **player card**: a 4px momentum bar, a 58px level ring filled in the gradient, the title in Bricolage 700 16px, total PP, and two stat wells (streak, best).
+- **Top bar:** one still **Now** line: a soft-orange "Now" pill tag, then up to four stakes items in Inter 500 13px separated by 4px tertiary dots, with figures in Bricolage 700 (green ink for gains, red ink for losses). Stakes come first (the next auto-miss, the biggest reward on the table, the streak), then recent results with repeats folded. It does not scroll; the end fades through a mask.
+- **Page head:** the 32px heading with its count ("6 left"), an Inter subline with the date and "up to +PP today", actions to the right.
+- **Phone bottom nav:** five slots on a 90% panel with an 18px blur; the active icon sits in a soft-orange 8px pill with an orange icon; the centre slot is a 58px momentum-gradient action button, 18px radius, raised 22px and seated with a 4px ground ring.
 
 ### Right rail tiles
-- **No level card in the rail:** the sidebar player card already carries level, title, PP and streak, so the rail starts with the Today and Streak tiles. The This week tile header carries the week's net PP.
-- **Today ring:** an 88px conic ring in Pitch Green with done, PP and missed figures below.
-- **Streak:** Anton count, a row of seven skewed day blocks (Tang when kept, outlined for today).
-- **This week:** cyan day bars (current day yellow, negative Derby), then a W/D/L split with Anton figures and a thin proportional bar.
+Calm tiles; colour lives in numbers and icons. Card fill, 1px hairline, 16px radius, 14px by 16px padding; headers in Bricolage 700 12px uppercase tracked tertiary, with the icon in the tile's colour (`--c`).
+- **Today:** an 84px conic ring in Pitch Green, done count inside, Earned (green ink) and On table below.
+- **Streak:** the count at 34px, seven 8px rounded day blocks (Tang when kept, outlined for today), a note and best.
+- **This week:** the week's net PP in the header, cyan day bars (current day Tang, negative Derby), Done/Deferred/Missed figures in green, gold and red ink, and an 8px proportional split bar.
 - **How PP works:** a breakdown list with dashed separators ending in a gold total.
-Tiles use the `.tile` outline: 2px border in their meaning colour, header icon in the same colour.
+No level card in the rail: the sidebar player card already carries level, title and PP.
 
 ### Dialogs, sheets, popovers, toasts
-- **Dialog:** 460px, card fill, strong hairline, 14px radius, pop shadow, 24px condensed italic title with a tang-ink icon, footer on the panel tone; enters with a 10px rise and 0.98 scale over 0.22s.
-- **Phone sheet:** panel fill, 18px top corners, a 2px Tang top edge, a drag handle, a 26px title; slides up over 0.3s.
-- **Popover and menu:** card fill, 12px radius, pop shadow, 6px padding; the active item is tang ink, danger items red ink.
-- **Toast:** card fill, 12px radius, pop shadow, a 32px coloured icon square (success green, danger Derby, info soft cyan, level-up yellow with a 2px yellow border), a condensed italic title, and a yellow UNDO (tang ink in the day kit).
+- **Dialog:** 460px, card fill, strong hairline, 16px radius, pop shadow, 24px Bricolage title with a tang-ink icon, footer on the panel tone; enters with a 10px rise and 0.98 scale over 0.22s.
+- **Phone sheet:** panel fill, 18px top corners, a strong hairline top edge, a drag handle, a 26px title; slides up over 0.3s.
+- **Popover and menu:** card fill, 14px radius, pop shadow, 6px padding; the active item is tang ink, danger items red ink.
+- **Toast:** card fill, 14px radius, pop shadow, a 32px icon square (success green, danger Derby, info soft cyan, default soft orange), a 17px Bricolage title and a tang-ink Undo. The **level-up toast** takes a 1px momentum-gradient border and a gradient icon square.
 
-### Empty states and PP float
-Empty states centre a tang-ink icon, a 24px condensed italic heading and a short Inter line. Completing a task floats the earned PP in Anton 26px yellow (green ink in the day kit) up and out over 1.1s.
+### Phone hero (signature)
+The player card at thumb scale: card fill, 1px hairline, 16px radius, a 4px momentum bar across the top, a 60px gradient level ring with "LVL" beneath the number, the title in 20px Bricolage, total PP and points to the next level in Inter, an 8px momentum XP bar, then four stat wells (done today, earned, on table, streak) in elev with 19px figures.
+
+### Empty states, PP float, level-up
+Empty states centre a tang-ink icon (on phone, inside a 68px soft-orange tile with a 20px radius), a 24px Bricolage heading and a short Inter line. Completing a task floats the earned PP in Bricolage 800 26px yellow (green ink in the day theme) up and out over 1.1s. The phone level-up screen blurs the ground, shows a 132px gradient ring with the new level at 60px, the title at 44px, and falls confetti.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** give each kit colour its one job: Tang for where you are, Yellow for the action, Derby for danger and overdue, Pitch for done, Cyan for upcoming, Violet for the biggest rewards.
-- **Do** use kit colours as fills, borders, bars and rings, and the ink tokens (`--tang-ink`, `--pitch-ink`, `--cyan-ink`, `--red-ink`, `--violet-ink`, `--gold`) for small coloured text.
-- **Do** put navy text (`--on-flood`) on Yellow, Tang, Pitch and Cyan fills, and white text on the Derby fill (#E0123A).
-- **Do** set every score in Anton, every label and caption in Barlow Condensed uppercase, and every sentence in Inter.
-- **Do** colour group and section plates by due bucket: overdue Derby, today Tang, tomorrow Yellow, this week Cyan, later Violet.
+- **Do** give each game colour its one job: Tang for you and your action, Yellow for rewards, Derby for danger and overdue, Pitch for done, Cyan for upcoming, Violet for the biggest rewards.
+- **Do** make the primary action Tang (#FF7A1A; day #F06A0A) with navy text (`--on-accent`).
+- **Do** use the ink tokens (`--tang-ink`, `--pitch-ink`, `--cyan-ink`, `--red-ink`, `--violet-ink`, `--gold`) for small coloured text.
+- **Do** keep the momentum gradient to its six places: logo mark, level ring and XP bar, the 4px bar on the player card and phone hero, the elite tier tag, the phone action button, the level-up toast.
+- **Do** label groups with soft tinted pills (group colour at 15%), and make Overdue the one solid red pill.
+- **Do** keep tiles, KPIs and rows on a 1px neutral border and put colour in the icon and the number.
 - **Do** finish points tags by value: bronze under 100, silver under 200, gold under 400, elite at 400 and above, late in solid Derby.
-- **Do** keep the skew at `--skew` (-12deg) and counter-skew the text inside so it reads upright.
-- **Do** stop the ticker and collapse animations under `prefers-reduced-motion`.
+- **Do** set headings, labels and numbers in Bricolage Grotesque and sentences in Inter, in sentence case.
 - **Do** keep fonts self-hosted through @fontsource; the CSP allows only `font-src 'self' data:`.
+- **Do** collapse animations under `prefers-reduced-motion`.
 
 ### Don't:
-- **Don't** turn any card-scale surface red except an overdue task: overdue rows and cards are the only Red Deep surfaces with a full Derby border. Red elsewhere stays at tag, plate, icon or button scale.
-- **Don't** set small text in a raw kit colour (for example Tang #FF6D00 or Cyan #00E5FF body text in the day kit); use its ink.
-- **Don't** put white text on a yellow primary button.
-- **Don't** add coloured side stripes (a thick left or right border) to rounded cards; mark state with a full border, a fill, a plate or a tag.
-- **Don't** use the kit stripes anywhere except as the top band of the sidebar player card and the phone hero (28px tall there; today's done, earned, on-table and streak sit in one chip row inside the hero, with no separate today card).
+- **Don't** turn any card-scale surface red except an overdue task: overdue rows and cards are the only Red Deep surfaces with a Derby border.
+- **Don't** put the momentum gradient on text, on a page background, on a whole card, or on any button but the phone action button.
+- **Don't** use yellow for a button or for "you are here"; it is the gold tier and the Tomorrow tint.
+- **Don't** set anything in italics, or in uppercase above 13px.
+- **Don't** colour a tile or KPI border by meaning; borders stay neutral (#FFFFFF at 7%; day #E0E3EF).
+- **Don't** set small text in a raw game colour (for example Tang #F06A0A or Cyan #0091AD on the day ground); use its ink.
+- **Don't** add coloured side stripes (a thick left or right border) to rounded cards; mark state with a full border, a fill or a pill.
+- **Don't** bring back the Matchday devices: skewed plates, kit stripes, condensed italic captions, a scrolling ticker, glows under buttons.
 - **Don't** load fonts from a CDN.
