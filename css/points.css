@@ -1,0 +1,23 @@
+/* ==========================================================================
+   MOTION POINTS — the PP mark, shared by the laptop and the phone.
+   A coin wearing Motion's bolt, coloured by tier, beside a plain number.
+   ========================================================================== */
+
+.pts { display: inline-flex; align-items: center; gap: 6px; font: 800 17px/1 var(--display); letter-spacing: -0.3px; color: var(--text); white-space: nowrap; }
+.pts .coin { width: 20px; height: 20px; flex-shrink: 0; }
+.pts .c-face { fill: var(--coin); }
+.pts .c-rim { fill: none; stroke: rgba(20, 23, 46, 0.22); stroke-width: 1.2; }
+.pts .c-bolt { fill: #14172E; }
+.pts-bronze { --coin: #DC9663; }
+.pts-silver { --coin: #CBD2DE; }
+.pts-gold { --coin: #F7BE30; }
+.pts-elite .c-face { fill: url(#coin-elite); }
+.pts-elite .c-bolt { fill: #fff; }
+.pts-elite .c-rim { stroke: rgba(255, 255, 255, 0.35); }
+.pts-late { --coin: var(--derby-fill); color: var(--red-ink); }
+.pts-late .c-bolt { fill: #fff; }
+.pts-late .c-rim { stroke: rgba(255, 255, 255, 0.3); }
+:root[data-theme="light"] .pts-silver { --coin: #B7C0CF; }
+:root[data-theme="light"] .pts .c-rim { stroke: rgba(20, 23, 46, 0.18); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

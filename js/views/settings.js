@@ -178,10 +178,12 @@
       <header class="page-head"><h1>Settings</h1><span class="grow"></span></header>
       <div class="page-body settings">
         ${appearanceCard()}
+        <section class="settings-section" data-cats-host></section>
         ${syncCard()}
         ${alertsCard()}
         ${connectionsCard()}
       </div>`;
+    M.Views.categories.mount(root.querySelector('[data-cats-host]'));
   }
 
   M.Views = M.Views || {};

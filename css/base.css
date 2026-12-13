@@ -188,13 +188,6 @@ input[type="range"] { width: 100%; accent-color: var(--tang); }
 .tag.tag-src i.ti { font-size: 12px; }
 
 /* POINTS TIERS — bronze, silver, gold, elite like player-card finishes */
-.tier { display: inline-grid; place-items: center; min-width: 58px; height: 28px; padding: 0 10px; border-radius: 999px; font: 800 16px/1 var(--display); color: var(--tier-ink); background: var(--tier-bronze); white-space: nowrap; }
-.tier.silver { background: var(--tier-silver); }
-.tier.gold { background: var(--tier-gold); }
-.tier.elite { background: var(--tier-elite); color: #fff; }
-.tier.late { background: var(--derby-fill); color: #fff; }
-.tier.neg { background: var(--red-soft); color: var(--red-ink); box-shadow: inset 0 0 0 1.5px var(--red); }
-.tier.zero { background: var(--blue-soft); color: var(--cyan-ink); box-shadow: inset 0 0 0 1.5px currentColor; }
 
 /* POPOVER AND MENU */
 .popover {

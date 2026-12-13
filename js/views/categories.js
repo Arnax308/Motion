@@ -1,5 +1,6 @@
 /* ==========================================================================
-   CATEGORIES VIEW — manage categories, their colour, icon and PP weight.
+   CATEGORIES — manage categories, their colour, icon and PP weight.
+   Lives as a section of the Settings page: Settings calls mount() on each render.
    ========================================================================== */
 
 (function () {
@@ -9,8 +10,9 @@
 
   let root;
 
-  function init(pageEl) {
-    root = pageEl;
+  function mount(el) {
+    root = el;
+    render();
     root.addEventListener('click', e => {
       const btn = e.target.closest('[data-act]');
       if (!btn) return;
@@ -37,12 +39,12 @@
   function render() {
     const data = Store.get();
     root.innerHTML = `
-      <header class="page-head">
-        <h1>Categories</h1><span class="sub">${data.categories.length} total · weights multiply the PP you earn</span>
+      <div class="section-h">
+        <h2>Categories</h2><span class="sub">${data.categories.length} total · weights multiply the PP you earn</span>
         <span class="grow"></span>
-        <button class="btn btn-primary" data-act="new">${icon('plus')}New category</button>
-      </header>
-      <div class="page-body"><div class="cat-grid">
+        <button class="btn btn-sm" data-act="new">${icon('plus')}New category</button>
+      </div>
+      <div class="cat-grid">
         ${data.categories.map(c => {
           const s = stats(data, c.name);
           const on = c.active !== false;
@@ -64,7 +66,7 @@
           </div>`;
         }).join('')}
         <button class="cat-card cat-new" data-act="new">${icon('plus')}New category</button>
-      </div></div>`;
+      </div>`;
   }
 
   function toggle(id) {
@@ -186,5 +188,5 @@
   }
 
   M.Views = M.Views || {};
-  M.Views.categories = { init, render, openEditor };
+  M.Views.categories = { mount, render, openEditor };
 })();

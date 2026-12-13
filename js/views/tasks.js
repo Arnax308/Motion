@@ -119,7 +119,7 @@
           label: c.name, dot: c.color, hint: `${c.weight}×`, active: c.name === qa.category,
           onSelect: () => { qa.category = c.name; updateChips(); }
         }));
-        items.push('sep', { label: 'Manage categories', icon: 'settings', onSelect: () => M.App.navigate('categories') });
+        items.push('sep', { label: 'Manage categories', icon: 'settings', onSelect: () => M.App.navigate('settings') });
         UI.menu(chip, items);
       } else if (kind === 'severity') {
         UI.menu(chip, Engine.SEVERITY_ORDER.map(key => ({
@@ -247,7 +247,8 @@
       return;
     }
 
-    if (M.State.layout === 'board') renderBoard(groups, data, now);
+    groupsEl.style.removeProperty('--gutter');
+    if (M.State.layout === 'board') renderGraph(groups, data, now);
     else renderGroups(groups, data, now);
   }
 
@@ -269,7 +270,7 @@
       + cats.map(c => `<button class="filter ${M.State.category === c.name ? 'on' : ''}" data-cat="${esc(c.name)}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')
       + `<div class="seg push" role="group" aria-label="Layout">
           <button class="${M.State.layout === 'list' ? 'on' : ''}" data-layout="list" title="List">${icon('list')}</button>
-          <button class="${M.State.layout === 'board' ? 'on' : ''}" data-layout="board" title="Board">${icon('layout-kanban')}</button>
+          <button class="${M.State.layout === 'board' ? 'on' : ''}" data-layout="board" title="Graph">${icon('git-branch')}</button>
         </div>`;
     filtersEl.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => M.App.setCategory(b.dataset.cat || null)));
     filtersEl.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => M.App.setLayout(b.dataset.layout)));
@@ -296,89 +297,104 @@
       </div>`).join('');
   }
 
-  // BOARD: a runway of days. Overdue, today, then each day that has something on it,
-  // then later. Each column shows how much PP rides on it; each card is a stake card.
-  function boardColumns(tasks, now) {
-    const todayKey = Engine.dateKey(now);
-    const horizon = Engine.dateKey(Engine.addDays(now, 7));
-    const cols = new Map();
-    const col = (key, make) => { if (!cols.has(key)) cols.set(key, Object.assign({ key, tasks: [] }, make())); return cols.get(key); };
-    col('today', () => ({ kind: 'today', label: 'Today', sub: now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), order: 1 }));
+  // GRAPH: your tasks as a git log. Each category is a branch forked off main,
+  // each task a commit on it (bigger node, bigger reward), HEAD marks now.
+  const ROW_H = { task: 58, sep: 36, head: 36 };
+  const LANE_X0 = 14, LANE_GAP = 22;
+
+  function shortHash(id) {
+    let h = 2166136261;
+    for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16).padStart(8, '0').slice(0, 7);
+  }
+
+  function branchName(name) {
+    return String(name || 'uncategorized').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+
+  function dayLabel(d, now) {
+    const key = Engine.dateKey(d);
+    const date = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    if (key === Engine.dateKey(now)) return `Today · ${date}`;
+    if (key === Engine.dateKey(Engine.addDays(now, 1))) return `Tomorrow · ${date}`;
+    return date;
+  }
+
+  function renderGraph(groups, data, now) {
+    const tasks = Object.values(groups).flat().sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+    // Lanes: main, then one per category in order of first appearance
+    const lanes = [];
+    tasks.forEach(t => { if (!lanes.includes(t.category)) lanes.push(t.category); });
+    const laneX = cat => LANE_X0 + (lanes.indexOf(cat) + 1) * LANE_GAP;
+    const gutter = LANE_X0 + (lanes.length + 1) * LANE_GAP;
+
+    // Rows top to bottom: overdue commits, HEAD, then a header per day
+    const rows = [];
+    let headDone = false, lastDay = null;
     tasks.forEach(t => {
       const d = new Date(t.deadline);
-      const key = Engine.dateKey(d);
-      let c;
-      if (d < now) c = col('overdue', () => ({ kind: 'overdue', label: 'Overdue', sub: 'Finish before they auto-miss', order: 0 }));
-      else if (key === todayKey) c = cols.get('today');
-      else if (key < horizon) {
-        const tomorrow = key === Engine.dateKey(Engine.addDays(now, 1));
-        c = col(key, () => ({ kind: 'day', label: tomorrow ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'long' }),
-          sub: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), order: 2 + Engine.daysBetweenKeys(todayKey, key) }));
-      } else c = col('later', () => ({ kind: 'later', label: 'Later', sub: 'Next week and beyond', order: 99 }));
-      c.tasks.push(t);
+      if (d >= now && !headDone) { rows.push({ kind: 'head' }); headDone = true; }
+      if (d < now) {
+        if (!rows.length) rows.push({ kind: 'sep', label: 'Overdue', late: true });
+      } else {
+        const key = Engine.dateKey(d);
+        if (key !== lastDay) { rows.push({ kind: 'sep', label: dayLabel(d, now) }); lastDay = key; }
+      }
+      rows.push({ kind: 'task', t, late: d < now });
     });
-    return [...cols.values()].sort((a, b) => a.order - b.order);
+    if (!headDone) rows.push({ kind: 'head' });
+    let y = 0;
+    rows.forEach(r => { r.y = y + ROW_H[r.kind] / 2; y += ROW_H[r.kind]; });
+    const H = y;
+
+    // Branch lines: fork off main above the first commit, merge back below the last
+    const paths = [];
+    paths.push(`<line x1="${LANE_X0}" y1="0" x2="${LANE_X0}" y2="${H}" class="gg-main"/>`);
+    lanes.forEach(cat => {
+      const mine = rows.filter(r => r.kind === 'task' && r.t.category === cat);
+      const x = laneX(cat), y0 = mine[0].y, y1 = mine[mine.length - 1].y;
+      const c = Engine.findCategory(data, cat);
+      const color = c ? esc(c.color) : 'var(--text-3)';
+      const bend = 16;
+      paths.push(`<path d="M${LANE_X0} ${Math.max(0, y0 - 26)} C${LANE_X0} ${y0 - 26 + bend}, ${x} ${y0 - bend}, ${x} ${y0} L${x} ${y1} C${x} ${y1 + bend}, ${LANE_X0} ${y1 + 26 - bend}, ${LANE_X0} ${Math.min(H, y1 + 26)}" stroke="${color}" class="gg-branch-line"/>`);
+    });
+    const head = rows.find(r => r.kind === 'head');
+    const nowText = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+    groupsEl.className = 'gitgraph';
+    groupsEl.style.setProperty('--gutter', `${gutter}px`);
+    groupsEl.innerHTML = `
+      <svg class="gg-lines" width="${gutter}" height="${H}" aria-hidden="true">${paths.join('')}</svg>
+      ${rows.map(r => {
+        if (r.kind === 'head') return `<div class="gg-head" style="height:${ROW_H.head}px"><span class="gg-head-tag">HEAD → now</span><span class="gg-head-time">${nowText}</span></div>`;
+        if (r.kind === 'sep') return `<div class="gg-sep ${r.late ? 'late' : ''}" style="height:${ROW_H.sep}px">${esc(r.label)}</div>`;
+        return graphRowHtml(r.t, data, now, laneX(r.t.category), r.late);
+      }).join('')}`;
   }
 
-  function renderBoard(groups, data, now) {
-    const tasks = Object.values(groups).flat();
-    const cols = boardColumns(tasks, now);
-    cols.forEach(c => { c.pp = c.tasks.reduce((s, t) => s + Engine.ppBreakdown(data, t, now).total, 0); });
-    const top = Math.max(1, ...cols.map(c => c.pp));
-    groupsEl.className = 'board runway';
-    groupsEl.innerHTML = cols.map(c => `
-      <section class="lane lane-${c.kind}">
-        <header class="lane-h">
-          <div class="lane-name"><b>${c.label}</b><span>${esc(c.sub)}</span></div>
-          <div class="lane-stake"><span>${c.tasks.length ? `${c.tasks.length} task${c.tasks.length === 1 ? '' : 's'}` : 'Clear'}</span><b>${c.pp ? '+' + UI.fmtNum(c.pp) : '0'} PP</b></div>
-          <div class="lane-meter"><i style="width:${Math.round(c.pp / top * 100)}%"></i></div>
-        </header>
-        ${c.tasks.length ? c.tasks.map(t => stakeCardHtml(t, data, now)).join('') : '<div class="lane-empty">Nothing due. Add one above.</div>'}
-      </section>`).join('');
-  }
-
-  // Time left as a draining fuse: before the auto-miss when overdue, before the deadline today
-  function fuseHtml(task, now) {
-    const due = new Date(task.deadline);
-    if (due < now) {
-      const left = Engine.autoMissAt(task) - now;
-      const pct = Math.max(2, Math.min(100, left / (Engine.AUTO_MISS_HOURS * 3600 * 1000) * 100));
-      return `<div class="fuse late" title="Auto-missed in ${UI.fmtDuration(left)}"><i style="width:${pct}%"></i></div>`;
-    }
-    if (Engine.dateKey(due) !== Engine.dateKey(now)) return '';
-    const start = Engine.startOfDay(now);
-    const pct = Math.max(2, Math.min(100, (due - now) / Math.max(1, due - start) * 100));
-    return `<div class="fuse" title="${UI.fmtDuration(due - now)} left"><i style="width:${pct}%"></i></div>`;
-  }
-
-  function stakeCardHtml(task, data, now) {
+  function graphRowHtml(task, data, now, x, late) {
     const bucket = Engine.bucketFor(task.deadline, now);
     const due = dueLabel(task, bucket, now);
     const b = Engine.ppBreakdown(data, task, now);
-    const tier = b.timing === 'late' ? 'late' : UI.tierOf(b.total);
     const cat = Engine.findCategory(data, task.category);
-    const sev = Engine.severityOf(task.severity);
+    const color = cat ? esc(cat.color) : 'var(--text-3)';
+    const size = { bronze: 12, silver: 14, gold: 17, elite: 20 }[UI.tierOf(b.total)];
     const tags = [];
     if (task.recurring && task.recurring !== 'none') tags.push(`<span class="tag tag-repeat">${task.recurring === 'daily' ? 'DAILY' : 'WEEKLY'}</span>`);
     const src = UI.sourceOf(task);
     if (src) tags.push(`<span class="tag tag-src" title="From ${src.label}">${icon(src.icon)}${src.label.toUpperCase()}</span>`);
-    if ((task.severity || 'med') !== 'med') tags.push(sevHtml(task, sev));
-    return `<article class="scard tier-${tier} ${bucket === 'overdue' ? 'late' : ''} ${task.id === nextUpId ? 'next' : ''}" data-id="${esc(task.id)}">
-      <div class="sc-top">
-        <span class="sc-cat"><span class="dot" style="background:${cat ? esc(cat.color) : 'var(--text-3)'}"></span>${esc(cat ? cat.name : task.category || 'Uncategorized')}</span>
-        <span class="tier ${tier}">+${UI.fmtNum(b.total)}</span>
+    if ((task.severity || 'med') !== 'med') tags.push(sevHtml(task, Engine.severityOf(task.severity)));
+    return `<div class="gg-row ${late ? 'late' : ''} ${task.id === nextUpId ? 'next' : ''}" data-id="${esc(task.id)}" style="height:${ROW_H.task}px">
+      <button class="check gg-node" style="--c:${color};--x:${x}px;--s:${size}px" data-act="check" aria-label="Complete ${esc(task.title)}" title="Complete">${icon('check')}</button>
+      <code class="gg-hash">${shortHash(task.id)}</code>
+      <div class="gg-body">
+        <div class="gg-title">${esc(task.title)}${task.id === nextUpId ? '<span class="next-up"><span>Next up</span></span>' : ''}</div>
+        <div class="gg-meta"><span class="gg-branch" style="--c:${color}">${icon('git-branch')}${esc(branchName(task.category))}</span>${tags.join('')}</div>
       </div>
-      <div class="sc-title">${esc(task.title)}</div>
-      ${tags.length ? `<div class="sc-tags">${tags.join('')}</div>` : ''}
-      <div class="sc-foot">
-        ${checkHtml(task, data)}
-        <span class="due ${due.cls}">${due.text}</span>
-        ${b.timing === 'late' || b.rescheduled ? `<small class="sc-why">${TIMING_LABELS[b.timing]}${b.rescheduled ? ' · ½' : ''}</small>` : ''}
-        <button class="pp-info" data-act="why" title="How this is worked out" aria-label="How +${UI.fmtNum(b.total)} PP is worked out">${icon('info-circle')}</button>
-      </div>
-      ${fuseHtml(task, now)}
       ${toolsHtml(task)}
-    </article>`;
+      <span class="due ${due.cls}">${due.text}</span>
+      ${ppHtml(task, data, now)}
+    </div>`;
   }
 
   function dueLabel(task, bucket, now) {
@@ -409,7 +425,7 @@
     const why = TIMING_LABELS[b.timing] + (b.rescheduled ? ' · ½' : '');
     const tier = b.timing === 'late' ? 'late' : UI.tierOf(b.total);
     const note = b.timing === 'late' || b.rescheduled ? `<small>${why}</small>` : '';
-    return `<span class="pp"><span class="tier ${tier}">+${UI.fmtNum(b.total)}</span>${note}</span>
+    return `<span class="pp">${UI.ppTag(b.total, { late: tier === 'late' })}${note}</span>
       <button class="pp-info" data-act="why" title="How this is worked out" aria-label="How +${UI.fmtNum(b.total)} PP is worked out">${icon('info-circle')}</button>`;
   }
 
@@ -538,7 +554,7 @@
     if (!task) return;
     const item = groupsEl.querySelector(`[data-id="${CSS.escape(id)}"]`);
     const wait = UI.fx.lose({
-      item, anchor: item && item.querySelector('.tier'), text: `−${Engine.missPenalty(task)}`,
+      item, anchor: item && item.querySelector('.pts'), text: `−${Engine.missPenalty(task)}`,
       getTarget: () => document.querySelector('[data-player] .ring')
     });
     setTimeout(() => {

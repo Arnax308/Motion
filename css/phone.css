@@ -42,11 +42,6 @@ i.ti { font-size: 20px; line-height: 1; font-style: normal; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 
 /* Points tag, finished like a player card: bronze, silver, gold, elite */
-.tier { display: inline-grid; place-items: center; min-width: 54px; height: 27px; padding: 0 10px; border-radius: 999px; font: 800 15.5px/1 var(--display); color: var(--tier-ink); background: var(--tier-bronze); white-space: nowrap; }
-.tier.silver { background: var(--tier-silver); }
-.tier.gold { background: var(--tier-gold); color: var(--tier-ink); }
-.tier.elite { background: var(--tier-elite); color: #fff; }
-.tier.late { background: var(--derby-fill); color: #fff; }
 
 /* Press feedback instead of hover */
 .press { transition: transform 0.12s var(--ease), background 0.12s; }
@@ -248,7 +243,6 @@ i.ti { font-size: 20px; line-height: 1; font-style: normal; }
 .tdue { font: 800 14px var(--head); color: var(--text-2); display: block; }
 .tdue.late { color: var(--red-ink); }
 .tdue.soon { color: var(--gold); }
-.tpp.tier { min-width: 52px; height: 26px; font-size: 17px; }
 .badge { font: 800 11px var(--head); letter-spacing: 0.5px; padding: 1px 6px; border-radius: 4px; }
 .badge.repeat { color: var(--cyan-ink); background: var(--blue-soft); }
 .badge.resched { color: var(--gold); background: var(--gold-soft); }

@@ -41,7 +41,7 @@
       <div class="tcard-body">
         <button class="tcheck" data-act="check" aria-label="Complete ${esc(task.title)}">${icon('check')}</button>
         <div class="tmain"><div class="ttitle">${esc(task.title)}</div><div class="tmeta">${meta.join('')}</div></div>
-        <div class="tside"><span class="tdue ${due.cls}">${due.text}</span><span class="tpp tier ${tier}" title="${TIMING[b.timing]}">+${UI.fmtNum(b.total)}</span></div>
+        <div class="tside"><span class="tdue ${due.cls}">${due.text}</span><span class="tpp">${UI.ppTag(b.total, { late: tier === 'late', title: TIMING[b.timing] })}</span></div>
       </div>
     </div>`;
   }
@@ -97,7 +97,7 @@
     P.haptic.warn();
     const card = document.querySelector(`.p-screen.on .tcard[data-id="${CSS.escape(id)}"]`);
     const wait = UI.fx.lose({
-      item: card, anchor: card && card.querySelector('.tier'), text: `−${Engine.missPenalty(task)}`,
+      item: card, anchor: card && card.querySelector('.pts'), text: `−${Engine.missPenalty(task)}`,
       getTarget: () => document.querySelector('.p-screen.on .hero .ring')
     });
     setTimeout(() => {

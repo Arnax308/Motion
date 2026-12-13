@@ -55,6 +55,28 @@
     return pp >= 400 ? 'elite' : pp >= 200 ? 'gold' : pp >= 100 ? 'silver' : 'bronze';
   }
 
+  // POINTS: a coin wearing Motion's bolt, coloured by tier, beside a plain number.
+  // The elite coin uses the momentum gradient, defined once per page.
+  function ensureCoinDefs() {
+    if (document.getElementById('coin-elite') || !document.body) return;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true');
+    svg.style.position = 'absolute';
+    svg.innerHTML = '<defs><linearGradient id="coin-elite" x1="0" y1="0" x2="1" y2="1">'
+      + '<stop offset="0" stop-color="#FF7A1A"/><stop offset=".55" stop-color="#FF4D8D"/><stop offset="1" stop-color="#8B5CFF"/></linearGradient></defs>';
+    document.body.appendChild(svg);
+  }
+
+  function ppTag(total, opts) {
+    opts = opts || {};
+    ensureCoinDefs();
+    const tier = opts.late ? 'late' : tierOf(total);
+    return `<span class="pts pts-${tier}"${opts.title ? ` title="${esc(opts.title)}"` : ''}>`
+      + '<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle class="c-face" cx="10" cy="10" r="9.5"/>'
+      + '<circle class="c-rim" cx="10" cy="10" r="7.4"/><path class="c-bolt" d="M11.1 4.4 6.4 10.9h3.3l-.9 4.7 4.9-6.6h-3.4z"/></svg>'
+      + `<b>${fmtNum(total)}</b><span class="sr-only"> PP</span></span>`;
+  }
+
   function toHHMM(d) {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
@@ -428,9 +450,9 @@
   function bindPress() {
     document.addEventListener('pointerdown', e => {
       if (e.button || calm()) return;
-      const b = e.target.closest('button:not(:disabled), .scard');
+      const b = e.target.closest('button:not(:disabled)');
       if (!b || !b.animate) return;
-      const s = b.classList.contains('scard') ? 0.98 : b.offsetWidth > 120 ? 0.96 : 0.88;
+      const s = b.offsetWidth > 120 ? 0.96 : 0.88;
       const down = b.animate([{ transform: 'scale(1)' }, { transform: `scale(${s})` }], { duration: 90, easing: 'ease-out', fill: 'forwards' });
       const up = () => {
         window.removeEventListener('pointerup', up);
@@ -598,7 +620,7 @@
 
   M.UI = {
     esc, icon, el, fx, sourceOf, sourceLink, openSource,
-    fmtNum, fmtTime, fmtDay, fmtShortDate, fmtMonth, fmtDuration, fmtSigned, toHHMM, tierOf,
+    fmtNum, fmtTime, fmtDay, fmtShortDate, fmtMonth, fmtDuration, fmtSigned, toHHMM, tierOf, ppTag,
     popover, closePopover, menu, dialog, confirm, closeTop, isLayerOpen,
     toast, whenPicker, defaultDue
   };

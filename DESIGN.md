@@ -354,8 +354,8 @@ Saturated game colours on a deep indigo night, each hue owning one meaning, each
 - **Momentum** (gradient #FF7A1A → #FF4D8D at 55% → #8B5CFF): the signature. See The Momentum Rule.
 
 ### Secondary
-- **Reward Yellow** (#FFD23F; day #FFC94A): rewards, not actions. The gold tier tag, the Tomorrow section pill tint, the Deferred share of the week split, the PP float on completion. Yellow text uses **Gold Ink** (`--gold`: #FFD23F; day #8A6200) for due-soon times, estimates, totals and the D in Done/Deferred/Missed.
-- **Derby Red** (#FF2D55 line, #E0123A fill; day #E0123A): danger and overdue. The Overdue pill (solid), overdue row borders, late tier tags, danger buttons, missed status icons, negative bars, the hot nav count. White text on the #E0123A fill; small red text uses **Red Ink** (#FF4D6D; day #B80D30). The overdue card ground is **Red Deep** (#2A0C1F; day #FDE7EC).
+- **Reward Yellow** (#FFD23F; day #FFC94A): rewards, not actions. The gold coin, the Tomorrow section pill tint, the Deferred share of the week split, the PP float on completion. Yellow text uses **Gold Ink** (`--gold`: #FFD23F; day #8A6200) for due-soon times, estimates, totals and the D in Done/Deferred/Missed.
+- **Derby Red** (#FF2D55 line, #E0123A fill; day #E0123A): danger and overdue. The Overdue pill (solid), overdue row borders, late coins tags, danger buttons, missed status icons, negative bars, the hot nav count. White text on the #E0123A fill; small red text uses **Red Ink** (#FF4D6D; day #B80D30). The overdue card ground is **Red Deep** (#2A0C1F; day #FDE7EC).
 - **Pitch Green** (#00D45E; day #00A347, ink #007A36): done and earned. Ticked checkboxes, the Today ring, positive PP, sync OK, switches when on. Ink on a green fill is #04140A.
 - **Cyan** (#00E5FF; day #0091AD, ink #00728A): upcoming and informational. The This week pill tint, week and month bars (mixed 70% into the card), repeat tags, deferred status, info toasts.
 - **Violet** (#8B5CFF; day #6A3BF0, ink #A98BFF / #5A2FD6): the biggest rewards. The Later pill tint, high severity tags, the gradient's last stop, the fourth KPI.
@@ -377,7 +377,7 @@ User-picked category colours, applied to the category dot, the checkbox ring and
 
 **The Fill and Ink Rule.** Game colours are for fills, borders, bars, rings, icons and pill tints. Coloured text smaller than a heading uses the matching ink token (`--tang-ink`, `--pitch-ink`, `--cyan-ink`, `--red-ink`, `--violet-ink`, `--gold`), and text on a solid fill uses navy (`--on-accent`) on orange, yellow and green, white on Derby and on the momentum gradient.
 
-**The Momentum Rule.** The momentum gradient appears in exactly six places: the logo mark, the level ring and XP bar, the 4px bar topping the player card and the phone hero, the elite tier tag, the phone action button, and the level-up toast border and icon. It is never applied to text and never used as a large fill.
+**The Momentum Rule.** The momentum gradient appears in exactly seven places: the logo mark, the level ring and XP bar, the 4px bar topping the player card and the phone hero, the elite coin, the phone action button, the level-up toast border and icon, and the lit faces of the rail shape (one colour per face, never a sweep). It is never applied to text and never used as a large flat fill.
 
 **The Orange Is You Rule.** The primary action is orange with navy text. Yellow is never a button; it is a reward.
 
@@ -408,7 +408,7 @@ Both are self-hosted through @fontsource (Inter 400/500/600/700, Bricolage Grote
 
 ## Layout
 
-The laptop app is a three-column grid: a 236px sidebar, a fluid main column, and a 330px right rail. Below 1200px the rail is dropped; pages that do not need it (`.no-rail`) run two columns.
+The laptop app is a three-column grid: a 236px sidebar (collapsible to a 68px icon rail, remembered, toggled by its button or the [ key), a fluid main column, and a 330px right rail. Below 1200px the rail is dropped; pages that do not need it (`.no-rail`) run two columns. The grid animates between widths.
 
 The main column has no top bar: the page head is the first thing. Page content uses a 28px horizontal gutter: page head (20px top, 14px bottom), quick add, filters, then task groups. Task rows stack with a 6px gap; group heads have 16px above and 8px below. The rail is padded 18px by 16px and holds only two stacked tiles, Today and Streak. Stats opens with four KPI tiles, then a full-width This week card, then a 3:2 grid that collapses to one column (and two KPI columns) below 1100px.
 
@@ -433,7 +433,7 @@ The page ground carries one **warm wash**: a radial gradient (70rem by 32rem at 
 
 Corners are soft and consistent. Laptop: 7px for icon buttons, segments and small wells, 10px for buttons, inputs, nav items, chips in pickers and toast icons, 14px for task rows, board cards, popovers and toasts, 16px for tiles, KPIs, dialogs and board columns. Phone: 8px for nav icon pills and segments, 12px for inputs, buttons and inner rows, 14px for cards and task cards, 16px for the hero, 18px for sheet tops and the action button. Small detail radii: 1 to 4px on bar tops, heat cells and tags, 5px on quick-add chips, 9px on phone row icons, 11px on the logo mark, 20px on the phone empty-state icon.
 
-Pills (999px) carry every label that names or scores something: section pills, the Overdue pill, Next up, the Now tag, tier tags, the hot nav count. Circles carry state: checkboxes, rings, category dots, sync dots, swatches. Progress bars and streak days are fully rounded tracks.
+Pills (999px) carry every label that names or scores something: section pills, the Overdue pill, Next up, the HEAD tag, branch tags, the hot nav count. Circles carry state: checkboxes, rings, category dots, sync dots, swatches. Progress bars and streak days are fully rounded tracks.
 
 Tiles, KPIs, category cards and rows use a 1px neutral border; colour goes into the header icon and the number, never the border. The only coloured card borders are overdue (1.5px Derby at 75% on laptop rows, 1.5px Derby on phone cards, 2px Derby on board cards) and focus (orange). The new-category card is the one dashed border (1.5px, strong hairline, orange on hover).
 
@@ -454,8 +454,8 @@ Clear and warm, never shouting. Bricolage 700 14px, 34px tall, 14px horizontal p
 ### Section pills
 Soft tinted labels. Inline pill, 3px by 12px padding, Bricolage 700 15px, primary text on the group colour (`--pc`) mixed at 15%, with an icon in the full group colour. Task groups: Overdue is the one solid pill (Derby fill, white text and icon), Today Tang, Tomorrow Yellow, This week Cyan, Later Violet. A count follows in tertiary 12.5px, and a sum sits at the right (red ink for overdue: "auto-missed in 1h 11m"). Phone sections use the same pills (tertiary tint by default; overdue, today, tomorrow coloured).
 
-### Tier tags (signature)
-The points a task is worth. A pill 28px tall, 58px minimum, Bricolage 800 16px in Tier Ink. Finish by value: **bronze** under 100 PP, **silver** 100 to 199, **gold** 200 to 399 (soft vertical metallic gradients), **elite** 400 and up (the momentum gradient with white text). **Late** tags are solid Derby with white text and a small red-ink timing note beneath ("late ×½"). History badges for negative and zero values use soft red or soft cyan with a 1.5px inset.
+### Points mark: the coin (signature)
+The points a task is worth: a 20px coin wearing Motion's bolt, beside the number in Bricolage 800 17px in primary text. No pill, no plus sign. The coin's face carries the tier: **bronze** (#DC9663) under 100 PP, **silver** (#CBD2DE) 100 to 199, **gold** (#F7BE30) 200 to 399, **elite** 400 and up (the momentum gradient, white bolt). A faint rim ring gives it a minted edge; the bolt is navy. **Late** coins are Derby with a white bolt, the number turns red ink, and a small "late ×½" note sits beneath. Built by `UI.ppTag`, styled in `css/points.css`, shared by laptop and phone.
 
 ### Task rows
 Cards in a stack. Card fill, 1px hairline, 14px radius, 9px by 12px padding, 12px internal gap: checkbox, title and meta, hover tools, severity, due time, tier tag.
@@ -478,23 +478,22 @@ The one place you type. A card with a 1px strong hairline, 14px radius, an orang
 - **Inputs:** panel fill, strong hairline, 10px radius; focus turns the border orange with a 3px soft-orange ring. Field labels are Bricolage 700 13px uppercase.
 
 ### Navigation
-- **Laptop sidebar:** kept to wayfinding. The logo (a 36px momentum-gradient tile, 11px radius, with a white bolt, beside "Motion" in Bricolage 800 21px and the mode line in Inter), then the six nav items in Bricolage 600 15px; the active item is a soft-orange fill with primary text and an orange icon. Only Today carries a count, and it becomes a small Derby pill when anything is overdue. No category list (the filter chips on the task pages do that job) and no theme switch (it lives in Settings, Appearance). The foot holds the compact **player card** (a 4px momentum bar, then a 50px level ring in the gradient beside the title in Bricolage 700 15px and total PP) and a one-line sync status.
+- **Laptop sidebar:** kept to wayfinding. The logo (a 36px momentum-gradient tile, 11px radius, with a white bolt, beside "Motion" in Bricolage 800 21px and the mode line in Inter), then five nav items (Today, All tasks, History, Stats, Settings) in Bricolage 600 15px; the active item is a soft-orange fill with primary text and an orange icon. Only Today carries a count, and it becomes a small Derby pill when anything is overdue. No category list (the filter chips on the task pages do that job), no Categories page (managing categories is a section of Settings) and no theme switch (Settings, Appearance). Collapsed, labels hide, the Today count becomes a corner badge, and the player card shrinks to its ring. The foot holds the compact **player card** (a 4px momentum bar, then a 50px level ring in the gradient beside the title in Bricolage 700 15px and total PP) and a one-line sync status.
 - **No top bar.** The stakes it used to repeat are already on the page: the overdue group head carries the auto-miss countdown and the page head carries "up to +PP today".
 - **Page head:** the 32px heading with its count ("6 left"), an Inter subline with the date and "up to +PP today", actions to the right.
 - **Phone bottom nav:** five slots on a 90% panel with an 18px blur; the active icon sits in a soft-orange 8px pill with an orange icon; the centre slot is a 58px momentum-gradient action button, 18px radius, raised 22px and seated with a 4px ground ring.
 
 ### Right rail tiles
 Calm tiles; colour lives in numbers and icons. Card fill, 1px hairline, 16px radius, 14px by 16px padding; headers in Bricolage 700 12px uppercase tracked tertiary, with the icon in the tile's colour (`--c`).
-- **Today:** an 84px conic ring in Pitch Green, done count inside, Earned (green ink) and On table below.
+- **Today: the shape.** A geodesic sphere (an icosahedron subdivided to 80 faces) drawn on canvas with a hand-rolled perspective, turning slowly. Its faces fill from the bottom up, like a level rising, as today's tasks get done, each lit face taking its colour from the momentum gradient (orange at the bottom to violet at the top) with simple directional shading; unlit faces are a faint wireframe, back edges fainter still. Finish everything due today and the shape is whole: it spins up, a ring pulses out, and the faces shimmer. Drag to spin it (with a fling). Below it: the done count at 30px, the percentage, a one-line note, then Earned and On table. Reduced motion stops the idle spin and the staggered fill. Lives in `js/orb.js`; the card is built once so the shape survives re-renders.
 - **Streak:** the count at 34px, seven 8px rounded day blocks (Tang when kept, outlined for today), a note and best.
 No level card, week chart or breakdown in the rail. This week lives on Stats (day bars with their PP above, current day Tang, negative Derby, future days faded; Done/Deferred/Missed figures in green, gold and red ink; an 8px proportional split bar). How a task's PP is worked out is behind the **ⓘ** button beside its points: a 26px round tertiary icon that opens a popover with the breakdown (dashed separators, a primary-text total) and what missing it costs.
 
-### Board: the runway
-The board is a runway of days, not status buckets: Overdue (only when there is any), Today (always), then one lane per day in the next week that has something due, then Later. Each lane head has the day name in Bricolage 800 19px (Today in tang ink, Overdue in red ink), its date or a hint, the task count, the PP riding on it, and a 5px stake meter scaled against the heaviest lane (momentum gradient for Today, Derby for Overdue, soft Tang otherwise). Empty lanes show a dashed "Nothing due" well.
-Cards are **stake cards**: category dot and name, the tier tag top right, the title in Inter 700 15px wrapping freely, repeat/source/severity tags, then the checkbox, due time, and the ⓘ button. Overdue and today's cards end in a 4px **fuse** that drains: overdue toward the 72h auto-miss (Derby), today toward the deadline (Tang). Cards lift 2px on hover; hover tools sit top right on the raised tone.
+### Graph: the git log
+The second layout is a git log of your tasks. A neutral **main** line runs down an SVG gutter; each category is a **branch** that forks off main just above its first task and merges back just below its last, in the category colour. Each task is a **commit**: a filled node on its branch, sized by its coin tier (12, 14, 17, 20px), that doubles as the tick box (it shows a check on hover and fires the win). Overdue commits get a Derby ring, the next-up commit a Tang ring. A dashed orange **HEAD → now** line with the time separates the past (overdue, above) from the future (below), where day headers ("Tomorrow · Mon 14 Dec") split the log. Each row: a short monospace hash (derived from the task id), the title, a monospace branch tag (`college`, `self-study`) tinted in the category colour, repeat/source/severity tags, hover tools, the due time and the coin with its ⓘ.
 
 ### Feel: press, win, loss
-Every button squishes on press (0.88 for icon buttons, 0.96 for wide ones, 0.98 for stake cards) and springs back with a slight overshoot.
+Every button squishes on press (0.88 for icon buttons, 0.96 for wide ones) and springs back with a slight overshoot.
 - **Win (completing a task):** the checkbox fills green and pops, sparks in the momentum colours burst from it (more for higher tiers, grey and orange for a late finish), a green shockwave ring expands, the row floods green from the left and slides away, and the +PP rises, then arcs into the sidebar level ring (the phone hero ring), which gulps it with a scale bump. Clearing everything due today rains confetti across the screen with a "Today cleared" toast.
 - **Loss (marking missed):** the screen edges flash red, the row shakes hard, drains to grey and drops away, the −PP falls and tumbles, and the level ring flinches. Auto-missed tasks flash the screen edges too.
 - Effects live in `css/fx.css` and `UI.fx`, shared by the laptop and the phone. Every effect removes itself on a timer as well as on finish, and reduced motion keeps only the colour change.
@@ -517,7 +516,7 @@ Empty states centre a tang-ink icon (on phone, inside a 68px soft-orange tile wi
 - **Do** give each game colour its one job: Tang for you and your action, Yellow for rewards, Derby for danger and overdue, Pitch for done, Cyan for upcoming, Violet for the biggest rewards.
 - **Do** make the primary action Tang (#FF7A1A; day #F06A0A) with navy text (`--on-accent`).
 - **Do** use the ink tokens (`--tang-ink`, `--pitch-ink`, `--cyan-ink`, `--red-ink`, `--violet-ink`, `--gold`) for small coloured text.
-- **Do** keep the momentum gradient to its six places: logo mark, level ring and XP bar, the 4px bar on the player card and phone hero, the elite tier tag, the phone action button, the level-up toast.
+- **Do** keep the momentum gradient to its seven places: logo mark, level ring and XP bar, the 4px bar on the player card and phone hero, the elite coin, the phone action button, the level-up toast, the rail shape.
 - **Do** label groups with soft tinted pills (group colour at 15%), and make Overdue the one solid red pill.
 - **Do** keep tiles, KPIs and rows on a 1px neutral border and put colour in the icon and the number.
 - **Do** finish points tags by value: bronze under 100, silver under 200, gold under 400, elite at 400 and above, late in solid Derby.

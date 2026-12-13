@@ -12,7 +12,6 @@
     { id: 'all', label: 'All tasks', icon: 'list-check' },
     { id: 'history', label: 'History', icon: 'history' },
     { id: 'stats', label: 'Stats', icon: 'chart-dots-3' },
-    { id: 'categories', label: 'Categories', icon: 'tags' },
     { id: 'settings', label: 'Settings', icon: 'settings' }
   ];
   const TASK_PAGES = ['today', 'all'];
@@ -65,7 +64,22 @@
     if (TASK_PAGES.includes(M.State.page)) renderRail();
   }
 
-  // SIDEBAR
+  // SIDEBAR — folds down to an icon rail; the choice is remembered
+  function applySidebar(collapsed) {
+    $('.app').classList.toggle('side-collapsed', collapsed);
+    const btn = $('[data-side-toggle]');
+    const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    btn.setAttribute('aria-label', label);
+    btn.title = `${label} ([)`;
+    btn.innerHTML = icon(collapsed ? 'layout-sidebar-left-expand' : 'layout-sidebar-left-collapse');
+  }
+
+  function toggleSidebar() {
+    const collapsed = !$('.app').classList.contains('side-collapsed');
+    try { localStorage.setItem('motion-sidebar', collapsed ? 'collapsed' : 'open'); } catch (e) { /* not persisted */ }
+    applySidebar(collapsed);
+  }
+
   function renderSidebar() {
     const data = Store.get();
     const now = new Date();
@@ -108,6 +122,7 @@
   }
 
   // RIGHT RAIL
+  let orb = null;
   function renderRail() {
     const data = Store.get();
     const now = new Date();
@@ -133,12 +148,28 @@
     const streakNote = !streak ? 'Finish a task to start one'
       : data.last_completion_date === todayKey ? 'Today’s covered' : 'Finish one today to keep it';
 
-    $('.rail').innerHTML = `
-      <div class="card tile" style="--c:var(--pitch)">
+    // The Today card holds the shape; it's built once so its spin and fill survive re-renders
+    const rail = $('.rail');
+    if (!rail.querySelector('[data-orb]')) {
+      rail.innerHTML = `<div class="card tile orb-card">
           <div class="card-h">Today${icon('target')}</div>
-          <div class="big-ring" style="--p:${pct}"><div>${done}/${total}<small>done</small></div></div>
-          <div class="today-kv"><span>Earned<b class="${net < 0 ? 'neg' : 'gold'}">${UI.fmtSigned(net)}</b></span><span style="text-align:right">On table<b>+${UI.fmtNum(onTable)}</b></span></div>
+          <div class="orb-host" data-orb title="Drag to spin"></div>
+          <div data-orb-stats></div>
         </div>
+        <div data-rail-rest></div>`;
+      orb = M.Orb.create(rail.querySelector('[data-orb]'));
+    }
+    orb.set(done, total);
+    const left = remaining.length;
+    const note = !total ? 'Nothing due today. Spin it anyway.'
+      : !left ? (missedToday ? 'Done for today, with a miss or two.' : 'Whole. Everything due today is done.')
+        : `${left} to go. Finish them all to complete the shape.`;
+    rail.querySelector('[data-orb-stats]').innerHTML = `
+      <div class="orb-count"><b>${done}</b><span>/ ${total} done</span><span class="orb-pct">${pct}%</span></div>
+      <p class="orb-note">${note}</p>
+      <div class="today-kv"><span>Earned<b class="${net < 0 ? 'neg' : 'gold'}">${UI.fmtSigned(net)}</b></span><span style="text-align:right">On table<b>+${UI.fmtNum(onTable)}</b></span></div>`;
+
+    rail.querySelector('[data-rail-rest]').innerHTML = `
         <div class="card tile" style="--c:var(--tang)">
           <div class="card-h">Streak${icon('flame')}</div>
           <div class="streak-v">${streak}<small>day${streak === 1 ? '' : 's'}</small></div>
@@ -168,7 +199,7 @@
       if (page) {
         M.State.category = null;
         navigate(page.dataset.page);
-      }
+      } else if (e.target.closest('[data-side-toggle]')) toggleSidebar();
     });
 
     document.addEventListener('keydown', e => {
@@ -197,7 +228,9 @@
         e.preventDefault();
         if (M.State.page !== 'history') navigate('history');
         M.Views.history.focusSearch();
-      } else if (/^[1-6]$/.test(e.key)) {
+      } else if (e.key === '[') {
+        toggleSidebar();
+      } else if (/^[1-5]$/.test(e.key)) {
         M.State.category = null;
         navigate(NAV[+e.key - 1].id);
       }
@@ -210,9 +243,9 @@
     M.Views.tasks.init($('#page-tasks'));
     M.Views.history.init($('#page-history'));
     M.Views.stats.init($('#page-stats'));
-    M.Views.categories.init($('#page-categories'));
     bindShell();
     UI.fx.bindPress();
+    applySidebar(readPref('motion-sidebar', 'open') === 'collapsed');
     M.Views.settings.init($('#page-settings'));
     Store.subscribe(() => renderAll());
     M.Sync.onStatus(renderSyncPill);
