@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TASKS VIEW — Today and All tasks pages: quick add, list / orbit / sky, actions.
+   TASKS VIEW — Today and All tasks pages: quick add, list / orbit, actions.
    ========================================================================== */
 
 (function () {
@@ -248,7 +248,7 @@
       return;
     }
 
-    if (M.State.layout === 'orbit' || M.State.layout === 'sky') renderCosmos(groups, data, now, M.State.layout);
+    if (M.State.layout === 'orbit') renderCosmos(groups, data, now);
     else { dropCosmos(); renderGroups(groups, data, now); }
   }
 
@@ -271,7 +271,6 @@
       + `<div class="seg push" role="group" aria-label="Layout">
           <button class="${M.State.layout === 'list' ? 'on' : ''}" data-layout="list" title="List" aria-label="List view">${icon('list')}</button>
           <button class="${M.State.layout === 'orbit' ? 'on' : ''}" data-layout="orbit" title="Orbit" aria-label="Orbit view">${icon('planet')}</button>
-          <button class="${M.State.layout === 'sky' ? 'on' : ''}" data-layout="sky" title="Constellations" aria-label="Constellation view">${icon('stars')}</button>
         </div>`;
     filtersEl.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => M.App.setCategory(b.dataset.cat || null)));
     filtersEl.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => M.App.setLayout(b.dataset.layout)));
@@ -298,7 +297,7 @@
       </div>`).join('');
   }
 
-  // COSMOS: the orbit and sky views (js/views/cosmos.js). The instance is kept
+  // ORBIT VIEW (js/views/cosmos.js). The instance is kept
   // across renders so planets and stars keep their places and motion.
   let cosmos = null;
   function dropCosmos() { if (cosmos) { cosmos.destroy(); cosmos = null; } }
@@ -312,7 +311,7 @@
   function activeCard(t, data, now, bucket) {
     const due = dueLabel(t, bucket, now);
     const src = UI.sourceLink(t) ? UI.sourceOf(t) : null;
-    return `${cardHead(colorOf(data, t.category), t.category, due.text, due.cls)}
+    return `${cardHead(colorOf(data, t.category), t.category, dayWhen(t, bucket, now), due.cls)}
       <div class="cz-card-t">${esc(t.title)}</div>
       <div class="cz-card-pp">${ppHtml(t, data, now)}</div>
       <div class="cz-card-hint">Click to act on it</div>
@@ -326,18 +325,19 @@
       </div>`;
   }
 
-  function histCard(h, data) {
-    const when = new Date(h.completion_time);
-    const day = when.toLocaleDateString('en-US', { weekday: 'short' });
-    const label = { completed: 'Done', missed: 'Missed', deferred: 'Deferred' }[h.status] || h.status;
-    const pp = h.pp_earned || 0;
-    return `${cardHead(colorOf(data, h.category), h.category, `${label} ${day} ${UI.fmtTime(when)}`, h.status === 'missed' ? 'late' : '')}
-      <div class="cz-card-t">${esc(h.title)}</div>
-      <div class="cz-card-pp">${pp > 0 ? UI.ppTag(pp) : `<span class="cz-lost ${pp < 0 ? 'neg' : ''}">${UI.fmtSigned(pp)} PP</span>`}</div>`;
+  // When a task is due, always with its day: "Today 6:00 PM", "Tomorrow 9:00 PM", "Wed 3:00 PM", "22 Dec"
+  function dayWhen(task, bucket, now) {
+    const d = new Date(task.deadline);
+    if (bucket === 'overdue') return `${UI.fmtDuration(now - d)} late`;
+    if (bucket === 'today') return `Today ${UI.fmtTime(d)}`;
+    if (bucket === 'tomorrow') return `Tomorrow ${UI.fmtTime(d)}`;
+    if (bucket === 'week') return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${UI.fmtTime(d)}`;
+    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   }
 
-  function renderCosmos(groups, data, now, layout) {
-    if (!cosmos || cosmos.mode !== layout || !groupsEl.contains(cosmos.el)) {
+  function renderCosmos(groups, data, now) {
+    const layout = 'orbit';
+    if (!cosmos || !groupsEl.contains(cosmos.el)) {
       dropCosmos();
       groupsEl.className = 'cosmos-host';
       groupsEl.innerHTML = '';
@@ -353,39 +353,13 @@
         key: t.id, id: t.id, title: t.title, cat: t.category, color: colorOf(data, t.category), bucket,
         deadline: new Date(t.deadline).getTime(), late, size: sizes[layout][tier],
         cls: `t-${tier}${late ? ' late' : ''}${t.id === nextUpId ? ' next' : ''}`,
-        showLabel: layout === 'sky' || ['overdue', 'today', 'tomorrow'].includes(bucket) || tier === 'gold' || tier === 'elite',
-        aria: `${t.title}, ${late ? 'overdue by' : 'due'} ${due.text.replace('−', '')}`,
+        showLabel: ['overdue', 'today', 'tomorrow'].includes(bucket) || tier === 'gold' || tier === 'elite',
+        when: dayWhen(t, bucket, now),
+        aria: `${t.title}, ${late ? 'overdue, ' : 'due '}${dayWhen(t, bucket, now)}`,
         card: activeCard(t, data, now, bucket)
       };
     });
-    let categories = [];
-    if (layout === 'sky') {
-      // The week so far: what you finished (lit) and missed, from the start of the week or 3 days back
-      const d0 = Engine.startOfDay(now).getTime();
-      const t0 = Math.min(Engine.startOfWeek(now).getTime(), d0 - 3 * 864e5);
-      const filter = M.State.category;
-      (data.history || []).forEach(h => {
-        const at = new Date(h.deadline || h.completion_time).getTime();
-        if (!(at >= t0 && at <= now.getTime() + 30 * 864e5) || (filter && h.category !== filter)) return;
-        if (!['completed', 'missed', 'deferred'].includes(h.status)) return;
-        const tier = UI.tierOf(Math.abs(h.pp_earned || h.base_pp || 0));
-        items.push({
-          key: `h:${h.id}`, taskId: h.task_id, hist: true, status: h.status, title: h.title, cat: h.category,
-          color: colorOf(data, h.category), deadline: at, size: sizes.hist[tier],
-          cls: `hist ${h.status === 'completed' ? 'done' : h.status}`, showLabel: false,
-          aria: `${h.title}, ${h.status}`, card: histCard(h, data)
-        });
-      });
-      const names = [...new Set(items.map(i => i.cat))];
-      const order = data.categories.map(c => c.name);
-      names.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
-      categories = names.map(name => ({
-        name, color: colorOf(data, name),
-        lit: items.filter(i => i.cat === name && i.hist && i.status === 'completed').length,
-        left: items.filter(i => i.cat === name && !i.hist).length
-      }));
-    }
-    cosmos.update({ now, items, categories });
+    cosmos.update({ now, items });
   }
 
   function dueLabel(task, bucket, now) {

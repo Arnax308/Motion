@@ -1,10 +1,8 @@
 /* ==========================================================================
-   COSMOS — the two space views of the task pages.
-     orbit: "now" is a sun; tasks are planets whose distance is the time left,
-            colour the category, size the reward. Overdue ones fall into the sun.
-     sky:   the week as a night sky; each category is a constellation, tasks
-            are stars along time. Finished stars stay lit, so the sky fills in.
-   A canvas draws the backdrop (stars, sun, orbits, lines); tasks are DOM
+   COSMOS — the Orbit view of the task pages. "Now" is a sun; tasks are
+   planets whose distance is the time left, colour the category, size the
+   reward. Overdue ones fall into the sun.
+   A canvas draws the backdrop (stars, sun, orbits); tasks are DOM
    buttons on top, so they stay clickable, focusable and work with UI.fx.
    tasks.js builds the hover-card HTML; this module only places and animates.
    ========================================================================== */
@@ -14,11 +12,9 @@
   const TAU = Math.PI * 2;
   const H24 = 864e5;
   const SIZES = {
-    orbit: { bronze: 18, silver: 23, gold: 30, elite: 40 },
-    sky: { bronze: 20, silver: 24, gold: 30, elite: 38 },
-    hist: { bronze: 13, silver: 15, gold: 19, elite: 23 }
+    orbit: { bronze: 18, silver: 23, gold: 30, elite: 40 }
+
   };
-  const STAR_PATH = 'M12 0C12.7 7.4 16.6 11.3 24 12 16.6 12.7 12.7 16.6 12 24 11.3 16.6 7.4 12.7 0 12 7.4 11.3 11.3 7.4 12 0Z';
 
   const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -59,7 +55,7 @@
     const card = el.querySelector('.cz-card');
 
     const st = {
-      W: 0, H: 0, model: null, nodes: new Map(), stars: starfield(mode === 'sky' ? 320 : 240),
+      W: 0, H: 0, model: null, nodes: new Map(), stars: starfield(240),
       T: 0, last: 0, raf: 0, born: performance.now(),
       rot: 0, rotVel: 0, tilt: 0.68, drag: null, hover: null, pinned: null,
       mx: 0, my: 0, effects: [], meteor: null, nextMeteor: performance.now() + 4000,
@@ -68,8 +64,7 @@
 
     // NODES ---------------------------------------------------------------
     function nodeHtml(it) {
-      const star = mode === 'sky' ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>` : '';
-      return `<button class="cz-body" ${it.hist ? '' : 'data-act="peek"'} aria-label="${M.UI.esc(it.aria)}">${star}</button>${it.showLabel ? `<span class="cz-label">${M.UI.esc(it.title)}</span>` : ''}`;
+      return `<button class="cz-body" data-act="peek" aria-label="${M.UI.esc(it.aria)}"></button>${it.showLabel ? `<span class="cz-label"><span>${M.UI.esc(it.title)}</span><em>${M.UI.esc(it.when)}</em></span>` : ''}`;
     }
 
     function sync(items) {
@@ -77,27 +72,24 @@
       st.nodes.forEach((n, key) => {
         if (keep.has(key)) return;
         const p = st.positions.get(key);
-        if (p && mode === 'orbit' && n.el.classList.contains('fx-won')) burstAt(p.x, p.y, p.color, true);
+        if (p && n.el.classList.contains('fx-won')) burstAt(p.x, p.y, p.color, true);
         n.el.remove();
         st.nodes.delete(key);
       });
       items.forEach((it, idx) => {
         let n = st.nodes.get(it.key);
-        const sig = [it.cls, it.size, it.color, it.title, it.showLabel, it.aria].join('|');
+        const sig = [it.cls, it.size, it.color, it.title, it.showLabel, it.aria, it.when].join('|');
         if (!n) {
           const div = document.createElement('div');
           div.dataset.key = it.key;
-          if (!it.hist) div.dataset.id = it.id;
+          div.dataset.id = it.id;
           n = { el: div, sig: '' };
-          // A finished star lights where its task was
-          if (it.hist && st.positions.has(it.taskId)) { div.classList.add('cz-ignite'); const p = st.positions.get(it.taskId); burstAt(p.x, p.y, p.color, false); }
           if (!calm()) div.style.animationDelay = `${(idx % 12) * 40}ms`;
           layer.appendChild(div);
           st.nodes.set(it.key, n);
         }
         if (n.sig !== sig) {
-          const ignite = n.el.classList.contains('cz-ignite');
-          n.el.className = `cz-node ${it.cls}${ignite ? ' cz-ignite' : ''}`;
+          n.el.className = `cz-node ${it.cls}`;
           n.el.style.setProperty('--c', it.color);
           n.el.style.setProperty('--s', `${it.size}px`);
           n.el.style.setProperty('--tw', `${(hash01(it.key) * 3).toFixed(2)}s`);
@@ -115,7 +107,7 @@
       if (!n) return;
       if (card.dataset.key !== key) {
         card.dataset.key = key;
-        if (n.it.hist) delete card.dataset.id; else card.dataset.id = n.it.id;
+        card.dataset.id = n.it.id;
         card.style.setProperty('--c', n.it.color);
         card.innerHTML = n.it.card;
       }
@@ -161,7 +153,6 @@
     // DRAG (orbit: turn and tilt the system) --------------------------------
     canvas.addEventListener('pointerdown', e => {
       if (st.pinned) unpin();
-      if (mode !== 'orbit') return;
       st.drag = { x: e.clientX, y: e.clientY };
       st.rotVel = 0;
       canvas.setPointerCapture(e.pointerId);
@@ -257,6 +248,7 @@
         if (used.has(k)) {
           let text = labels[k];
           if (k === 'today') text += ` · ${M.UI.fmtDuration(M.Engine.startOfDay(now).getTime() + H24 - now)} LEFT`;
+          if (k === 'tomorrow') text += ` · ${M.Engine.addDays(now, 1).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase()}`;
           ctx.fillStyle = 'rgba(200,206,255,0.42)';
           ctx.fillText(text, cx, cy + R * st.tilt + 16);
         }
@@ -327,122 +319,6 @@
       ctx.restore();
     }
 
-    // LAYOUT: SKY -------------------------------------------------------------
-    function skyGeometry() {
-      const { W, H } = st, m = st.model, now = m.now.getTime();
-      const left = 150, right = W - 34, top = 40, bottom = H - 48;
-      const d0 = M.Engine.startOfDay(m.now).getTime();
-      const t0 = Math.min(M.Engine.startOfWeek(m.now).getTime(), d0 - 3 * H24);
-      const last = Math.max(0, ...m.items.filter(i => !i.hist).map(i => i.deadline));
-      const t1 = clamp(M.Engine.startOfDay(new Date(last)).getTime() + H24, d0 + 2 * H24, d0 + 15 * H24);
-      const nx = left + (right - left) * 0.4;
-      const x = t => {
-        if (t <= now) return nx - (nx - left) * Math.sqrt(clamp((now - t) / Math.max(1, now - t0), 0, 1));
-        return nx + (right - nx) * Math.sqrt(clamp((t - now) / (t1 - now), 0, 1));
-      };
-      const cats = m.categories;
-      const bandH = (bottom - top) / Math.max(1, cats.length);
-      const y = (cat, key) => {
-        const i = Math.max(0, cats.findIndex(c => c.name === cat));
-        return top + (i + 0.5) * bandH + (hash01(key) - 0.5) * bandH * 0.6;
-      };
-      return { left, right, top, bottom, t0, t1, nx, x, y, bandH, cats, d0 };
-    }
-
-    // Push stars that crowd each other apart vertically, inside their band
-    function relax(g) {
-      const list = [...st.nodes.values()].map(n => ({ n, x: g.x(n.it.deadline), y: g.y(n.it.cat, n.it.taskId || n.it.key), band: g.cats.findIndex(c => c.name === n.it.cat) }));
-      for (let pass = 0; pass < 6; pass++) {
-        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-          const a = list[i], b = list[j];
-          if (Math.abs(a.x - b.x) > 150 || Math.abs(a.y - b.y) > 54) continue;
-          const push = (54 - Math.abs(a.y - b.y)) / 2, dir = a.y <= b.y ? -1 : 1;
-          a.y += dir * push; b.y -= dir * push;
-        }
-        list.forEach(p => { const lo = g.top + p.band * g.bandH + 14, hi = lo + g.bandH - 40; p.y = clamp(p.y, lo, Math.max(lo, hi)); });
-      }
-      list.forEach(p => { p.n.bx = p.x; p.n.by = p.y; });
-    }
-
-    function layoutSky() {
-      const g = skyGeometry();
-      const key = [st.W, st.H, st.model.now.getMinutes(), st.nodes.size].join('|');
-      if (st.relaxKey !== key) { relax(g); st.relaxKey = key; }
-      st.geo = g;
-      const par = calm() ? 0 : 1;
-      st.nodes.forEach((n, key) => {
-        const it = n.it;
-        const x = n.bx + st.mx * -6 * par, y = n.by + st.my * -4 * par;
-        n.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
-        n.el.style.zIndex = it.hist ? '5' : '10';
-        n.x = x; n.y = y;
-        st.positions.set(key, { x, y, s: it.size, color: it.color });
-        if (it.taskId) st.positions.set(it.taskId, { x, y, s: it.size, color: it.color });
-      });
-    }
-
-    function drawSky(time) {
-      const g = st.geo, now = st.model.now, still = calm();
-      ctx.save();
-      // Day columns and labels
-      ctx.font = '700 10px ui-monospace, Consolas, monospace';
-      ctx.textAlign = 'left';
-      for (let t = M.Engine.startOfDay(new Date(g.t0)).getTime(); t < g.t1; t = M.Engine.addDays(new Date(t), 1).getTime()) {
-        const x = g.x(t), x2 = g.x(t + H24);
-        if (x < g.left - 1) continue;
-        const isToday = t === g.d0;
-        if (isToday) { ctx.fillStyle = 'rgba(200,206,255,0.035)'; ctx.fillRect(x, g.top - 20, x2 - x, g.bottom - g.top + 30); }
-        ctx.strokeStyle = 'rgba(200,206,255,0.07)';
-        ctx.beginPath(); ctx.moveTo(x, g.top - 20); ctx.lineTo(x, g.bottom + 10); ctx.stroke();
-        if (x2 - x > 26) {
-          const d = new Date(t);
-          ctx.fillStyle = isToday ? 'rgba(255,170,90,0.85)' : 'rgba(200,206,255,0.4)';
-          ctx.fillText(d.toLocaleDateString('en-GB', { weekday: 'short' }).toUpperCase() + (x2 - x > 52 ? ' ' + d.getDate() : ''), x + 6, g.bottom + 30);
-        }
-      }
-      // Constellation lines, drawn in over the first second
-      const grow = still ? 1 : clamp((time - st.born) / 1400, 0, 1);
-      const byCat = new Map();
-      st.nodes.forEach(n => { if (!byCat.has(n.it.cat)) byCat.set(n.it.cat, []); byCat.get(n.it.cat).push(n); });
-      byCat.forEach(list => {
-        list.sort((a, b) => a.x - b.x);
-        const c = rgb(list[0].it.color);
-        for (let i = 1; i < list.length; i++) {
-          const a = list[i - 1], b = list[i];
-          if (b.x > g.left + (g.right - g.left) * grow + 40) break;
-          const lit = a.it.hist && a.it.status === 'completed' && b.it.hist && b.it.status === 'completed';
-          const dead = a.it.status === 'missed' || b.it.status === 'missed';
-          ctx.setLineDash(lit ? [] : [3, 5]);
-          ctx.strokeStyle = rgba(dead ? [255, 77, 85] : c, lit ? 0.6 : dead ? 0.2 : 0.42);
-          ctx.lineWidth = lit ? 1.4 : 1;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        }
-      });
-      ctx.setLineDash([]);
-      // Constellation names in the margin
-      ctx.textAlign = 'left';
-      g.cats.forEach((cat, i) => {
-        const y = g.top + (i + 0.5) * g.bandH;
-        const c = rgb(cat.color);
-        ctx.fillStyle = rgba(c, 0.95);
-        ctx.font = '800 12px "Bricolage Grotesque", Inter, sans-serif';
-        ctx.fillText(cat.name.toUpperCase().split('').join(' '), 22, y - 2);
-        ctx.fillStyle = 'rgba(200,206,255,0.45)';
-        ctx.font = '600 11px Inter, sans-serif';
-        ctx.fillText(`${cat.lit} lit · ${cat.left} to go`, 22, y + 15);
-      });
-      // Now: a soft vertical beam
-      const nx = g.x(now.getTime());
-      const beam = ctx.createLinearGradient(0, g.top - 24, 0, g.bottom + 12);
-      beam.addColorStop(0, 'rgba(255,122,26,0)');
-      beam.addColorStop(0.15, 'rgba(255,122,26,0.7)');
-      beam.addColorStop(0.85, 'rgba(255,77,141,0.55)');
-      beam.addColorStop(1, 'rgba(255,77,141,0)');
-      ctx.strokeStyle = beam; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(nx, g.top - 24); ctx.lineTo(nx, g.bottom + 12); ctx.stroke();
-      ctx.restore();
-    }
-
     // FRAME ---------------------------------------------------------------------
     function size() {
       const dpr = window.devicePixelRatio || 1;
@@ -456,8 +332,8 @@
       const still = calm();
       st.stars.forEach(s => {
         const tw = still ? 1 : 0.65 + 0.35 * Math.sin(time / 1000 * s.sp + s.ph);
-        const px = mode === 'orbit' ? -st.rot * 14 * s.d : st.mx * -14 * s.d;
-        const x = ((s.x * st.W + px) % st.W + st.W) % st.W, y = s.y * st.H + (mode === 'sky' ? st.my * -10 * s.d : 0);
+        const px = -st.rot * 14 * s.d;
+        const x = ((s.x * st.W + px) % st.W + st.W) % st.W, y = s.y * st.H;
         ctx.fillStyle = `rgba(225,230,255,${(s.a * tw).toFixed(3)})`;
         ctx.beginPath(); ctx.arc(x, y, s.r, 0, TAU); ctx.fill();
       });
@@ -513,7 +389,7 @@
       size();
       ctx.clearRect(0, 0, st.W, st.H);
       drawBackdrop(time);
-      if (mode === 'orbit') { layoutOrbit(time); drawOrbit(time); } else { layoutSky(); drawSky(time); }
+      layoutOrbit(time); drawOrbit(time);
       drawEffects(dt);
       placeCard();
       placeHud();
@@ -523,37 +399,25 @@
     function renderHud() {
       const m = st.model;
       const time = m.now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-      const items = m.items.filter(i => !i.hist);
+      const items = m.items;
       const late = items.filter(i => i.late).length;
-      if (mode === 'orbit') {
-        hud.innerHTML = `<div class="cz-sun-tag" data-sun>NOW · ${time}</div>
+      hud.innerHTML = `<div class="cz-sun-tag" data-sun>NOW · ${time}</div>
           <div class="cz-stat">${late ? `<span class="burn"><b>${late}</b> falling in</span>` : ''}<span><b>${items.length - late}</b> in orbit</span></div>
           <div class="cz-legend">Closer is sooner · size is PP · colour is category · drag to turn</div>`;
-      } else {
-        const lit = m.items.filter(i => i.hist && i.status === 'completed').length;
-        hud.innerHTML = `<div class="cz-now-tag" data-now>NOW · ${time}</div>
-          <div class="cz-stat"><span><b>${lit}</b> lit this week</span><span><b>${items.length}</b> to light${late ? ` · <span class="burn">${late} fading</span>` : ''}</span></div>
-          <div class="cz-legend">Lit: done · hollow: to do · red: overdue</div>`;
-      }
     }
     function placeHud() {
-      if (mode === 'orbit' && st.geo) {
-        const t = hud.querySelector('[data-sun]');
-        if (t) t.style.translate = `${st.geo.cx}px ${st.geo.cy + st.geo.sunR + 14}px`;
-      } else if (st.geo) {
-        const t = hud.querySelector('[data-now]');
-        if (t) t.style.translate = `${st.geo.x(st.model.now.getTime())}px ${st.geo.top - 34}px`;
-      }
+      if (!st.geo) return;
+      const t = hud.querySelector('[data-sun]');
+      if (t) t.style.translate = `${st.geo.cx}px ${st.geo.cy + st.geo.sunR + 14}px`;
     }
 
     return {
       mode, el,
       update(model) {
         st.model = model;
-        st.relaxKey = null;
         sync(model.items);
         size();
-        if (mode === 'orbit') layoutOrbit(performance.now()); else layoutSky();
+        layoutOrbit(performance.now());
         renderHud();
         placeHud();
         if (card.dataset.key && st.nodes.has(card.dataset.key)) { const k = card.dataset.key; delete card.dataset.key; showCard(k); }

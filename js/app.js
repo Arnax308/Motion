@@ -23,7 +23,7 @@
   M.State = {
     page: 'today',
     category: null,
-    layout: (v => (v === 'board' ? 'orbit' : ['list', 'orbit', 'sky'].includes(v) ? v : 'list'))(readPref('motion-layout', 'list'))
+    layout: (v => (v === 'board' || v === 'sky' ? 'orbit' : ['list', 'orbit'].includes(v) ? v : 'list'))(readPref('motion-layout', 'list'))
   };
 
   const $ = sel => document.querySelector(sel);

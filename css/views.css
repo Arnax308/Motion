@@ -248,7 +248,7 @@
 .why-h { font: 700 12px var(--head); text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-3); margin-bottom: 6px; }
 
 /* BOARD */
-/* COSMOS: the orbit and sky views. Always a night viewport, in both themes,
+/* ORBIT VIEW. Always a night viewport, in both themes,
    so it carries the dark tokens itself. Canvas backdrop, DOM tasks on top. */
 .cosmos-host { padding: 0 28px 28px; }
 .cosmos {
@@ -260,9 +260,7 @@
   border: 1px solid rgba(200, 206, 255, 0.09);
   background: radial-gradient(110% 85% at 50% 50%, #171B3D 0%, #0C0E22 55%, #07081A 100%);
 }
-.cosmos.cz-sky { background: radial-gradient(80% 60% at 72% 0%, #1D1844 0%, rgba(29, 24, 68, 0) 70%), linear-gradient(180deg, #0B0D22 0%, #07081A 100%); }
 .cz-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
-.cz-sky .cz-canvas { cursor: default; }
 .cosmos.grabbing .cz-canvas { cursor: grabbing; }
 .cz-layer, .cz-hud { position: absolute; inset: 0; pointer-events: none; }
 .cz-layer { z-index: 2; }
@@ -274,8 +272,12 @@
 .cz-body { position: absolute; left: calc(var(--s) / -2); top: calc(var(--s) / -2); width: var(--s); height: var(--s); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; pointer-events: auto; transition: transform 0.2s cubic-bezier(.3, 1.5, .5, 1); }
 .cz-body:hover { transform: scale(1.22); }
 .cz-body:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-.cz-label { position: absolute; left: calc(var(--s) / 2 + 8px); top: 0; transform: translateY(-50%); max-width: 200px; padding: 2px 8px; border-radius: 999px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 12.5px var(--font); color: rgba(238, 240, 255, 0.88); background: rgba(9, 11, 28, 0.6); pointer-events: auto; cursor: pointer; }
+.cz-label { position: absolute; left: calc(var(--s) / 2 + 8px); top: 0; transform: translateY(-50%); max-width: 280px; padding: 2px 8px; border-radius: 999px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 12.5px var(--font); color: rgba(238, 240, 255, 0.88); background: rgba(9, 11, 28, 0.6); pointer-events: auto; cursor: pointer; }
+.cz-label { display: flex; align-items: baseline; gap: 7px; }
+.cz-label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cz-label em { flex-shrink: 0; font: 700 11px var(--head); font-style: normal; color: rgba(200, 206, 255, 0.75); }
 .cz-node.late .cz-label { color: #FF8B8B; }
+.cz-node.late .cz-label em { color: #FF8B8B; opacity: 0.8; }
 .cz-node.next .cz-label { color: #FFB066; }
 
 /* Orbit: shaded planets; elite ones wear a ring; overdue ones burn */
@@ -285,23 +287,6 @@
 @keyframes cz-burn { to { filter: brightness(1.3) saturate(1.2); } }
 .cz-orbit .next .cz-body { box-shadow: inset -2px -3px 6px rgba(0, 0, 0, 0.3), 0 0 0 3px #0C0E22, 0 0 0 5px var(--tang); }
 
-/* Sky: four-point stars. Hollow and twinkling to do, lit once done, dim red when missed */
-.cz-sky .cz-body { border-radius: 0; }
-.cz-sky .cz-body svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.cz-sky .cz-body path { fill: color-mix(in srgb, var(--c) 20%, transparent); stroke: var(--c); stroke-width: 1.6px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.cz-sky .cz-node:not(.hist) .cz-body { animation: cz-twinkle 3.4s ease-in-out var(--tw) infinite; }
-.cz-sky .cz-node:not(.hist) .cz-body:hover { animation-play-state: paused; }
-@keyframes cz-twinkle { 50% { transform: scale(0.8) rotate(10deg); opacity: 0.75; } }
-.cz-sky .late .cz-body path { fill: rgba(255, 77, 85, 0.18); stroke: #FF4D55; }
-.cz-sky .cz-node.late .cz-body { animation-duration: 1.1s; }
-.cz-sky .next .cz-body path { stroke: var(--tang); stroke-width: 2px; }
-.cz-sky .cz-label { left: 0; top: calc(var(--s) / 2 + 6px); transform: translateX(-50%); max-width: 150px; font-size: 11.5px; }
-.cz-sky .hist .cz-body path { fill: var(--c); stroke: color-mix(in srgb, #fff 45%, var(--c)); }
-.cz-sky .hist.done .cz-body::after { content: ''; position: absolute; left: 50%; top: 50%; width: 24%; height: 24%; translate: -50% -50%; border-radius: 50%; background: #fff; pointer-events: none; }
-.cz-sky .hist.missed .cz-body path { fill: rgba(255, 77, 85, 0.22); stroke: rgba(255, 77, 85, 0.5); }
-.cz-sky .hist.deferred .cz-body path { fill: none; stroke: rgba(200, 206, 255, 0.35); }
-.cz-ignite .cz-body { animation: cz-ignite 1s cubic-bezier(.2, .9, .3, 1.2) both; }
-@keyframes cz-ignite { 0% { transform: scale(2.8) rotate(45deg); filter: brightness(2.4); } 100% { transform: none; filter: none; } }
 
 /* Win and loss in space: the planet flares and collapses; the row effects don't apply */
 .cz-node.fx-won, .cz-node.fx-lost { position: absolute; }
@@ -330,14 +315,13 @@
 .cz-card-a .btn-primary { margin-right: auto; }
 
 /* HUD */
-.cz-sun-tag, .cz-now-tag { position: absolute; left: 0; top: 0; transform: translateX(-50%); padding: 3px 9px; border-radius: 999px; font: 700 10.5px ui-monospace, Consolas, monospace; letter-spacing: 0.8px; white-space: nowrap; background: var(--tang); color: #14172E; }
+.cz-sun-tag { position: absolute; left: 0; top: 0; transform: translateX(-50%); padding: 3px 9px; border-radius: 999px; font: 700 10.5px ui-monospace, Consolas, monospace; letter-spacing: 0.8px; white-space: nowrap; background: var(--tang); color: #14172E; }
 .cz-stat { position: absolute; top: 14px; right: 18px; display: flex; gap: 16px; font: 600 12.5px var(--font); color: var(--text-3); }
 .cz-stat b { margin-right: 4px; font: 800 17px var(--display); color: var(--text); }
 .cz-stat .burn, .cz-stat .burn b { color: #FF6B7A; }
 .cz-legend { position: absolute; left: 18px; bottom: 14px; font: 600 11.5px var(--font); color: rgba(200, 206, 255, 0.45); }
-.cz-sky .cz-legend { top: 16px; bottom: auto; }
 @media (prefers-reduced-motion: reduce) {
-  .cz-node, .cz-body, .cz-ignite .cz-body, .cz-node.fx-won.fx-out { animation: none !important; }
+  .cz-node, .cz-body, .cz-node.fx-won.fx-out { animation: none !important; }
 }
 
 /* RIGHT RAIL: calm tiles; colour lives in the numbers and icons */
