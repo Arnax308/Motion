@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, nativeTheme, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, shell, dialog } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const dataFile = require('./data-file');
 const connections = require('./connections');
@@ -41,6 +42,28 @@ const DATA_FILE = process.env.MOTION_DATA_FILE
     : path.resolve(__dirname, 'data.json');
 console.log('Using Motion database file at:', DATA_FILE);
 
+// First run of the installed app: its data lives in the user profile, so offer to copy in the
+// data.json you used before. The chosen file is only read, never changed.
+async function offerImport() {
+  if (!app.isPackaged || process.env.MOTION_DATA_FILE || fs.existsSync(DATA_FILE)) return;
+  const { response } = await dialog.showMessageBox({
+    type: 'question', buttons: ['Choose data.json…', 'Start fresh'], defaultId: 0, cancelId: 1,
+    title: 'Welcome to Motion', message: 'Bring your Motion data over?',
+    detail: 'If you used Motion before, pick its data.json (in the folder you ran it from) to carry over your tasks, points and history. It is copied; the original stays as it is.'
+  });
+  if (response !== 0) return;
+  const pick = await dialog.showOpenDialog({ title: 'Choose your Motion data.json', filters: [{ name: 'Motion data', extensions: ['json'] }], properties: ['openFile'] });
+  if (pick.canceled || !pick.filePaths[0]) return;
+  try {
+    const data = JSON.parse(fs.readFileSync(pick.filePaths[0], 'utf8'));
+    if (!data || typeof data !== 'object' || !Array.isArray(data.active_tasks)) throw new Error('This doesn\u2019t look like a Motion data file.');
+    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+    fs.copyFileSync(pick.filePaths[0], DATA_FILE);
+  } catch (err) {
+    dialog.showErrorBox('Could not bring the data over', `${err.message}\n\nMotion will start fresh; you can quit and try again.`);
+  }
+}
+
 function themeBackground() {
   return nativeTheme.shouldUseDarkColors ? '#0B0B0F' : '#F7F7F9';
 }
@@ -78,7 +101,7 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow.focus();
   });
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     // If an unreadable file couldn't be set aside, saving would destroy it, so block saves
     let saveBlockedReason = null;
 
@@ -125,6 +148,7 @@ if (!app.requestSingleInstanceLock()) {
       if (mainWindow) mainWindow.setBackgroundColor(themeBackground());
     });
 
+    await offerImport();
     createWindow();
 
     app.on('activate', () => {

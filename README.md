@@ -8,13 +8,15 @@ Welcome to **Motion**, the productivity app that gamifies your entire life so yo
 - **🏆 Levels and titles:** A new level every 300 PP, and a new title every few levels, from Casual Rookie to Life Prodigy.
 - **🔥 Streaks:** Complete at least one task a day to keep your streak alive. Your best streak is tracked too.
 - **⚡ Quick add:** Type a task, set category, severity, due time, base PP, repeat and a note with chips, and press Enter. Motion shows the most PP you can earn before you add it.
-- **📋 Today and All tasks:** Tasks grouped into Overdue, Today, Tomorrow, This week and Later, as a list or a board. Each task shows the PP you'd earn if you finished it right now.
+- **📋 Today and All tasks:** Tasks grouped into Overdue, Today, Tomorrow, This week and Later, as a list or as **Orbit**: now is a sun, tasks are planets that drift closer as their deadline nears, sized by PP, and overdue ones fall into the sun. Each task shows the PP you'd earn if you finished it right now.
 - **🔁 Repeating tasks:** Daily and weekly tasks create their next copy automatically. If repeats go by while a task sits overdue (say the app was closed for a week), the next copy jumps to the next upcoming date and the skipped repeats cost half as many misses, rounded down: 7 ignored days cost 3 misses.
 - **↩️ Undo:** Completing, missing, deferring, deleting and editing can all be undone from the toast or with Ctrl+Z.
 - **📚 History:** Everything you've finished, missed or deferred, newest first, with search and filters.
 - **📊 Stats:** Monthly PP, completion rate and misses compared with last month, a 26-week activity grid, PP per week, and a per-category breakdown.
-- **🏷️ Categories:** Pick an icon, colour and PP weight, or hide a category from quick add.
-- **🌗 Light and dark themes:** Follows your system setting, or pick one in the sidebar.
+- **🎉 Wins and losses you can feel:** Completing a task bursts and sends its points to your level ring; clearing the day rains confetti; a miss shakes and flashes red.
+- **🔷 Today's shape:** A 3D geodesic in the side panel fills face by face as you finish today's tasks, and completes when the day is clear. Drag to spin it.
+- **🏷️ Categories (in Settings):** Pick an icon, colour and PP weight, or hide a category from quick add.
+- **🌗 Light and dark themes:** Follows your system setting, or pick one in Settings › Appearance. The sidebar folds to icons with `[`.
 - **📱 Android app and sync:** The same app on your phone, kept in sync with the laptop through Firebase, with deadline alerts, a morning summary and a streak reminder.
 
 Tasks more than 72 hours overdue are marked missed automatically.
@@ -25,7 +27,8 @@ Tasks more than 72 hours overdue are marked missed automatically.
 | --- | --- |
 | `N` | New task |
 | `/` | Search history |
-| `1`–`6` | Today, All tasks, History, Stats, Categories, Settings |
+| `1`–`5` | Today, All tasks, History, Stats, Settings |
+| `[` | Fold or unfold the sidebar |
 | `Ctrl+Z` | Undo |
 | `Esc` | Close a menu or dialog |
 
@@ -54,6 +57,15 @@ Your data lives in `data.json` next to the app. It's created on first run and ne
 - On the first save of each day, Motion copies `data.json` into a `backups/` folder next to it and keeps the last 14 days.
 - If `data.json` ever can't be read, the unreadable file is kept as `data.corrupt-<time>.json` and the newest good backup is restored automatically.
 - Saves go through a temporary file, with retries if OneDrive or antivirus briefly locks the file.
+
+### Windows app (.exe)
+
+```bash
+npm run dist:win
+```
+This makes two files in `dist/`: `Motion-Setup-<version>.exe`, an installer with Start menu and desktop shortcuts, and `Motion-Portable-<version>.exe`, a single file that runs without installing. They aren't code-signed, so Windows SmartScreen may warn the first time: choose **More info → Run anyway**.
+
+The installed app keeps its data in your user profile (`%APPDATA%\motion-app\data.json`), not next to the code. On first launch it offers to copy in the `data.json` you used before; the original is only read.
 
 ## 🔄 Sync between laptop and phone
 

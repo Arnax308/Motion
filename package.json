@@ -9,7 +9,8 @@
     "test": "node --test",
     "setup:android": "node scripts/setup-android.js",
     "mobile:build": "node scripts/mobile-build.js",
-    "mobile:install": "adb install -r dist/Motion.apk"
+    "mobile:install": "adb install -r dist/Motion.apk",
+    "dist:win": "node scripts/ensure-config.js && electron-builder --win"
   },
   "keywords": [
     "productivity",
@@ -36,6 +37,42 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.10",
-    "electron": "^31.0.0"
+    "electron": "^31.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.arnax.motion",
+    "productName": "Motion",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "connections.js",
+      "data-file.js",
+      "index.html",
+      "css/**",
+      "js/**",
+      "package.json",
+      "!node_modules/@capacitor/**"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Motion-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Motion-Portable-${version}.${ext}"
+    }
   }
 }

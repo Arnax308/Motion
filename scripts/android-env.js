@@ -1,5 +1,6 @@
 // Where the Android toolchain lives, and the environment Gradle and sdkmanager need.
-// An existing JAVA_HOME / ANDROID_HOME (e.g. from Android Studio) takes priority.
+// The JDK that setup:android installs (21, which Capacitor 7 needs) comes first, since a
+// system JAVA_HOME is often an older JDK; an existing ANDROID_HOME takes priority.
 const fs = require('fs');
 const path = require('path');
 
@@ -9,7 +10,7 @@ const JDK_DIR = path.join(TOOLCHAIN_DIR, 'jdk');
 const SDK_DIR = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || path.join(LOCAL, 'Android', 'Sdk');
 
 function javaHome() {
-  const candidates = [process.env.JAVA_HOME, JDK_DIR].filter(Boolean);
+  const candidates = [JDK_DIR, process.env.JAVA_HOME].filter(Boolean);
   return candidates.find(dir => fs.existsSync(path.join(dir, 'bin', 'java.exe')) || fs.existsSync(path.join(dir, 'bin', 'java'))) || null;
 }
 
