@@ -87,8 +87,8 @@
     const cs = st.classroom;
     const recallLine = r ? (r.needed ? `${esc(r.title)}${r.finished ? ' · done' : ''}` : 'Nothing to revise today')
       : 'Not running (start Recall to get revision tasks)';
-    const valtrLine = !v.at ? 'Checking…' : !v.found ? 'No rotation dates yet: open Valtr once and it writes them'
-      : v.count ? `${v.count} password${v.count === 1 ? '' : 's'} due for rotation within ${M.ValtrCore.LEAD_DAYS} days` : 'No password is due for rotation this week';
+    const valtrLine = !v.at ? 'Checking…' : !v.found ? 'No rotation dates yet: open Cipher once and it writes them'
+      : v.count ? `${v.count} password${v.count === 1 ? '' : 's'} due for rotation within ${M.ValtrCore.LEAD_DAYS} days` : `No password is due for rotation in the next ${M.ValtrCore.LEAD_DAYS} days`;
     let classroomBody;
     if (!c.configured) {
       classroomBody = `<div class="settings-row"><span>${icon('school')} Google Classroom</span>
@@ -112,8 +112,8 @@
     return `<div class="card settings-card">
       <div class="card-h">Connections</div>
       <div class="settings-row"><span>${icon('brain')} Recall</span><span class="muted conn-state">${recallLine}</span></div>
-      <div class="settings-row"><span>${icon('key')} Valtr</span><span class="muted conn-state">${valtrLine}</span></div>
-      <p class="field-hint">Valtr shares only site names and rotation dates, never usernames or passwords. Task titles sync to your phone through Firebase.</p>
+      <div class="settings-row"><span>${icon('key')} Cipher</span><span class="muted conn-state">${valtrLine}</span></div>
+      <p class="field-hint">Cipher shares only site names and rotation dates, never usernames or passwords. Task titles sync to your phone through Firebase.</p>
       ${classroomBody}
       ${err ? `<p class="field-error">${esc(err)}</p>` : ''}
     </div>`;

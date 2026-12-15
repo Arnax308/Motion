@@ -133,9 +133,10 @@ Connections shows how each one is doing.
 - **Recall** (DSA revision, `http://127.0.0.1:8000`): one task a day, "Revise N DSA problems",
   that completes itself when you finish the day's reviews. On a day with nothing due, Recall
   picks a couple of problems you haven't touched in a while. `RECALL_URL` picks another port.
-- **Valtr** (passwords): Valtr writes `rotation.json` next to its vault (site names and rotation
-  dates only). A password due for rotation within 7 days, or overdue, becomes "Change your
-  <site> password", at most 3 at a time. Changing the password in Valtr completes it. If one
+- **Cipher** (passwords, formerly Valtr): Cipher writes `rotation.json` next to its vault (site
+  names and rotation dates only). A password due for rotation within 15 days, or overdue,
+  becomes "Change your <site> password", at most 3 at a time. Changing the password in Cipher
+  completes it; a login marked "don't care" in Cipher never gets a task. If one
   is missed (72 h overdue) it costs 5 PP and comes straight back, due the next night, until
   the password is changed.
   Motion looks for `../Password-Manager-ML-main/desktop/rotation.json`; `VALTR_ROTATION_FILE`

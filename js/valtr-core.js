@@ -1,12 +1,14 @@
 /* ==========================================================================
-   MOTION × VALTR — a task to change a password before it's due for rotation.
+   MOTION × CIPHER — a task to change a password before it's due for rotation.
    Pure functions (no DOM, no network), so they run in Node.
 
-   Valtr (the password manager) writes rotation.json: for each password, its site and the date
+   Cipher (the password manager, formerly Valtr; its id here stays 'valtr' so existing tasks
+   keep matching) writes rotation.json: for each password, its site and the date
    it's due for rotation (never usernames or passwords). A password due within LEAD_DAYS, or
    already overdue, becomes the task `valtr-<id>-<date it was last changed>`:
-   - change the password in Valtr -> that date moves on, so the task completes itself
-   - delete it from Valtr, or give it a longer rotation period -> the task goes away
+   - change the password in Cipher -> that date moves on, so the task completes itself
+   - delete it from Cipher, mark it "don't care" (Cipher leaves it out of the file), or give it
+     a longer rotation period -> the task goes away
    At most MAX_OPEN are open at once (the most overdue first), so an old vault doesn't flood
    the list; the next one appears when you finish one.
    A password task that gets missed (72 h overdue) comes back as a new attempt due the next
@@ -19,7 +21,7 @@
     : (typeof require === 'function' ? require('./sources-core.js') : null);
 
   const SOURCE = 'valtr';
-  const LEAD_DAYS = 7;
+  const LEAD_DAYS = 15;
   const MAX_OPEN = 3;
   const BASE_PP = 40;
   const MISS_PP = 5;
@@ -64,9 +66,9 @@
       out.push({
         key: `${p.id}-${changedOf(p)}`,
         title: `Change your ${site} password`,
-        description: left < 0 ? `Valtr: overdue for rotation by ${-left} day${left === -1 ? '' : 's'}.`
-          : left === 0 ? 'Valtr: due for rotation today.'
-            : `Valtr: due for rotation in ${left} day${left === 1 ? '' : 's'}.`,
+        description: left < 0 ? `Cipher: overdue for rotation by ${-left} day${left === -1 ? '' : 's'}.`
+          : left === 0 ? 'Cipher: due for rotation today.'
+            : `Cipher: due for rotation in ${left} day${left === 1 ? '' : 's'}.`,
         deadline: deadline.toISOString(),
         fixed: false, // set once: the description says how overdue it is
         left,
