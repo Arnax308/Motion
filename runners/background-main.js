@@ -3,7 +3,7 @@
    app is closed. It keeps a read-only copy of your data, pulls changes made on
    the laptop and schedules alerts for tasks the app hasn't scheduled yet.
 
-   scripts/build-web.js prepends engine.js, sync-core.js, firestore.js and
+   scripts/build-web.js prepends engine.js, sync-core.js, auth.js, firestore.js and
    alerts-core.js to this file. There is no DOM, window or Intl here.
    ========================================================================== */
 
@@ -18,10 +18,15 @@ function kvJson(key) {
   try { return JSON.parse(kvGet(key) || 'null'); } catch (e) { return null; }
 }
 
-// The app hands over its data, sync config, alert preferences and what it already scheduled
+// The app hands over its data, sync config and sign-in, alert preferences and what it already scheduled
 addEventListener('seed', (resolve, reject, args) => {
   try {
     CapacitorKV.set('config', JSON.stringify(args.config || null));
+    if (args.config && args.config.projectId) {
+      const key = globalThis.Motion.Auth.authKey(args.config);
+      if (args.signIn) CapacitorKV.set(key, args.signIn);
+      else CapacitorKV.remove(key);
+    }
     CapacitorKV.set('prefs', JSON.stringify(args.prefs || null));
     CapacitorKV.set('data', args.data || 'null');
     CapacitorKV.set('scheduled', JSON.stringify(args.scheduled || []));
@@ -36,13 +41,17 @@ addEventListener('motionSync', async (resolve, reject) => {
     const config = kvJson('config');
     const data = kvJson('data');
     if (!data) return resolve();
-    const { Engine, SyncCore, AlertsCore, createFirestoreTransport } = globalThis.Motion;
+    const { Engine, SyncCore, AlertsCore, Auth, createFirestoreTransport } = globalThis.Motion;
 
-    if (config && config.apiKey && config.syncKey) {
-      const transport = createFirestoreTransport(config, {
-        get: async k => kvGet(k),
-        set: async (k, v) => CapacitorKV.set(k, v)
-      });
+    const auth = config && config.apiKey && config.projectId ? Auth.createAuth(config, {
+      get: async k => kvGet(k),
+      set: async (k, v) => CapacitorKV.set(k, v),
+      remove: async k => CapacitorKV.remove(k)
+    }) : null;
+    const who = auth ? await auth.current() : null;
+    // Only pull while signed in, into data that belongs to that account
+    if (who && data.sync && data.sync.account === who.uid) {
+      const transport = createFirestoreTransport(config, auth);
       SyncCore.ensureSyncState(data);
       let cursor = data.sync.cursor;
       const records = [];

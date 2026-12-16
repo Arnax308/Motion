@@ -501,6 +501,14 @@
 .settings-row .conn-state { text-align: right; }
 .settings-row > span:first-child > .ti { margin-right: 4px; color: var(--text-3); }
 .settings-row .btn + .btn { margin-left: -4px; }
+.account-actions { display: flex; gap: 8px; }
+.account-row { border-top: 0; padding-top: 0; font-weight: 700; }
+.account-row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.signin { display: flex; flex-direction: column; gap: 14px; }
+.signin-links { display: flex; justify-content: space-between; gap: 12px; }
+.link-btn { padding: 0; font: 600 13px var(--font); color: var(--tang); }
+.link-btn:hover { text-decoration: underline; }
+.link-btn[hidden] { display: none; }
 .perm-warn { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: var(--radius); background: var(--gold-soft); color: var(--gold); font-size: 12.5px; font-weight: 600; }
 .perm-warn span { flex: 1; }
 .cz-orbit .cz-node.back .cz-label { opacity: 0; }

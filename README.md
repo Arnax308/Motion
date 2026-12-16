@@ -17,7 +17,7 @@ Welcome to **Motion**, the productivity app that gamifies your entire life so yo
 - **🔷 Today's shape:** A 3D geodesic in the side panel fills face by face as you finish today's tasks, and completes when the day is clear. Drag to spin it.
 - **🏷️ Categories (in Settings):** Pick an icon, colour and PP weight, or hide a category from quick add.
 - **🌗 Light and dark themes:** Follows your system setting, or pick one in Settings › Appearance. The sidebar folds to icons with `[`.
-- **📱 Android app and sync:** The same app on your phone, kept in sync with the laptop through Firebase, with deadline alerts, a morning summary and a streak reminder.
+- **📱 Android app and accounts:** The same app on your phone, with deadline alerts, a morning summary and a streak reminder. Sign in with the same account on your phone and laptop and they stay in sync; anyone can make their own account.
 
 Tasks more than 72 hours overdue are marked missed automatically.
 
@@ -67,9 +67,16 @@ This makes two files in `dist/`: `Motion-Setup-<version>.exe`, an installer with
 
 The installed app keeps its data in your user profile (`%APPDATA%\motion-app\data.json`), not next to the code. On first launch it offers to copy in the `data.json` you used before; the original is only read.
 
-## 🔄 Sync between laptop and phone
+## 🔄 Accounts and sync between laptop and phone
 
-Each device keeps its full data and works offline. Whenever a device is online, it swaps changes with the other through a Firestore database:
+Sign in under **Settings › Account and sync** (Motion also offers it the first time it opens). Use the same email and password on your laptop and phone and they share your tasks, history and points. Anyone with the app can create their own account; each account sees only its own data. Without an account Motion still works fully, on that one device.
+
+- **Signing in** on a device you've been using adds its tasks and history to the account. On a new install, the account's data comes down instead.
+- **Signing out** syncs one last time, then clears the device back to a fresh start. If some changes couldn't upload (say you're offline), Motion tells you how many before you confirm.
+- **Forgot password?** in the sign-in window emails a reset link.
+- If a sign-in ends on its own (the password was changed on another device, for example), nothing on the device is lost: sign in again to carry on.
+
+Each device keeps its full data and works offline. Whenever a device is online, it swaps changes with your other devices through a Firestore database:
 - on start-up, before overdue tasks are auto-missed
 - a couple of seconds after any change
 - every minute while the app is open
@@ -79,26 +86,30 @@ The phone also checks about every 15 minutes in the background.
 
 Conflicts are settled per task, history entry and category, and the newer change wins. Completing a task always beats a missed or deferred version of the same task, so a laptop that auto-missed something offline won't undo a completion from your phone. PP and streaks are recalculated from history, so both devices always show the same numbers.
 
-**One-time setup:**
+**One-time setup** (whoever builds the app does this once; the people using it just sign in):
 1. Create a free project at [console.firebase.google.com](https://console.firebase.google.com).
-2. Under **Authentication → Sign-in method**, enable **Anonymous**.
+2. Under **Authentication → Sign-in method**, enable **Email/Password**.
 3. Create a **Firestore Database** in production mode. On its **Rules** tab, publish:
    ```
    rules_version = '2';
    service cloud.firestore {
      match /databases/{database}/documents {
-       match /spaces/{space}/records/{record} {
-         allow read, write: if request.auth != null && space.size() >= 32;
+       match /users/{uid}/records/{record} {
+         allow read, write: if request.auth != null && request.auth.uid == uid;
        }
      }
    }
    ```
-4. Register a **Web app** under Project settings, then copy `js/sync-config.example.js` to `js/sync-config.js` and fill in:
-   - its `apiKey` and `projectId`
-   - a random `syncKey`, which is what links your devices; keep it private
-5. Restart the desktop app and rebuild the phone app. Settings shows the sync status.
+4. Register a **Web app** under Project settings, then copy `js/sync-config.example.js` to `js/sync-config.js` and fill in its `apiKey` and `projectId`. These name your Firebase project and aren't secret: the rules above are what keep each person's data private.
+5. Restart the desktop app and rebuild the phone app (and the Windows .exe if you share it). Settings shows your account and the sync status.
 
-`js/sync-config.js` is gitignored. Without it, sync stays off and everything works locally.
+`js/sync-config.js` is gitignored. Without it, accounts and sync stay off and everything works locally.
+
+To check accounts and sync against your project, run `node scripts/sync-check.js`. It makes a throwaway account, syncs two pretend devices through it and deletes it.
+
+**Free-tier limits:** Firebase's free plan allows 50,000 reads and 20,000 writes a day across all accounts. Each open copy of Motion checks for changes once a minute, so roughly 15 to 20 people with the app open all day fit comfortably. Past that, upgrade the project to the pay-as-you-go plan.
+
+**Upgrading from the shared sync key:** older builds linked devices with a `syncKey` instead of accounts. After updating, create an account on the laptop: everything on it is uploaded to the account. Then update the phone and sign in to the same account. The `syncKey` line can go from `js/sync-config.js`, and once every device is updated you can turn off **Anonymous** sign-in in Firebase and delete the old `spaces/...` rule and data.
 
 ## 📱 Android app
 
@@ -154,7 +165,7 @@ an Open action (Recall's review page; the assignment in Classroom, also on the p
 task or change its note and Motion keeps your version; the fields you didn't touch keep
 following the app. A check running in the background never costs you Ctrl+Z.
 
-Task titles (including Valtr site names and class names) sync through your Firebase project.
+Task titles (including Valtr site names and class names) sync to your account in the Firebase project.
 
 For a test run that can't touch your real data or phone: set `MOTION_DATA_FILE` to a copy,
 `MOTION_USER_DATA` to an empty folder and `MOTION_NO_SYNC=1`.
@@ -168,6 +179,7 @@ npm test
 These cover:
 - the points rules, streaks and repeat catch-up
 - two-device sync against a fake server: offline edits, conflicts, undo and large uploads
+- accounts: sign-in, token refresh, sign-outs Firebase forces, and data joining an account
 - alert scheduling
 - the data file's save, backup and recovery logic
 
@@ -180,7 +192,8 @@ These cover:
 - `js/engine.js`: the rules for PP, levels, streaks and task lifecycle
 - `js/store.js`: loading, saving, data migrations, undo and change tracking for sync
 - `js/platform.js`: storage for Electron, Android and the browser preview
-- `js/sync-core.js`, `js/sync.js`, `js/firestore.js`, `js/sync-client.js`: merging, the sync loop, the Firestore REST client and when to sync
+- `js/auth.js`: email and password accounts through Firebase Auth's REST API
+- `js/sync-core.js`, `js/sync.js`, `js/firestore.js`, `js/sync-client.js`: merging, the sync loop, the Firestore REST client, and signing in and out and when to sync
 - `js/alerts-core.js`, `js/alerts.js`, `js/mobile.js`: phone alerts and Android glue
 - `connections.js` (main process), `js/recall*.js`, `js/sources*.js`, `js/valtr-core.js`, `js/classroom-core.js`: tasks from Recall, Valtr and Google Classroom
 - `runners/background-main.js`: the Android background sync that runs while the app is closed

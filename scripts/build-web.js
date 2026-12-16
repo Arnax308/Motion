@@ -38,7 +38,7 @@ fs.writeFileSync(path.join(WWW, 'index.html'), html);
 ['css', 'js'].forEach(copy);
 for (const m of html.matchAll(/<link rel="stylesheet" href="(node_modules\/[^"]+)"/g)) copyCssWithAssets(m[1]);
 
-const runner = ['js/engine.js', 'js/sync-core.js', 'js/firestore.js', 'js/alerts-core.js', 'runners/background-main.js']
+const runner = ['js/engine.js', 'js/sync-core.js', 'js/auth.js', 'js/firestore.js', 'js/alerts-core.js', 'runners/background-main.js']
   .map(f => `// ---- ${f}\n${fs.readFileSync(path.join(ROOT, f), 'utf8')}`)
   .join('\n');
 fs.mkdirSync(path.join(WWW, 'runners'), { recursive: true });

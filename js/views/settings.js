@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SETTINGS VIEW — sync status, on the phone alert preferences, on the laptop the
+   SETTINGS VIEW — account and sync, on the phone alert preferences, on the laptop the
    connections to your other apps.
    ========================================================================== */
 
@@ -22,6 +22,10 @@
       if (btn.dataset.act === 'theme') {
         window.MotionTheme.set(btn.dataset.mode);
         render();
+      } else if (btn.dataset.act === 'sign-in' || btn.dataset.act === 'sign-up') {
+        openSignIn(btn.dataset.act);
+      } else if (btn.dataset.act === 'sign-out') {
+        confirmSignOut();
       } else if (btn.dataset.act === 'sync-now') {
         M.Sync.syncNow();
         render();
@@ -126,19 +130,134 @@
     const d = describeSync(s);
     if (s.state === 'off') {
       return `<div class="card settings-card">
-        <div class="card-h">Sync</div>
-        <p class="dialog-text">Sync isn’t set up on this device. Add your Firebase project and sync key to <code>js/sync-config.js</code> (the README explains how), then restart Motion.</p>
+        <div class="card-h">Account and sync</div>
+        <p class="dialog-text">Sync isn’t set up in this copy of Motion. Add a Firebase project to <code>js/sync-config.js</code> (the README explains how), then restart Motion.</p>
+      </div>`;
+    }
+    if (s.state === 'signed-out') {
+      return `<div class="card settings-card">
+        <div class="card-h">Account and sync</div>
+        <div class="sync-state"><span class="sync-dot ${d.tone}"></span>${esc(d.label)}</div>
+        <p class="dialog-text">${s.reauth
+          ? 'Your sign-in ended, maybe because the password was changed. Sign in again to carry on syncing; nothing on this laptop is lost.'
+          : 'Sign in to keep your tasks, history and points the same on your laptop and phone. Without an account, everything stays on this laptop.'}</p>
+        <div class="account-actions">
+          <button class="btn btn-primary" data-act="sign-in">${icon('login')}Sign in</button>
+          ${s.reauth ? '' : `<button class="btn" data-act="sign-up">${icon('user-plus')}Create account</button>`}
+        </div>
       </div>`;
     }
     const data = M.Store.get();
+    const who = M.Sync.account();
     return `<div class="card settings-card">
-      <div class="card-h">Sync<button class="btn btn-sm" data-act="sync-now">${icon('refresh')}Sync now</button></div>
+      <div class="card-h">Account and sync<button class="btn btn-sm" data-act="sync-now">${icon('refresh')}Sync now</button></div>
+      <div class="settings-row account-row"><span>${icon('user-circle')}${esc(who.email)}</span>
+        <button class="btn btn-sm btn-ghost" data-act="sign-out">${icon('logout')}Sign out</button></div>
       <div class="sync-state"><span class="sync-dot ${d.tone}"></span>${esc(d.label)}</div>
       ${s.state === 'error' ? `<p class="field-error">${esc(s.error)}</p>` : ''}
-      <p class="field-hint">Your laptop and phone share data through Firebase. Each keeps a full copy and works offline; changes sync whenever both get online.
+      <p class="field-hint">Sign in with the same account on your phone to share your tasks. Each device keeps a full copy and works offline; changes sync whenever it gets online.
         ${data.sync.dirty.length ? ` ${data.sync.dirty.length} change${data.sync.dirty.length === 1 ? '' : 's'} waiting to upload.` : ''}</p>
-      <p class="field-hint">This device: <code>${esc(data.sync.device_id)}</code></p>
     </div>`;
+  }
+
+  // Sign in, or make an account (mode 'sign-up'). Also opened from the sync pill and on first launch.
+  function openSignIn(mode) {
+    let creating = mode === 'sign-up';
+    let busy = false;
+    const data = M.Store.get();
+    const status = M.Sync.status();
+    const hasLocal = data.active_tasks.length > 0 || data.history.length > 0;
+    const body = UI.el(`<div class="signin">
+      <p class="dialog-text" data-lead></p>
+      <label class="field"><span class="field-label">Email</span>
+        <input class="input" type="email" data-email autocomplete="username" spellcheck="false" autofocus></label>
+      <label class="field"><span class="field-label">Password</span>
+        <input class="input" type="password" data-password></label>
+      <p class="field-error" data-err hidden></p>
+      <p class="field-hint" data-note hidden></p>
+      <div class="signin-links">
+        <button type="button" class="link-btn" data-switch></button>
+        <button type="button" class="link-btn" data-forgot>Forgot password?</button>
+      </div>
+    </div>`);
+    const $b = sel => body.querySelector(sel);
+    const showError = msg => { $b('[data-err]').textContent = msg; $b('[data-err]').hidden = !msg; };
+    const showNote = msg => { $b('[data-note]').textContent = msg; $b('[data-note]').hidden = !msg; };
+
+    let dlg;
+    function refresh() {
+      dlg.el.querySelector('.dialog-head h2').textContent = creating ? 'Create your account' : 'Sign in to Motion';
+      $b('[data-lead]').textContent = creating
+        ? 'One account keeps your tasks, history and points the same on your laptop and phone.'
+        : status.reauth ? 'Sign in with the same account to carry on. A different account replaces what’s on this laptop.'
+          : 'Use the account you made on your phone or another laptop.';
+      $b('[data-password]').setAttribute('autocomplete', creating ? 'new-password' : 'current-password');
+      $b('[data-password]').placeholder = creating ? 'At least 6 characters' : '';
+      $b('[data-switch]').textContent = creating ? 'Already have an account? Sign in' : 'New to Motion? Create an account';
+      $b('[data-forgot]').hidden = creating;
+      dlg.el.querySelector('.dialog-foot .btn-primary').lastChild.textContent = creating ? 'Create account' : 'Sign in';
+      showNote(hasLocal && !data.sync.account ? 'The tasks and history on this laptop will be added to the account.' : '');
+      showError('');
+    }
+
+    async function submit() {
+      if (busy) return false;
+      const email = $b('[data-email]').value.trim();
+      const password = $b('[data-password]').value;
+      if (!email) { showError('Enter your email.'); return false; }
+      if (!password) { showError(creating ? 'Choose a password.' : 'Enter your password.'); return false; }
+      busy = true;
+      const btn = dlg.el.querySelector('.dialog-foot .btn-primary');
+      btn.disabled = true;
+      showError('');
+      try {
+        const who = await M.Sync.signIn(email, password, { create: creating });
+        dlg.close();
+        UI.toast({ title: creating ? 'Account created' : 'Signed in', body: `${who.email} · syncing now`, icon: 'cloud-check', tone: 'info' });
+      } catch (err) {
+        showError(err.message || String(err));
+      } finally {
+        busy = false;
+        btn.disabled = false;
+      }
+      return false;
+    }
+
+    dlg = UI.dialog({
+      title: 'Sign in to Motion', icon: 'user-circle', body, width: 420,
+      actions: [
+        { label: 'Not now', kind: 'ghost' },
+        { label: 'Sign in', kind: 'primary', icon: 'login', onClick: () => { submit(); return false; } }
+      ]
+    });
+    $b('[data-switch]').addEventListener('click', () => { creating = !creating; refresh(); });
+    $b('[data-forgot]').addEventListener('click', async () => {
+      const email = $b('[data-email]').value.trim();
+      if (!email) { showError('Enter your email first, then choose Forgot password.'); $b('[data-email]').focus(); return; }
+      try {
+        await M.Sync.sendPasswordReset(email);
+        showError('');
+        showNote(`If there’s an account for ${email}, an email to reset its password is on its way.`);
+      } catch (err) {
+        showError(err.message || String(err));
+      }
+    });
+    refresh();
+    return dlg;
+  }
+
+  async function confirmSignOut() {
+    const pending = await M.Sync.flush();
+    const ok = await UI.confirm({
+      title: 'Sign out of Motion?',
+      html: pending
+        ? `<b>${pending} change${pending === 1 ? ' hasn’t' : 's haven’t'} uploaded yet</b> and will be lost. Get online and sync first to keep ${pending === 1 ? 'it' : 'them'}.<br><br>Your tasks and history are removed from this laptop. Everything that synced stays in your account.`
+        : 'Your tasks and history are removed from this laptop. They stay in your account and come back when you sign in again.',
+      confirmLabel: 'Sign out', danger: true
+    });
+    if (!ok) return;
+    await M.Sync.signOut();
+    UI.toast({ title: 'Signed out', body: 'This laptop is back to a fresh start.', icon: 'logout', tone: 'info' });
   }
 
   function alertsCard() {
@@ -177,9 +296,9 @@
     root.innerHTML = `
       <header class="page-head"><h1>Settings</h1><span class="grow"></span></header>
       <div class="page-body settings">
+        ${syncCard()}
         ${appearanceCard()}
         <section class="settings-section" data-cats-host></section>
-        ${syncCard()}
         ${alertsCard()}
         ${connectionsCard()}
       </div>`;
@@ -187,5 +306,5 @@
   }
 
   M.Views = M.Views || {};
-  M.Views.settings = { init, render, describeSync };
+  M.Views.settings = { init, render, describeSync, openSignIn };
 })();

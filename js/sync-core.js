@@ -226,9 +226,32 @@
     return applyRemote(data, records);
   }
 
+  // Points this device's data at a signed-in account. The first sync with an account starts
+  // from the beginning of its records, and everything on the device is uploaded once (keeping
+  // its timestamps, so newer edits elsewhere still win): data from before accounts, or from
+  // using Motion signed out, joins the account. A device still "fresh" (only the starter
+  // categories, nothing changed) takes the account's data instead, unless the account was
+  // just created, when its starter categories become the account's.
+  // Returns false when the data already belongs to this account.
+  function joinAccount(data, uid, opts) {
+    const s = ensureSyncState(data);
+    if (s.account === uid) return false;
+    s.account = uid;
+    s.cursor = null;
+    if (opts && opts.created) s.fresh = false;
+    if (!s.fresh) {
+      recordMap(data).forEach((json, key) => {
+        if (s.updated[key] === undefined) s.updated[key] = 1;
+        markDirty(s, key);
+      });
+      Object.keys(s.tombstones).forEach(key => markDirty(s, key));
+    }
+    return true;
+  }
+
   const SyncCore = {
     META_KEY, ensureSyncState, recordMap, trackChanges, adoptExisting,
-    applyRemote, normalize, collectDirty, markPushed, replaceWithRemote
+    applyRemote, normalize, collectDirty, markPushed, replaceWithRemote, joinAccount
   };
 
   root.Motion = root.Motion || {};
