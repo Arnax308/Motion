@@ -90,14 +90,14 @@
     const c = classroom || { configured: false, signedIn: false };
     const cs = st.classroom;
     const recallLine = r ? (r.needed ? `${esc(r.title)}${r.finished ? ' · done' : ''}` : 'Nothing to revise today')
-      : 'Not running (start Recall to get revision tasks)';
-    const valtrLine = !v.at ? 'Checking…' : !v.found ? 'No rotation dates yet: open Cipher once and it writes them'
+      : 'Not connected';
+    const valtrLine = !v.at ? 'Checking…' : !v.found ? 'Not connected'
       : v.count ? `${v.count} password${v.count === 1 ? '' : 's'} due for rotation within ${M.ValtrCore.LEAD_DAYS} days` : `No password is due for rotation in the next ${M.ValtrCore.LEAD_DAYS} days`;
     let classroomBody;
     if (!c.configured) {
       classroomBody = `<div class="settings-row"><span>${icon('school')} Google Classroom</span>
           <button class="btn btn-sm" data-act="classroom-pick" ${classroomBusy ? 'disabled' : ''}>${icon('file-upload')}Choose OAuth client…</button></div>
-        <p class="field-hint">Motion signs in with your own Google Cloud OAuth client (type <b>Desktop app</b>, with the Classroom API turned on in its project). Download its JSON from Google Cloud › Credentials and choose it here.</p>`;
+        <p class="field-hint">To connect, Motion needs your own Google Cloud OAuth client (type <b>Desktop app</b>, with the Classroom API turned on). Download its JSON from Google Cloud › Credentials and choose it here.</p>`;
     } else if (!c.signedIn) {
       classroomBody = `<div class="settings-row"><span>${icon('school')} Google Classroom</span>
           <span class="grow"></span>
@@ -115,9 +115,10 @@
     const err = c.error || cs.error;
     return `<div class="card settings-card">
       <div class="card-h">Connections</div>
+      <p class="field-hint">Optional. If you use Recall, Cipher or Google Classroom on this laptop, Motion turns them into tasks. Without them, Motion works just the same.</p>
       <div class="settings-row"><span>${icon('brain')} Recall</span><span class="muted conn-state">${recallLine}</span></div>
       <div class="settings-row"><span>${icon('key')} Cipher</span><span class="muted conn-state">${valtrLine}</span></div>
-      <p class="field-hint">Cipher shares only site names and rotation dates, never usernames or passwords. Task titles sync to your phone through Firebase.</p>
+      ${v.found ? '<p class="field-hint">Cipher shares only site names and rotation dates, never usernames or passwords. Task titles sync to your phone through your account.</p>' : ''}
       ${classroomBody}
       ${err ? `<p class="field-error">${esc(err)}</p>` : ''}
     </div>`;

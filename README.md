@@ -139,7 +139,8 @@ The phone app is the same code wrapped with [Capacitor](https://capacitorjs.com)
 ## 🔗 Connections to your other apps (laptop only)
 
 The laptop app makes tasks from your other apps; the phone gets them through sync. Settings ›
-Connections shows how each one is doing.
+Connections shows how each one is doing. All three are optional: if you don't use an app,
+Motion quietly skips it and shows it as "Not connected".
 
 - **Recall** (DSA revision, `http://127.0.0.1:8000`): one task a day, "Revise N DSA problems",
   that completes itself when you finish the day's reviews. On a day with nothing due, Recall
