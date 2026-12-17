@@ -8,9 +8,8 @@
   const { Engine, UI, Store, P } = M;
   const { esc, icon, el } = UI;
 
-  const TIMING = { early: 'early ×2', ontime: 'on time', late: 'late ×½' };
+  const TIMING = { early: 'early ×1.5', ontime: 'on time', late: 'late ×½' };
   const QUICK_TIMES = [['09:00', '9 AM'], ['12:00', '12 PM'], ['18:00', '6 PM'], ['21:00', '9 PM']];
-  const PP_PRESETS = [50, 100, 200, 500];
 
   const findTask = id => Store.get().active_tasks.find(t => t.id === id);
 
@@ -77,7 +76,7 @@
       const res = Store.mutate(d => Engine.completeTask(d, id), { undoable: true });
       if (!res) return;
       if (wasDue && UI.fx.dayCleared(Store.get(), new Date())) UI.fx.rain();
-      const why = { early: 'early bonus ×2', ontime: 'on time', late: 'late, halved' }[res.breakdown.timing];
+      const why = { early: 'early bonus ×1.5', ontime: 'on time', late: 'late, halved' }[res.breakdown.timing];
       const extra = res.catchUp ? ` · ${res.catchUp} skipped repeat${res.catchUp === 1 ? '' : 's'} −${res.catchUpLoss}` : '';
       P.snack({ title: `+${UI.fmtNum(res.earned)} PP`, body: `${res.task.title} — ${why}${res.respawned ? ' · next one added' : ''}${extra}`, icon: 'check', tone: 'success', undo: true });
       if (res.levelAfter > res.levelBefore) setTimeout(() => P.celebrate(res.levelAfter, Engine.titleFor(res.levelAfter)), 400);
@@ -97,7 +96,7 @@
     P.haptic.warn();
     const card = document.querySelector(`.p-screen.on .tcard[data-id="${CSS.escape(id)}"]`);
     const wait = UI.fx.lose({
-      item: card, anchor: card && card.querySelector('.pts'), text: `−${Engine.missPenalty(task)}`,
+      item: card, anchor: card && card.querySelector('.pts'), text: `−${Engine.missPenalty(task, Store.get())}`,
       getTarget: () => document.querySelector('.p-screen.on .hero .ring')
     });
     setTimeout(() => {
@@ -135,7 +134,7 @@
       ${task.description ? `<div class="detail-note">${esc(task.description)}</div>` : ''}
       <div class="detail-meta">
         <span class="pill ${late ? 'late' : ''}">${icon('calendar')}${esc(P.fullDue(task.deadline, now))}</span>
-        <span class="pill">${icon('flag-3')}${sev.label} ×${sev.mult}</span>
+        <span class="pill">${icon('flag-3')}${sev.label} priority</span>
         ${task.recurring && task.recurring !== 'none' ? `<span class="pill">${icon('repeat')}${task.recurring === 'daily' ? 'Every day' : 'Every week'}</span>` : ''}
         ${task.rescheduled ? `<span class="pill">${icon('calendar-repeat')}Rescheduled${task.rescheduled_reason ? ': ' + esc(task.rescheduled_reason) : ''}</span>` : ''}
         ${src ? `<span class="pill">${icon(src.icon)}From ${src.label}</span>` : ''}
@@ -150,7 +149,7 @@
         <button class="btn-tile" data-a="defer">${icon('player-pause')}Defer</button>
         <button class="btn-tile" data-a="edit">${icon('pencil')}Edit</button>
       </div>
-      <button class="btn-text danger" data-a="miss" style="margin-top:10px">${icon('x')}Mark missed · −${Engine.missPenalty(task)} PP</button>
+      <button class="btn-text danger" data-a="miss" style="margin-top:10px">${icon('x')}Mark missed · −${Engine.missPenalty(task, data)} PP</button>
       <button class="btn-text danger" data-a="delete">${icon('trash')}Delete task</button>
     </div>`);
     const foot = el(`<button class="btn-primary success" data-a="complete">${icon('check')}Complete · +${UI.fmtNum(b.total)} PP</button>`);
@@ -246,10 +245,10 @@
     const cats = data.categories.filter(c => c.active !== false || (existing && c.name === existing.category));
     const f = existing ? {
       title: existing.title, note: existing.description || '', category: existing.category,
-      severity: existing.severity || 'med', base: parseInt(existing.base_pp, 10) || 100,
+      severity: existing.severity || 'med',
       due: new Date(existing.deadline), recurring: existing.recurring || 'none'
     } : {
-      title: '', note: '', category: (cats[0] && cats[0].name) || '', severity: 'med', base: 100,
+      title: '', note: '', category: (cats[0] && cats[0].name) || '', severity: 'med',
       due: UI.defaultDue(), recurring: 'none'
     };
 
@@ -266,16 +265,8 @@
       <label class="f-label">Category</label>
       <div class="chips" data-cats></div>
 
-      <label class="f-label">Severity</label>
-      <div class="segs sev" data-sev>${Engine.SEVERITY_ORDER.map(k => `<button type="button" data-v="${k}">${k === 'life_changing' ? 'Life' : Engine.SEVERITY[k].label.replace('Medium', 'Med')}<small>×${Engine.SEVERITY[k].mult}</small></button>`).join('')}</div>
-
-      <label class="f-label">Base PP</label>
-      <div class="stepper">
-        <button type="button" data-step="-25" aria-label="Less">${icon('minus')}</button>
-        <input type="number" inputmode="numeric" min="1" max="10000" data-f="base" value="${f.base}" aria-label="Base PP">
-        <button type="button" data-step="25" aria-label="More">${icon('plus')}</button>
-      </div>
-      <div class="chips" data-presets style="margin-top:10px"></div>
+      <label class="f-label">Priority</label>
+      <div class="segs sev" data-sev>${Engine.SEVERITY_ORDER.map(k => `<button type="button" data-v="${k}">${k === 'life_changing' ? 'Life' : Engine.SEVERITY[k].label.replace('Medium', 'Med')}<small>${Engine.SEVERITY[k].cap} PP</small></button>`).join('')}</div>
 
       <label class="f-label">Repeat</label>
       <div class="segs" data-repeat>${[['none', 'Never'], ['daily', 'Daily'], ['weekly', 'Weekly']].map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div>
@@ -286,7 +277,6 @@
 
     const titleIn = body.querySelector('[data-f="title"]');
     const noteIn = body.querySelector('[data-f="note"]');
-    const baseIn = body.querySelector('[data-f="base"]');
     const errEl = body.querySelector('[data-err]');
 
     if (!existing) {
@@ -303,14 +293,11 @@
     function renderSegs(sel, value) {
       body.querySelectorAll(`${sel} button`).forEach(b => b.classList.toggle('on', b.dataset.v === value));
     }
-    function renderPresets() {
-      body.querySelector('[data-presets]').innerHTML = PP_PRESETS.map(v => `<button type="button" class="chip ${v === f.base ? 'on' : ''}" data-preset="${v}">${v}</button>`).join('');
-    }
     function renderPreview() {
-      const t = { deadline: f.due, base_pp: f.base, severity: f.severity, category: f.category, rescheduled: existing ? existing.rescheduled : false };
+      const t = { deadline: f.due, severity: f.severity, category: f.category, rescheduled: existing ? existing.rescheduled : false };
       const d = new Date(f.due);
       const at = {
-        early: new Date(d.getTime() - 2 * 3600 * 1000),
+        early: new Date(d.getTime() - (Engine.EARLY_HOURS + 1) * 3600 * 1000),
         ontime: new Date(d.getTime() - 30 * 60 * 1000),
         late: new Date(d.getTime() + 3600 * 1000)
       };
@@ -318,17 +305,10 @@
       body.querySelector('[data-preview]').innerHTML =
         `<div><span>Early</span><b>+${pp('early')}</b></div><div><span>On time</span><b>+${pp('ontime')}</b></div><div><span>Late</span><b>+${pp('late')}</b></div>`;
     }
-    function setBase(v) {
-      f.base = Math.min(10000, Math.max(1, Math.round(v) || 1));
-      if (document.activeElement !== baseIn) baseIn.value = f.base;
-      renderPresets();
-      renderPreview();
-    }
 
     renderCats();
     renderSegs('[data-sev]', f.severity);
     renderSegs('[data-repeat]', f.recurring);
-    renderPresets();
     renderPreview();
 
     body.addEventListener('click', e => {
@@ -340,14 +320,8 @@
       if (sev) { f.severity = sev.dataset.v; P.haptic.tap(); renderSegs('[data-sev]', f.severity); renderPreview(); return; }
       const rep = t.closest('[data-repeat] button');
       if (rep) { f.recurring = rep.dataset.v; P.haptic.tap(); renderSegs('[data-repeat]', f.recurring); return; }
-      const step = t.closest('[data-step]');
-      if (step) { P.haptic.tap(); setBase(f.base + Number(step.dataset.step)); baseIn.value = f.base; return; }
-      const preset = t.closest('[data-preset]');
-      if (preset) { P.haptic.tap(); setBase(Number(preset.dataset.preset)); baseIn.value = f.base; return; }
       if (t.closest('[data-resched]')) { s.close(); openReschedule(existing.id); }
     });
-    baseIn.addEventListener('input', () => setBase(parseInt(baseIn.value, 10)));
-    baseIn.addEventListener('blur', () => { baseIn.value = f.base; });
     titleIn.addEventListener('input', () => { errEl.hidden = true; });
     titleIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); titleIn.blur(); } });
 
@@ -367,13 +341,13 @@
         Store.mutate(d => {
           const t = d.active_tasks.find(x => x.id === existing.id);
           if (!t) return null;
-          Object.assign(t, { title, description: note, category: f.category, severity: f.severity, base_pp: f.base, recurring: f.recurring });
+          Object.assign(t, { title, description: note, category: f.category, severity: f.severity, base_pp: Engine.SEVERITY[f.severity].cap, recurring: f.recurring });
           return t;
         }, { undoable: true });
         P.snack({ title: 'Saved', body: title, icon: 'pencil', undo: true });
       } else {
         Store.mutate(d => Engine.addTask(d, {
-          title, description: note, category: f.category, severity: f.severity, base_pp: f.base, deadline: f.due, recurring: f.recurring
+          title, description: note, category: f.category, severity: f.severity, deadline: f.due, recurring: f.recurring
         }), { undoable: true });
         P.snack({ title: 'Task added', body: `${title} · due ${UI.fmtDay(f.due)}, ${UI.fmtTime(f.due)}`, icon: 'plus', tone: 'success', undo: true });
       }

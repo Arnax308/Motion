@@ -32,6 +32,7 @@
   }
 
   function fmtLead(mins) {
+    if (mins === 1440) return '1 day';
     if (mins % 60 === 0) return mins === 60 ? '1 hour' : `${mins / 60} hours`;
     return `${mins} minutes`;
   }
@@ -63,7 +64,7 @@
       const pp = tasks.reduce((s, t) => s + Engine.maxPp(data, t), 0);
       body = `${tasks.length} task${tasks.length === 1 ? '' : 's'} due today, up to +${fmtPp(pp)} PP. First up: ${tasks[0].title} at ${fmtTime(new Date(tasks[0].deadline))}.`;
     } else {
-      body = 'Nothing due today. Add a task and finish it early for double PP.';
+      body = 'Nothing due today. Add a task and finish it a day early for 1.5× PP.';
     }
     if (overdue) body += ` ${overdue} overdue.`;
     return { key: `morning:${Engine.dateKey(at)}`, kind: 'morning', at, title: 'Good morning — here’s your day', body };

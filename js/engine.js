@@ -5,24 +5,37 @@
 
 (function (root) {
   const DAY_MS = 24 * 3600 * 1000;
-  const LEVEL_SIZE = 300;
   const AUTO_MISS_HOURS = 72;
+  const EARLY_HOURS = 24; // done this long before the deadline earns the early bonus
+  const EARLY_BONUS = 1.5;
 
+  // Level 1 -> 2 takes FIRST_LEVEL PP, and every level after takes LEVEL_STEP more than the last
+  const FIRST_LEVEL = 300;
+  const LEVEL_STEP = 100;
+
+  // A task's priority sets the most base PP it can carry, so no task is worth more than its cap
   const SEVERITY = {
-    low: { mult: 0.5, label: 'Low', short: 'LOW' },
-    med: { mult: 1.0, label: 'Medium', short: 'MED' },
-    high: { mult: 2.0, label: 'High', short: 'HIGH' },
-    life_changing: { mult: 5.0, label: 'Life changing', short: 'LIFE' }
+    low: { cap: 15, label: 'Low', short: 'LOW' },
+    med: { cap: 30, label: 'Medium', short: 'MED' },
+    high: { cap: 60, label: 'High', short: 'HIGH' },
+    life_changing: { cap: 150, label: 'Life changing', short: 'LIFE' }
   };
   const SEVERITY_ORDER = ['low', 'med', 'high', 'life_changing'];
 
   const TITLE_BANDS = [
     { from: 0, title: 'Casual Rookie' },
-    { from: 3, title: 'Disciplined Doer' },
+    { from: 2, title: 'Steady Starter' },
+    { from: 4, title: 'Disciplined Doer' },
     { from: 6, title: 'Momentum Builder' },
+    { from: 8, title: 'Habit Forger' },
     { from: 10, title: 'Versatile Grinder' },
-    { from: 15, title: 'Relentless' },
-    { from: 20, title: 'Life Prodigy' }
+    { from: 13, title: 'Focused Operator' },
+    { from: 16, title: 'Relentless' },
+    { from: 20, title: 'Deadline Slayer' },
+    { from: 25, title: 'Unstoppable' },
+    { from: 30, title: 'Life Prodigy' },
+    { from: 40, title: 'Living Legend' },
+    { from: 50, title: 'Motion Master' }
   ];
 
   // DATES (always local time, never UTC)
@@ -75,18 +88,26 @@
   }
 
   // POINTS
-  // Mirrors the original completeTask rules exactly; returns each step for display.
+  // Base PP is capped by priority; an older task or another app may carry less than the cap
+  function basePp(task) {
+    const cap = severityOf(task && task.severity).cap;
+    const own = parseInt(task && task.base_pp, 10);
+    return Number.isFinite(own) && own > 0 ? Math.min(own, cap) : cap;
+  }
+
+  // Returns the total and each step for display
   function ppBreakdown(data, task, at) {
     at = at ? new Date(at) : new Date();
     const deadline = new Date(task.deadline);
-    const base = parseInt(task.base_pp, 10) || 50;
-    const steps = [{ label: 'Base', value: String(base) }];
+    const base = basePp(task);
+    const sev = severityOf(task.severity);
+    const steps = [{ label: `${sev.label} priority`, value: String(base) }];
 
     let timing, earned;
-    if (at < new Date(deadline.getTime() - 3600 * 1000)) {
+    if (at <= new Date(deadline.getTime() - EARLY_HOURS * 3600 * 1000)) {
       timing = 'early';
-      earned = base * 2;
-      steps.push({ label: 'Done 1h+ early', value: '×2' });
+      earned = base * EARLY_BONUS;
+      steps.push({ label: `Done ${EARLY_HOURS}h+ early`, value: `×${EARLY_BONUS}` });
     } else if (at <= deadline) {
       timing = 'ontime';
       earned = base;
@@ -102,33 +123,41 @@
       steps.push({ label: 'Rescheduled', value: '×½' });
     }
 
-    const sev = severityOf(task.severity);
     const weight = categoryWeight(data, task.category);
-    steps.push({ label: `Severity: ${sev.label}`, value: `×${sev.mult}` });
     steps.push({ label: `${task.category || 'Uncategorized'} weight`, value: `×${weight}` });
 
-    const total = Math.round(earned * sev.mult * weight);
+    const total = Math.round(earned * weight);
     return { total, timing, rescheduled: !!task.rescheduled, steps };
   }
 
-  // The best case: completed well before the deadline
+  // The best case: completed a day or more before the deadline
   function maxPp(data, task) {
-    const early = new Date(new Date(task.deadline).getTime() - 2 * 3600 * 1000);
+    const early = new Date(new Date(task.deadline).getTime() - (EARLY_HOURS + 1) * 3600 * 1000);
     return ppBreakdown(data, task, early).total;
   }
 
-  // A task can carry its own, gentler penalty (`miss_pp`, e.g. Valtr's password tasks, which
-  // come back after a miss and would otherwise cost the full amount every time)
-  function missPenalty(task) {
+  // Missing a task costs what it could have earned at best. Rescheduling halves what a task
+  // earns but not what missing it costs. A task can carry its own, gentler penalty (`miss_pp`,
+  // e.g. Valtr's password tasks, which come back every night after a miss).
+  function missPenalty(task, data) {
     const own = Number(task && task.miss_pp);
     if (task && task.miss_pp != null && Number.isFinite(own) && own >= 0) return Math.round(own);
-    return Math.round(10 * severityOf(task.severity).mult);
+    const weight = data ? categoryWeight(data, task.category) : 1;
+    return Math.round(basePp(task) * EARLY_BONUS * weight);
   }
 
   // LEVELS
+  // PP needed to reach a level: 0 for level 1, then FIRST_LEVEL, +LEVEL_STEP more each level
+  function levelStart(level) {
+    const n = Math.max(0, level - 1);
+    return FIRST_LEVEL * n + LEVEL_STEP * n * (n - 1) / 2;
+  }
+
   function levelFor(pp) {
     if (!pp || pp <= 0) return 0;
-    return Math.floor(pp / LEVEL_SIZE) + 1;
+    let level = 1;
+    while (levelStart(level + 1) <= pp) level++;
+    return level;
   }
 
   function titleFor(level) {
@@ -140,8 +169,8 @@
   function levelProgress(pp) {
     pp = Math.max(0, pp || 0);
     const level = levelFor(pp);
-    const start = Math.max(0, level - 1) * LEVEL_SIZE;
-    const next = Math.max(1, level) * LEVEL_SIZE;
+    const start = levelStart(level);
+    const next = levelStart(Math.max(1, level) + 1);
     const nextBand = TITLE_BANDS.find(b => b.from > level) || null;
     return {
       level,
@@ -149,6 +178,7 @@
       pp,
       start,
       next,
+      nextLevel: Math.max(1, level) + 1, // the bar runs from 0 to level 2 before you have any PP
       toNext: next - pp,
       ratio: Math.min(1, (pp - start) / (next - start)),
       nextTitle: nextBand ? nextBand.title : null,
@@ -262,11 +292,12 @@
     const origin = `${task.id}:${wasMissed ? 'missed' : status || 'completed'}`;
     let catchUpLoss = 0;
     skipped.slice(skipped.length - extra).forEach(d => {
-      const loss = missPenalty(task);
+      const loss = missPenalty(task, data);
       catchUpLoss += loss;
       const entry = historyEntry(Object.assign({}, task, { deadline: d.toISOString() }), 'missed', -loss, now,
         `hist-${task.id}-skip-${dateKey(d)}`);
       entry.catch_up = true;
+      delete entry.task;
       entry.origin = origin;
       putHistory(data, entry);
     });
@@ -302,7 +333,8 @@
       completion_time: at.toISOString(),
       pp_earned: pp,
       base_pp: task.base_pp,
-      status
+      status,
+      task: Object.assign({}, task)
     };
   }
 
@@ -312,8 +344,8 @@
       title: fields.title,
       description: fields.description || '',
       category: fields.category,
-      severity: fields.severity || 'med',
-      base_pp: parseInt(fields.base_pp, 10) || 100,
+      severity: SEVERITY[fields.severity] ? fields.severity : 'med',
+      base_pp: basePp({ severity: fields.severity, base_pp: fields.base_pp }),
       deadline: new Date(fields.deadline).toISOString(),
       rescheduled: false,
       recurring: fields.recurring || 'none'
@@ -341,7 +373,7 @@
     now = now ? new Date(now) : new Date();
     const task = takeTask(data, taskId);
     if (!task) return null;
-    const loss = missPenalty(task);
+    const loss = missPenalty(task, data);
     putHistory(data, historyEntry(task, 'missed', -loss, now));
     const r = respawnRecurring(data, task, now, true);
     recomputeDerived(data);
@@ -356,6 +388,50 @@
     const r = respawnRecurring(data, task, now, false, 'deferred');
     recomputeDerived(data);
     return { task, respawned: r.next, catchUp: r.catchUp, catchUpLoss: r.catchUpLoss };
+  }
+
+  // Puts a completed or missed task back on the list, as it was before: the history entry
+  // goes, and so do the repeat it scheduled and the skipped repeats it charged for. Only the
+  // task's own resolution can be undone, not a skipped repeat, and not once the task is so far
+  // overdue that it would be auto-missed again straight away.
+  function canUndoResolution(data, entry, now) {
+    now = now ? new Date(now) : new Date();
+    return !!entry && !entry.catch_up && !!entry.task_id && (entry.status === 'completed' || entry.status === 'missed')
+      && !data.active_tasks.some(t => t.id === entry.task_id)
+      && !(now > autoMissAt(entry));
+  }
+
+  function undoResolution(data, histId, now) {
+    const entry = data.history.find(h => h.id === histId);
+    if (!canUndoResolution(data, entry, now)) return null;
+    const origin = `${entry.task_id}:${entry.status}`;
+    const next = data.active_tasks.find(t => t.origin === origin) || null;
+
+    // Older entries kept no copy of the task: rebuild it, taking the repeat from its next copy
+    const task = entry.task ? Object.assign({}, entry.task) : {
+      id: entry.task_id, title: entry.title, description: '', category: entry.category,
+      severity: entry.severity || 'med', base_pp: entry.base_pp, deadline: entry.deadline,
+      rescheduled: false, recurring: next ? next.recurring : 'none'
+    };
+    if (!task.series_id && next && next.series_id) task.series_id = next.series_id;
+    // Its next copy was already dealt with: put this one back as a one-off, so it can't
+    // schedule that copy a second time
+    if (task.recurring && task.recurring !== 'none' && !next) task.recurring = 'none';
+
+    data.history = data.history.filter(h => h.id !== histId && h.origin !== origin);
+    data.active_tasks = data.active_tasks.filter(t => t.origin !== origin);
+    data.active_tasks.push(task);
+    recomputeDerived(data);
+    return { task, entry, removedRepeat: next };
+  }
+
+  // A fresh start: no history, PP, level or streaks. Tasks and categories stay.
+  function resetProgress(data) {
+    data.history = [];
+    data.baseline_pp = 0;
+    data.baseline_best_streak = 0;
+    recomputeDerived(data);
+    return data;
   }
 
   function deleteTask(data, taskId) {
@@ -433,13 +509,14 @@
   }
 
   const Engine = {
-    SEVERITY, SEVERITY_ORDER, TITLE_BANDS, LEVEL_SIZE, AUTO_MISS_HOURS,
+    SEVERITY, SEVERITY_ORDER, TITLE_BANDS, FIRST_LEVEL, LEVEL_STEP, AUTO_MISS_HOURS, EARLY_HOURS, EARLY_BONUS,
     dateKey, keyToDate, daysBetweenKeys, startOfDay, startOfWeek, addDays,
     findCategory, categoryWeight, severityOf,
-    ppBreakdown, maxPp, missPenalty,
-    levelFor, titleFor, levelProgress,
+    basePp, ppBreakdown, maxPp, missPenalty,
+    levelStart, levelFor, titleFor, levelProgress,
     effectiveStreak, longestStreakInHistory, recomputeDerived, baselineFor, historyInOrder,
     newId, addTask, completeTask, missTask, deferTask, deleteTask, rescheduleTask,
+    canUndoResolution, undoResolution, resetProgress,
     respawnRecurring, autoMissOverdue, autoMissAt,
     bucketFor, dailyAggregate, periodStats, monthStats
   };

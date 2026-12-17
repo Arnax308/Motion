@@ -13,7 +13,7 @@
     all: ['overdue', 'today', 'tomorrow', 'week', 'later']
   };
   const REPEAT_LABELS = { none: 'Repeat', daily: 'Daily', weekly: 'Weekly' };
-  const TIMING_LABELS = { early: 'early ×2', ontime: 'on time', late: 'late ×½' };
+  const TIMING_LABELS = { early: 'early ×1.5', ontime: 'on time', late: 'late ×½' };
 
   let root, groupsEl, filtersEl, chipsEl, titleInput, errorEl;
   let currentPage = 'today';
@@ -31,7 +31,6 @@
     qa = {
       category: keep || (cats[0] ? cats[0].name : ''),
       severity: 'med',
-      base: 100,
       due: UI.defaultDue(),
       recurring: 'none',
       note: ''
@@ -39,7 +38,7 @@
   }
 
   function quickTask() {
-    return { deadline: qa.due, base_pp: qa.base, severity: qa.severity, category: qa.category };
+    return { deadline: qa.due, severity: qa.severity, category: qa.category };
   }
 
   // LAYOUT
@@ -57,7 +56,6 @@
           <button type="button" class="chip" data-chip="category"></button>
           <button type="button" class="chip" data-chip="severity"></button>
           <button type="button" class="chip" data-chip="due"></button>
-          <button type="button" class="chip" data-chip="base"></button>
           <button type="button" class="chip" data-chip="repeat"></button>
           <button type="button" class="chip" data-chip="note"></button>
           <span class="quick-est"><small>Up to</small><span data-est></span><button type="submit" class="btn btn-primary btn-sm">Add</button></span>
@@ -89,12 +87,10 @@
       ? `<span class="dot" style="background:${esc(cat.color)}"></span>${esc(cat.name)} · ${cat.weight}×`
       : `${icon('tag')}No category`;
     chip('category').classList.add('set');
-    chip('severity').innerHTML = `${icon('flag-3')}${sev.label} ×${sev.mult}`;
+    chip('severity').innerHTML = `${icon('flag-3')}${sev.label} · ${sev.cap} PP`;
     chip('severity').classList.toggle('set', qa.severity !== 'med');
     chip('due').innerHTML = `${icon('calendar')}${dueChipLabel(qa.due)}`;
     chip('due').classList.add('set');
-    chip('base').innerHTML = `${icon('coin')}${UI.fmtNum(qa.base)} base`;
-    chip('base').classList.toggle('set', qa.base !== 100);
     chip('repeat').innerHTML = `${icon('repeat')}${REPEAT_LABELS[qa.recurring]}`;
     chip('repeat').classList.toggle('set', qa.recurring !== 'none');
     chip('note').innerHTML = `${icon('notes')}${qa.note ? 'Note added' : 'Note'}`;
@@ -123,29 +119,12 @@
         UI.menu(chip, items);
       } else if (kind === 'severity') {
         UI.menu(chip, Engine.SEVERITY_ORDER.map(key => ({
-          label: Engine.SEVERITY[key].label, icon: 'flag-3', hint: `×${Engine.SEVERITY[key].mult}`, active: key === qa.severity,
+          label: Engine.SEVERITY[key].label, icon: 'flag-3', hint: `${Engine.SEVERITY[key].cap} PP`, active: key === qa.severity,
           onSelect: () => { qa.severity = key; updateChips(); }
         })));
       } else if (kind === 'due') {
         const picker = UI.whenPicker({ value: qa.due, onChange: d => { qa.due = d; updateChips(); } });
         UI.popover(chip, picker.el, { padded: true, autofocus: false });
-      } else if (kind === 'base') {
-        const box = UI.el(`<div style="width:240px">
-          <div class="popover-title">Base PP</div>
-          <input class="input mono" type="number" min="1" max="10000" step="1" value="${qa.base}">
-          <div class="when-times" style="margin-top:8px">${[25, 50, 100, 200, 500].map(v => `<button type="button" data-v="${v}" class="${v === qa.base ? 'on' : ''}">${v}</button>`).join('')}</div>
-          <p class="field-hint" style="margin-top:8px">Severity, category weight and timing multiply this.</p>
-        </div>`);
-        const input = box.querySelector('input');
-        const set = v => {
-          qa.base = Math.min(10000, Math.max(1, parseInt(v, 10) || 1));
-          box.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', +b.dataset.v === qa.base));
-          updateChips();
-        };
-        input.addEventListener('input', () => set(input.value));
-        input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); UI.closePopover(); titleInput.focus(); } });
-        box.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { input.value = b.dataset.v; set(b.dataset.v); }));
-        UI.popover(chip, box, { padded: true });
       } else if (kind === 'repeat') {
         UI.menu(chip, [['none', 'Does not repeat', 'circle-off'], ['daily', 'Every day', 'repeat'], ['weekly', 'Every week', 'calendar-repeat']].map(([v, label, ic]) => ({
           label, icon: ic, active: qa.recurring === v, onSelect: () => { qa.recurring = v; updateChips(); }
@@ -187,7 +166,7 @@
       }
       const due = new Date(qa.due);
       Store.mutate(d => Engine.addTask(d, {
-        title, category: qa.category, severity: qa.severity, base_pp: qa.base,
+        title, category: qa.category, severity: qa.severity,
         deadline: due, recurring: qa.recurring, description: qa.note.trim()
       }), { undoable: true });
       UI.toast({ title: 'Task added', body: `${title} · due ${UI.fmtDay(due)}, ${UI.fmtTime(due)}`, icon: 'plus', undo: true });
@@ -259,7 +238,7 @@
         <button class="btn" data-goto-all>${icon('list-check')}See all tasks</button></div>`;
     }
     return `<div class="empty">${icon('sparkles')}<h3>${filter ? `No ${esc(filter)} tasks` : 'Plan your next win'}</h3>
-      <p>Type a task above and press Enter. Finish it early to earn double PP.</p></div>`;
+      <p>Type a task above and press Enter. Finish it a day early for 1.5× PP.</p></div>`;
   }
 
   function renderFilters(data) {
@@ -398,7 +377,7 @@
   function breakdownHtml(task, data, now) {
     const b = Engine.ppBreakdown(data, task, now);
     const tip = b.timing === 'early' ? 'If you finish it now.'
-      : b.timing === 'ontime' ? 'Within the last hour: no early bonus.'
+      : b.timing === 'ontime' ? 'Less than a day to go: no early bonus.'
         : 'Already late: PP is halved.';
     return `<div class="why">
       <div class="why-h">How “+${UI.fmtNum(b.total)}” is worked out</div>
@@ -406,7 +385,7 @@
         ${b.steps.map(s => `<li><span>${esc(s.label)}</span><span>${esc(s.value)}</span></li>`).join('')}
         <li class="total"><span>Total</span><span>${UI.fmtNum(b.total)} PP</span></li>
       </ul>
-      <p class="bd-note">${tip} Missing it costs ${Engine.missPenalty(task)} PP.</p>
+      <p class="bd-note">${tip} Missing it costs ${Engine.missPenalty(task, data)} PP.</p>
     </div>`;
   }
 
@@ -419,7 +398,7 @@
   function sevHtml(task, sev) {
     const key = task.severity || 'med';
     if (key === 'med') return '<span class="sev sev-none"></span>';
-    return `<span class="sev sev-${esc(key)}">${sev.short}${key === 'life_changing' ? ' ×5' : ''}</span>`;
+    return `<span class="sev sev-${esc(key)}">${sev.short}</span>`;
   }
 
   // The checkbox wears the task's category colour
@@ -510,7 +489,7 @@
         UI.fx.rain();
         UI.toast({ title: 'Today cleared', body: 'Everything due today is done. Take the win.', icon: 'confetti', tone: 'level', duration: 6000 });
       }
-      const why = { early: 'early bonus ×2', ontime: 'on time', late: 'late, halved' }[res.breakdown.timing];
+      const why = { early: 'early bonus ×1.5', ontime: 'on time', late: 'late, halved' }[res.breakdown.timing];
       UI.toast({
         title: `+${UI.fmtNum(res.earned)} PP`,
         body: `${res.task.title} — ${why}${res.respawned ? ' · next one added' : ''}${catchUpNote(res)}`,
@@ -530,7 +509,7 @@
     if (!task) return;
     const item = groupsEl.querySelector(`[data-id="${CSS.escape(id)}"]`);
     const wait = UI.fx.lose({
-      item, anchor: item && item.querySelector('.pts'), text: `−${Engine.missPenalty(task)}`,
+      item, anchor: item && item.querySelector('.pts'), text: `−${Engine.missPenalty(task, Store.get())}`,
       getTarget: () => document.querySelector('[data-player] .ring')
     });
     setTimeout(() => {
@@ -561,7 +540,7 @@
       { label: 'Edit', icon: 'pencil', onSelect: () => openEdit(id) },
       { label: 'Reschedule', icon: 'calendar-repeat', onSelect: () => openReschedule(id) },
       { label: 'Defer', icon: 'player-pause', hint: '±0 PP', onSelect: () => defer(id) },
-      { label: 'Mark missed', icon: 'x', hint: `−${Engine.missPenalty(task)} PP`, onSelect: () => miss(id) },
+      { label: 'Mark missed', icon: 'x', hint: `−${Engine.missPenalty(task, Store.get())} PP`, onSelect: () => miss(id) },
       'sep',
       { label: 'Delete', icon: 'trash', danger: true, onSelect: () => remove(id) }
     ]);
@@ -608,17 +587,13 @@
         <input id="edit-title" class="input" maxlength="200" value="${esc(task.title)}"><span class="field-error" hidden></span></div>
       <div class="field"><label class="field-label" for="edit-note">Note</label>
         <textarea id="edit-note" class="textarea" rows="2" maxlength="500">${esc(task.description || '')}</textarea></div>
-      <div class="field-row">
-        <div class="field"><label class="field-label" for="edit-cat">Category</label>
+      <div class="field"><label class="field-label" for="edit-cat">Category</label>
           <select id="edit-cat" class="select">
             ${hasCat ? '' : `<option value="${esc(task.category)}" selected>${esc(task.category || 'Uncategorized')} (deleted)</option>`}
             ${cats.map(c => `<option value="${esc(c.name)}" ${c.name === task.category ? 'selected' : ''}>${esc(c.name)} · ${c.weight}×</option>`).join('')}
           </select></div>
-        <div class="field"><label class="field-label" for="edit-base">Base PP</label>
-          <input id="edit-base" class="input mono" type="number" min="1" max="10000" value="${parseInt(task.base_pp, 10) || 100}"></div>
-      </div>
-      <div class="field"><span class="field-label">Severity</span>
-        <div class="seg seg-block" data-sev>${Engine.SEVERITY_ORDER.map(k => `<button type="button" data-v="${k}" class="${k === (task.severity || 'med') ? 'on' : ''}">${k === 'life_changing' ? 'Life' : Engine.SEVERITY[k].label} ×${Engine.SEVERITY[k].mult}</button>`).join('')}</div></div>
+      <div class="field"><span class="field-label">Priority</span>
+        <div class="seg seg-block" data-sev>${Engine.SEVERITY_ORDER.map(k => `<button type="button" data-v="${k}" class="${k === (task.severity || 'med') ? 'on' : ''}">${k === 'life_changing' ? 'Life' : Engine.SEVERITY[k].label} · ${Engine.SEVERITY[k].cap}</button>`).join('')}</div></div>
       <div class="field-row">
         <div class="field"><label class="field-label" for="edit-repeat">Repeat</label>
           <select id="edit-repeat" class="select">
@@ -655,8 +630,8 @@
               t.title = title;
               t.description = body.querySelector('#edit-note').value.trim();
               t.category = body.querySelector('#edit-cat').value;
-              t.base_pp = Math.min(10000, Math.max(1, parseInt(body.querySelector('#edit-base').value, 10) || 1));
               t.severity = severity;
+              t.base_pp = Engine.SEVERITY[severity].cap;
               t.recurring = body.querySelector('#edit-repeat').value;
               return t;
             }, { undoable: true });

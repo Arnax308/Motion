@@ -237,7 +237,7 @@ test('Valtr: a deleted or completed attempt is not brought back; Classroom and R
   const task = cdata.active_tasks[0];
   assert.equal(task.miss_pp, undefined);
   E.missTask(cdata, task.id, NOW);
-  assert.equal(cdata.history[0].pp_earned, -E.missPenalty({ severity: 'high' }));
+  assert.equal(cdata.history[0].pp_earned, -E.missPenalty(task, cdata));
   assert.equal(C.reconcile(cdata, s, { now: NOW, seen: cseen }).changed, false);
 
   const rdata = makeData();

@@ -87,7 +87,7 @@
           <div class="hero-top">
             <div class="ring" style="--p:${Math.round(lp.ratio * 100)}"><div><b>${lp.level}</b><small>LVL</small></div></div>
             <div style="min-width:0"><div class="hero-name">${esc(lp.title)}</div>
-              <div class="hero-sub">${UI.fmtNum(lp.pp)} PP · ${UI.fmtNum(lp.toNext)} to level ${lp.level + 1}</div></div>
+              <div class="hero-sub">${UI.fmtNum(lp.pp)} PP · ${UI.fmtNum(lp.toNext)} to level ${lp.nextLevel}</div></div>
           </div>
           <div class="xpbar"><div style="width:${Math.round(lp.ratio * 100)}%"></div></div>
           <!-- Today's game in one row: done, earned, still up for grabs, streak -->
@@ -101,7 +101,7 @@
 
         ${upNext || (anyTasks
           ? emptyState('mood-smile', 'Nothing due today or tomorrow', `You have ${later} task${later === 1 ? '' : 's'} coming up later.`, false)
-          : emptyState('sparkles', 'Plan your next win', 'Add a task and finish it early for double PP.', true))}
+          : emptyState('sparkles', 'Plan your next win', 'Add a task and finish it a day early for 1.5× PP.', true))}
         ${later && upNext ? `<div style="text-align:center;margin-top:18px"><button class="p-link" data-goto-tasks>${later} more coming up · See all</button></div>` : ''}
         ${!upNext && anyTasks ? `<div style="text-align:center"><button class="p-link" data-goto-tasks>See all tasks</button></div>` : ''}`;
     }

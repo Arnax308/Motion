@@ -31,6 +31,8 @@
       const streak = Engine.effectiveStreak(data, now);
       const sync = M.Sync.describe(M.Sync.status());
       const bands = Engine.TITLE_BANDS;
+      // The ladder shows the title before yours and the next three
+      const nowBand = bands.reduce((at, b, i) => (lp.level >= b.from ? i : at), 0);
       this.content.innerHTML = `
         <div class="p-head"><div><div class="p-title">You</div><div class="p-sub">Level ${lp.level}</div></div></div>
         <div class="hero">
@@ -38,7 +40,7 @@
           <div class="hero-top">
             <div class="ring" style="--p:${Math.round(lp.ratio * 100)};--size:76px"><div><b>${lp.level}</b><small>LVL</small></div></div>
             <div><div class="hero-name">${esc(lp.title)}</div>
-              <div class="hero-sub">${UI.fmtNum(lp.pp)} PP · ${UI.fmtNum(lp.toNext)} to level ${lp.level + 1}</div></div>
+              <div class="hero-sub">${UI.fmtNum(lp.pp)} PP · ${UI.fmtNum(lp.toNext)} to level ${lp.nextLevel}</div></div>
           </div>
           <div class="xpbar"><div style="width:${Math.round(lp.ratio * 100)}%"></div></div>
           <div class="hero-chips">
@@ -46,7 +48,7 @@
             <div class="hero-chip"><b>${Math.max(data.best_streak || 0, streak)}</b><small>best</small></div>
             <div class="hero-chip"><b>${data.history.filter(h => h.status === 'completed').length}</b><small>done</small></div>
           </div>
-          <ul class="ladder">${bands.map((b, i) => {
+          <ul class="ladder">${bands.map((b, i) => [b, i]).filter(([, i]) => i >= nowBand - 1 && i <= nowBand + 3).map(([b, i]) => {
             const next = bands[i + 1];
             const cls = lp.level >= b.from && (!next || lp.level < next.from) ? 'now' : lp.level >= b.from ? 'done' : '';
             return `<li class="${cls}"><span class="lv">Lvl ${b.from}${next ? '–' + (next.from - 1) : '+'}</span>${esc(b.title)}${cls === 'now' ? icon('map-pin') : cls === 'done' ? icon('check') : icon('lock')}</li>`;
@@ -54,7 +56,7 @@
         </div>
         <div class="p-section"><h3><span>Your stuff</span></h3></div>
         <div class="rows">
-          <button class="row" data-push="history"><span class="r-ic">${icon('history')}</span><span class="r-main"><span class="r-title">History</span><span class="r-sub">${data.history.length} entries</span></span>${icon('chevron-right', 'chev')}</button>
+          <button class="row" data-push="history"><span class="r-ic">${icon('history')}</span><span class="r-main"><span class="r-title">History</span><span class="r-sub">${data.history.length} ${data.history.length === 1 ? 'entry' : 'entries'}</span></span>${icon('chevron-right', 'chev')}</button>
           <button class="row" data-push="categories"><span class="r-ic">${icon('tags')}</span><span class="r-main"><span class="r-title">Categories</span><span class="r-sub">${data.categories.length} categories · weights multiply PP</span></span>${icon('chevron-right', 'chev')}</button>
           <button class="row" data-push="settings"><span class="r-ic">${icon('settings')}</span><span class="r-main"><span class="r-title">Settings</span><span class="r-sub"><span class="sync-dot ${sync.tone}"></span> ${esc(sync.label)}</span></span>${icon('chevron-right', 'chev')}</button>
         </div>`;
@@ -72,7 +74,9 @@
       root.querySelector('[data-q]').addEventListener('input', e => { this.state.query = e.target.value.trim().toLowerCase(); this.renderList(); });
       root.addEventListener('click', e => {
         const s = e.target.closest('[data-st]');
-        if (s) { this.state.status = s.dataset.st; P.haptic.tap(); this.render(); }
+        if (s) { this.state.status = s.dataset.st; P.haptic.tap(); this.render(); return; }
+        const u = e.target.closest('[data-undo]');
+        if (u) { P.haptic.tap(); undoEntry(u.dataset.undo); }
       });
       this.root = root;
     },
@@ -108,14 +112,30 @@
             const pp = h.pp_earned || 0;
             const [ic] = STATUS[h.status] || STATUS.completed;
             const cat = Engine.findCategory(data, h.category);
-            return `<div class="row"><span class="r-ic st-ic ${esc(h.status)}">${icon(ic)}</span>
+            const undoable = Engine.canUndoResolution(data, h);
+            return `<${undoable ? `button class="row" data-undo="${esc(h.id)}"` : 'div class="row"'}><span class="r-ic st-ic ${esc(h.status)}">${icon(ic)}</span>
               <span class="r-main"><span class="r-title">${esc(h.title)}</span>
               <span class="r-sub"><span class="dot" style="background:${cat ? esc(cat.color) : 'var(--text-3)'}"></span> ${esc(h.category || 'Uncategorized')} · ${UI.fmtTime(h.completion_time)}${h.catch_up ? ' · skipped repeat' : ''}</span></span>
-              <span class="r-end ${pp > 0 ? 'pos' : pp < 0 ? 'neg' : 'zero'}">${UI.fmtSigned(pp)}</span></div>`;
+              <span class="r-end ${pp > 0 ? 'pos' : pp < 0 ? 'neg' : 'zero'}">${UI.fmtSigned(pp)}</span>${undoable ? icon('arrow-back-up', 'chev') : ''}</${undoable ? 'button' : 'div'}>`;
           }).join('')}</div>`;
       }).join('');
     }
   };
+
+  // Tapping a completed or missed task offers to put it back on the list
+  async function undoEntry(id) {
+    const entry = Store.get().history.find(h => h.id === id);
+    if (!entry) return;
+    const pp = entry.pp_earned || 0;
+    const ok = await P.confirmSheet({
+      title: entry.status === 'missed' ? 'Undo this miss?' : 'Mark as not done?',
+      text: `“${entry.title}” goes back on your list${pp > 0 ? ` and the ${UI.fmtNum(pp)} PP it earned comes off` : pp < 0 ? ` and the ${UI.fmtNum(-pp)} PP it cost comes back` : ''}.`,
+      confirmLabel: 'Put it back'
+    });
+    if (!ok) return;
+    const res = Store.mutate(d => Engine.undoResolution(d, id), { undoable: true });
+    if (res) P.snack({ title: 'Back on your list', body: entry.title, icon: 'arrow-back-up', undo: true });
+  }
 
   // CATEGORIES (pushed)
   const categories = {
@@ -324,8 +344,20 @@
     P.snack({ title: 'Signed out', body: 'This phone is back to a fresh start.', icon: 'logout' });
   }
 
+  async function confirmResetProgress() {
+    const data = Store.get();
+    const ok = await P.confirmSheet({
+      title: 'Reset your progress?',
+      html: `Your <b>${UI.fmtNum(data.total_pp)} PP</b>, level, streaks and ${data.history.length === 1 ? 'your 1 history entry' : `all ${UI.fmtNum(data.history.length)} history entries`} are cleared here and on your other devices. Your tasks and categories stay.`,
+      confirmLabel: 'Reset progress', danger: true
+    });
+    if (!ok) return;
+    Store.mutate(d => Engine.resetProgress(d), { undoable: true });
+    P.snack({ title: 'Progress reset', body: 'Back to level 0.', icon: 'refresh', undo: true });
+  }
+
   // SETTINGS (pushed)
-  const LEADS = [[0, 'Off'], [15, '15m'], [30, '30m'], [60, '1h'], [120, '2h']];
+  const LEADS = [[0, 'Off'], [15, '15m'], [30, '30m'], [60, '1h'], [120, '2h'], [1440, '1d']];
 
   function accountRows(s, d, data) {
     const row = (attrs, ic, title, sub, extra) => `<button class="row" ${attrs}><span class="r-ic">${icon(ic)}</span><span class="r-main"><span class="r-title">${title}</span><span class="r-sub">${sub}</span></span>${extra || ''}</button>`;
@@ -368,6 +400,7 @@
           M.Alerts.setPrefs({ [key]: prefs[key] ? '' : (key === 'morning' ? '08:00' : '20:00') }).then(() => this.render());
         }
         else if (t.closest('[data-test]')) M.Alerts.sendTest();
+        else if (t.closest('[data-reset]')) { P.haptic.tap(); confirmResetProgress().then(() => this.render()); }
         else if (t.closest('[data-perm]')) M.Alerts.requestPermissions().then(() => this.render());
         else if (t.closest('[data-theme]')) { P.haptic.tap(); window.MotionTheme.set(t.closest('[data-theme]').dataset.theme); M.Phone.applyTheme(); this.render(); }
       });
@@ -397,7 +430,7 @@
         ${perm.ok ? '' : `<div class="rows" style="margin-bottom:10px"><button class="row" data-perm><span class="r-ic" style="color:var(--gold)">${icon('alert-triangle')}</span>
           <span class="r-main"><span class="r-title">Allow alerts</span><span class="r-sub">${esc(perm.message)}</span></span>${icon('chevron-right', 'chev')}</button></div>`}
         <div class="rows">
-          <div class="row" style="flex-wrap:wrap"><span class="r-main"><span class="r-title">Before a deadline</span><span class="r-sub">While the early bonus still counts</span></span>
+          <div class="row" style="flex-wrap:wrap"><span class="r-main"><span class="r-title">Before a deadline</span><span class="r-sub">1d reminds you while the early bonus still counts</span></span>
             <div class="segs" style="width:100%;margin-top:4px">${LEADS.map(([v, l]) => `<button type="button" class="${prefs.leadMinutes === v ? 'on' : ''}" data-lead="${v}">${l}</button>`).join('')}</div></div>
           <div class="row"><span class="r-main"><span class="r-title">At the deadline</span><span class="r-sub">When a task becomes due</span></span>
             <button class="switch ${prefs.atDeadline ? 'on' : ''}" data-due role="switch" aria-checked="${prefs.atDeadline}" aria-label="At the deadline"></button></div>
@@ -408,6 +441,12 @@
 
         <div class="p-section"><h3><span>Appearance</span></h3></div>
         <div class="segs">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button type="button" class="${theme === v ? 'on' : ''}" data-theme="${v}">${l}</button>`).join('')}</div>
+
+        <div class="p-section"><h3><span>Progress</span></h3></div>
+        <div class="rows">
+          <button class="row" data-reset><span class="r-ic" style="color:var(--red-ink)">${icon('refresh')}</span><span class="r-main"><span class="r-title">Reset progress</span>
+            <span class="r-sub">Clears PP, level, streaks and history. Tasks stay.</span></span></button>
+        </div>
 
         <p class="f-hint" style="text-align:center;margin-top:28px">Motion · device ${esc(data.sync.device_id)}</p>`;
     }

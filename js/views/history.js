@@ -29,6 +29,24 @@
     filtersEl = root.querySelector('[data-filters]');
     searchInput = root.querySelector('[data-search]');
     searchInput.addEventListener('input', () => { filters.query = searchInput.value.trim().toLowerCase(); renderList(); });
+    listEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-undo]');
+      if (btn) undoEntry(btn.dataset.undo);
+    });
+  }
+
+  // Puts a completed or missed task back on the list and takes back the PP it moved
+  function undoEntry(id) {
+    const entry = Store.get().history.find(h => h.id === id);
+    if (!entry) return;
+    const res = Store.mutate(d => Engine.undoResolution(d, id), { undoable: true });
+    if (!res) return;
+    const pp = entry.pp_earned || 0;
+    UI.toast({
+      title: 'Back on your list',
+      body: `${entry.title}${pp ? ` · ${UI.fmtSigned(-pp)} PP` : ''}`,
+      icon: 'arrow-back-up', undo: true
+    });
   }
 
   function focusSearch() {
@@ -38,7 +56,7 @@
 
   function render() {
     const data = Store.get();
-    root.querySelector('[data-sub]').textContent = `${data.history.length} entries`;
+    root.querySelector('[data-sub]').textContent = `${data.history.length} ${data.history.length === 1 ? 'entry' : 'entries'}`;
     renderFilters(data);
     renderList();
   }
@@ -128,7 +146,7 @@
       const done = new Date(h.completion_time);
       const due = new Date(h.deadline);
       let timing = '';
-      if (h.status === 'completed') timing = done > due ? ' · done late' : done < new Date(due.getTime() - 3600 * 1000) ? ' · done early' : ' · on time';
+      if (h.status === 'completed') timing = done > due ? ' · done late' : done <= new Date(due.getTime() - Engine.EARLY_HOURS * 3600 * 1000) ? ' · done early' : ' · on time';
       meta.push(`<span>Due ${UI.fmtShortDate(due)}, ${UI.fmtTime(due)}${timing}</span>`);
     }
     if (h.catch_up) meta.push('<span title="A repeat that passed while the task was overdue">Skipped repeat</span>');
@@ -138,6 +156,9 @@
       <div class="r-body"><div class="r-title">${esc(h.title)}</div><div class="r-meta">${meta.join('')}</div></div>
       <span class="pp-badge ${pp > 0 ? 'pos' : pp < 0 ? 'neg' : 'zero'}">${UI.fmtSigned(pp)} PP</span>
       <span class="hist-time">${UI.fmtTime(h.completion_time)}</span>
+      ${Engine.canUndoResolution(data, h)
+        ? `<button class="icon-btn" data-undo="${esc(h.id)}" title="Undo: put it back on your list" aria-label="Undo ${esc(h.title)}">${icon('arrow-back-up')}</button>`
+        : '<span class="icon-btn" aria-hidden="true" style="visibility:hidden"></span>'}
     </div>`;
   }
 
