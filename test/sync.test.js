@@ -140,7 +140,7 @@ test('edits made offline on both devices merge and converge', async () => {
   assertConverged(laptop, phone);
   assert.equal(laptop.data.active_tasks.length, 3); // c, laptop task, phone task
   assert.equal(laptop.data.active_tasks.find(t => t.id === 'c').title, 'renamed on phone');
-  assert.equal(phone.data.total_pp, 30);
+  assert.equal(phone.data.total_pp, 100);
 });
 
 test('the newer edit to the same task wins', async () => {
@@ -173,7 +173,7 @@ test('a phone completion beats a laptop auto-miss of the same task, whatever the
   assert.equal(resolution.status, 'completed');
   assert.equal(laptop.data.history.filter(h => h.catch_up).length, 0); // laptop's skip-misses dropped
   assert.deepEqual(laptop.tasks(), ['run@2026-10-29']); // only the phone's next copy survives
-  assert.equal(laptop.data.total_pp, 30);
+  assert.equal(laptop.data.total_pp, 100);
 });
 
 test('completing the same task on both devices gives one history entry and one next copy', async () => {
@@ -350,7 +350,7 @@ test('a progress reset reaches the other device and keeps the tasks', async () =
   await syncBoth(laptop, phone);
   phone.change(d => E.completeTask(d, 'a', new Date(2026, 9, 28, 10)));
   await syncBoth(laptop, phone);
-  assert.equal(laptop.data.total_pp, 430);
+  assert.equal(laptop.data.total_pp, 500);
 
   laptop.change(d => E.resetProgress(d));
   await syncBoth(laptop, phone);

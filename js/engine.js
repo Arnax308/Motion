@@ -9,16 +9,18 @@
   const EARLY_HOURS = 24; // done this long before the deadline earns the early bonus
   const EARLY_BONUS = 1.5;
 
-  // Level 1 -> 2 takes FIRST_LEVEL PP, and every level after takes LEVEL_STEP more than the last
-  const FIRST_LEVEL = 300;
-  const LEVEL_STEP = 100;
+  const UNDO_DAYS = 3; // how long a completion, miss or deferral can be undone from History
 
-  // A task's priority sets the most base PP it can carry, so no task is worth more than its cap
+  // Level 1 -> 2 takes FIRST_LEVEL PP, and every level after takes LEVEL_STEP more than the last
+  const FIRST_LEVEL = 500;
+  const LEVEL_STEP = 250;
+
+  // A task's priority caps the base PP you can give it
   const SEVERITY = {
-    low: { cap: 15, label: 'Low', short: 'LOW' },
-    med: { cap: 30, label: 'Medium', short: 'MED' },
-    high: { cap: 60, label: 'High', short: 'HIGH' },
-    life_changing: { cap: 150, label: 'Life changing', short: 'LIFE' }
+    low: { cap: 50, label: 'Low', short: 'LOW' },
+    med: { cap: 100, label: 'Medium', short: 'MED' },
+    high: { cap: 200, label: 'High', short: 'HIGH' },
+    life_changing: { cap: 500, label: 'Life changing', short: 'LIFE' }
   };
   const SEVERITY_ORDER = ['low', 'med', 'high', 'life_changing'];
 
@@ -88,11 +90,30 @@
   }
 
   // POINTS
-  // Base PP is capped by priority; an older task or another app may carry less than the cap
+  // The base PP a task earns: what you gave it, capped by its priority; no value means the cap
   function basePp(task) {
     const cap = severityOf(task && task.severity).cap;
     const own = parseInt(task && task.base_pp, 10);
     return Number.isFinite(own) && own > 0 ? Math.min(own, cap) : cap;
+  }
+
+  // What a PP field may hold for a priority: a whole number from 1 to the cap
+  function clampBase(value, severity) {
+    const cap = severityOf(severity).cap;
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) ? Math.min(cap, Math.max(1, n)) : cap;
+  }
+
+  // Base PP after switching priority: a value left at the old cap follows to the new cap,
+  // anything else is kept but never above the new cap
+  function baseAfterPriorityChange(base, from, to) {
+    return Number(base) === severityOf(from).cap ? severityOf(to).cap : clampBase(base, to);
+  }
+
+  // Quick picks for the PP field
+  function basePresets(severity) {
+    const cap = severityOf(severity).cap;
+    return [cap / 5, cap / 2, cap];
   }
 
   // Returns the total and each step for display
@@ -101,7 +122,7 @@
     const deadline = new Date(task.deadline);
     const base = basePp(task);
     const sev = severityOf(task.severity);
-    const steps = [{ label: `${sev.label} priority`, value: String(base) }];
+    const steps = [{ label: `Base (${sev.label} priority, max ${sev.cap})`, value: String(base) }];
 
     let timing, earned;
     if (at <= new Date(deadline.getTime() - EARLY_HOURS * 3600 * 1000)) {
@@ -390,15 +411,16 @@
     return { task, respawned: r.next, catchUp: r.catchUp, catchUpLoss: r.catchUpLoss };
   }
 
-  // Puts a completed or missed task back on the list, as it was before: the history entry
-  // goes, and so do the repeat it scheduled and the skipped repeats it charged for. Only the
-  // task's own resolution can be undone, not a skipped repeat, and not once the task is so far
-  // overdue that it would be auto-missed again straight away.
+  // Puts a completed, missed or deferred task back on the list, as it was before: the history
+  // entry goes, and so do the repeat it scheduled and the skipped repeats it charged for.
+  // Anything resolved in the last UNDO_DAYS days can be undone, but not a skipped repeat on its
+  // own. A task that comes back already past its auto-miss time gets a fresh AUTO_MISS_HOURS.
   function canUndoResolution(data, entry, now) {
     now = now ? new Date(now) : new Date();
-    return !!entry && !entry.catch_up && !!entry.task_id && (entry.status === 'completed' || entry.status === 'missed')
+    return !!entry && !entry.catch_up && !!entry.task_id
+      && (entry.status === 'completed' || entry.status === 'missed' || entry.status === 'deferred')
       && !data.active_tasks.some(t => t.id === entry.task_id)
-      && !(now > autoMissAt(entry));
+      && now - new Date(entry.completion_time) <= UNDO_DAYS * DAY_MS;
   }
 
   function undoResolution(data, histId, now) {
@@ -417,6 +439,9 @@
     // Its next copy was already dealt with: put this one back as a one-off, so it can't
     // schedule that copy a second time
     if (task.recurring && task.recurring !== 'none' && !next) task.recurring = 'none';
+    const at = now ? new Date(now) : new Date();
+    delete task.restored_at;
+    if (at > autoMissAt(task)) task.restored_at = at.toISOString();
 
     data.history = data.history.filter(h => h.id !== histId && h.origin !== origin);
     data.active_tasks = data.active_tasks.filter(t => t.origin !== origin);
@@ -444,17 +469,20 @@
     task.deadline = new Date(deadline).toISOString();
     task.rescheduled = true;
     task.rescheduled_reason = reason || null;
+    delete task.restored_at;
     return task;
   }
 
   function autoMissOverdue(data, now) {
     now = now ? new Date(now) : new Date();
-    const due = data.active_tasks.filter(t => now > new Date(new Date(t.deadline).getTime() + AUTO_MISS_HOURS * 3600 * 1000));
+    const due = data.active_tasks.filter(t => now > autoMissAt(t));
     return due.map(t => missTask(data, t.id, now)).filter(Boolean);
   }
 
+  // 72 hours after the deadline, or after the task was put back from History if that was later
   function autoMissAt(task) {
-    return new Date(new Date(task.deadline).getTime() + AUTO_MISS_HOURS * 3600 * 1000);
+    const from = Math.max(new Date(task.deadline).getTime(), task.restored_at ? new Date(task.restored_at).getTime() : 0);
+    return new Date(from + AUTO_MISS_HOURS * 3600 * 1000);
   }
 
   // GROUPING
@@ -509,10 +537,10 @@
   }
 
   const Engine = {
-    SEVERITY, SEVERITY_ORDER, TITLE_BANDS, FIRST_LEVEL, LEVEL_STEP, AUTO_MISS_HOURS, EARLY_HOURS, EARLY_BONUS,
+    SEVERITY, SEVERITY_ORDER, TITLE_BANDS, FIRST_LEVEL, LEVEL_STEP, AUTO_MISS_HOURS, EARLY_HOURS, EARLY_BONUS, UNDO_DAYS,
     dateKey, keyToDate, daysBetweenKeys, startOfDay, startOfWeek, addDays,
     findCategory, categoryWeight, severityOf,
-    basePp, ppBreakdown, maxPp, missPenalty,
+    basePp, clampBase, baseAfterPriorityChange, basePresets, ppBreakdown, maxPp, missPenalty,
     levelStart, levelFor, titleFor, levelProgress,
     effectiveStreak, longestStreakInHistory, recomputeDerived, baselineFor, historyInOrder,
     newId, addTask, completeTask, missTask, deferTask, deleteTask, rescheduleTask,

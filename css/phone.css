@@ -545,3 +545,5 @@ input[type="range"] { width: 100%; accent-color: var(--tang); height: 32px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+.row .r-sub.wrap { white-space: normal; }
+.row .src-tile { width: 36px; height: 36px; border-radius: 9px; font-size: 20px; }

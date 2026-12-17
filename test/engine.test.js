@@ -20,66 +20,76 @@ function makeTask(overrides) {
 
 const at = (d, h, m) => new Date(2026, 9, d, h, m || 0);
 
-test('PP: priority cap, timing, rescheduling and category weight', () => {
+test('PP: base PP capped by priority, timing, rescheduling and category weight', () => {
   const data = makeData();
-  // base_pp 100 is capped at High's 60; Work weighs 1.5
-  assert.equal(E.ppBreakdown(data, makeTask(), at(27, 10)).total, 135); // 60 ×1.5 early ×1.5
-  assert.equal(E.ppBreakdown(data, makeTask(), at(28, 16)).total, 90); // 2h early is just on time now
-  assert.equal(E.ppBreakdown(data, makeTask(), at(28, 19)).total, 45); // late ×½
-  assert.equal(E.ppBreakdown(data, makeTask({ rescheduled: true }), at(27, 10)).total, 68); // 90 ×½ ×1.5
-  assert.equal(E.ppBreakdown(data, makeTask({ category: 'Gone', severity: 'low' }), at(27, 10)).total, 23); // 15 ×1.5
-  assert.equal(E.ppBreakdown(data, makeTask({ base_pp: 1000000, severity: 'life_changing' }), at(27, 10)).total, 338); // 150 cap
+  // base_pp 100 is within High's 200; Work weighs 1.5
+  assert.equal(E.ppBreakdown(data, makeTask(), at(27, 10)).total, 225); // 100 ×1.5 early ×1.5
+  assert.equal(E.ppBreakdown(data, makeTask(), at(28, 16)).total, 150); // 2h early is just on time
+  assert.equal(E.ppBreakdown(data, makeTask(), at(28, 19)).total, 75); // late ×½
+  assert.equal(E.ppBreakdown(data, makeTask({ rescheduled: true }), at(28, 16)).total, 75); // ×½
+  assert.equal(E.ppBreakdown(data, makeTask({ category: 'Gone', severity: 'low' }), at(28, 16)).total, 50); // Low caps at 50
+  assert.equal(E.ppBreakdown(data, makeTask({ base_pp: 1000000, severity: 'life_changing' }), at(27, 10)).total, 1125); // 500 cap
 });
 
 test('PP: the early bonus needs 24 hours or more, and is ×1.5', () => {
   const data = makeData({ categories: [] });
   const task = makeTask({ category: 'None', severity: 'med' });
-  assert.equal(E.ppBreakdown(data, task, at(27, 18)).total, 45); // exactly 24h before
+  assert.equal(E.ppBreakdown(data, task, at(27, 18)).total, 150); // exactly 24h before
   assert.equal(E.ppBreakdown(data, task, at(27, 18)).timing, 'early');
-  assert.equal(E.ppBreakdown(data, task, at(27, 18, 1)).total, 30); // a minute later: on time
+  assert.equal(E.ppBreakdown(data, task, at(27, 18, 1)).total, 100); // a minute later: on time
   assert.equal(E.ppBreakdown(data, task, at(27, 18, 1)).timing, 'ontime');
-  assert.equal(E.maxPp(data, task), 45);
+  assert.equal(E.maxPp(data, task), 150);
 });
 
-test('PP: base PP is capped by priority, and no base means the cap', () => {
-  assert.deepEqual(E.SEVERITY_ORDER.map(k => E.SEVERITY[k].cap), [15, 30, 60, 150]);
+test('PP: what a priority allows', () => {
+  assert.deepEqual(E.SEVERITY_ORDER.map(k => E.SEVERITY[k].cap), [50, 100, 200, 500]);
   assert.equal(E.basePp({ severity: 'high', base_pp: 20 }), 20);
-  assert.equal(E.basePp({ severity: 'high', base_pp: 5000 }), 60);
-  assert.equal(E.basePp({ severity: 'low' }), 15);
-  assert.equal(E.basePp({ severity: 'nonsense' }), 30);
+  assert.equal(E.basePp({ severity: 'high', base_pp: 5000 }), 200);
+  assert.equal(E.basePp({ severity: 'low' }), 50);
+  assert.equal(E.basePp({ severity: 'nonsense' }), 100);
+  assert.equal(E.clampBase(600, 'low'), 50);
+  assert.equal(E.clampBase(0, 'low'), 1);
+  assert.equal(E.clampBase(37.6, 'high'), 38);
+  assert.equal(E.clampBase('abc', 'med'), 100);
+  assert.equal(E.baseAfterPriorityChange(100, 'med', 'high'), 200); // left at the max: follows it
+  assert.equal(E.baseAfterPriorityChange(80, 'med', 'high'), 80); // your own value is kept
+  assert.equal(E.baseAfterPriorityChange(80, 'med', 'low'), 50); // but never above the new max
+  assert.deepEqual(E.basePresets('low'), [10, 25, 50]);
+  assert.deepEqual(E.basePresets('life_changing'), [100, 250, 500]);
   const d = makeData();
-  assert.equal(E.addTask(d, { title: 'x', severity: 'life_changing', base_pp: 99999, deadline: DEADLINE }).base_pp, 150);
-  assert.equal(E.addTask(d, { title: 'y', severity: 'low', deadline: DEADLINE }).base_pp, 15);
+  assert.equal(E.addTask(d, { title: 'x', severity: 'life_changing', base_pp: 99999, deadline: DEADLINE }).base_pp, 500);
+  assert.equal(E.addTask(d, { title: 'y', severity: 'low', base_pp: 30, deadline: DEADLINE }).base_pp, 30);
+  assert.equal(E.addTask(d, { title: 'z', severity: 'low', deadline: DEADLINE }).base_pp, 50);
 });
 
 test('missing a task costs the most it could have earned', () => {
   const data = makeData();
-  assert.equal(E.missPenalty(makeTask(), data), 135);
-  assert.equal(E.missPenalty(makeTask({ rescheduled: true }), data), 135); // rescheduling doesn't soften it
-  assert.equal(E.missPenalty(makeTask({ severity: 'life_changing', base_pp: undefined }), data), 338);
-  assert.equal(E.missPenalty(makeTask({ severity: 'low' })), 23); // no data: weight 1
+  assert.equal(E.missPenalty(makeTask(), data), 225);
+  assert.equal(E.missPenalty(makeTask({ rescheduled: true }), data), 225); // rescheduling doesn't soften it
+  assert.equal(E.missPenalty(makeTask({ severity: 'life_changing', base_pp: undefined }), data), 1125);
+  assert.equal(E.missPenalty(makeTask({ severity: 'low' })), 75); // capped at 50; no data: weight 1
   assert.equal(E.missPenalty(makeTask({ miss_pp: 5 }), data), 5); // a task's own penalty wins
   const d = makeData({ baseline_pp: 500 });
   d.active_tasks.push(makeTask());
-  assert.equal(E.missTask(d, 'a', at(28, 20)).loss, 135);
-  assert.equal(d.total_pp, 365);
+  assert.equal(E.missTask(d, 'a', at(28, 20)).loss, 225);
+  assert.equal(d.total_pp, 275);
 });
 
-test('levels: each one takes 100 PP more than the last', () => {
+test('levels: 500 PP to level 2, then each one takes 250 PP more than the last', () => {
   assert.equal(E.levelFor(0), 0);
   assert.equal(E.levelFor(1), 1);
-  assert.equal(E.levelFor(299), 1);
-  assert.equal(E.levelFor(300), 2);
-  assert.equal(E.levelFor(699), 2);
-  assert.equal(E.levelFor(700), 3);
-  assert.equal(E.levelFor(1200), 4);
-  assert.deepEqual([2, 3, 4, 5, 10, 20].map(E.levelStart), [300, 700, 1200, 1800, 6300, 22800]);
+  assert.equal(E.levelFor(499), 1);
+  assert.equal(E.levelFor(500), 2);
+  assert.equal(E.levelFor(1249), 2);
+  assert.equal(E.levelFor(1250), 3);
+  assert.equal(E.levelFor(2250), 4);
+  assert.deepEqual([2, 3, 4, 5, 10, 20].map(E.levelStart), [500, 1250, 2250, 3500, 13500, 52250]);
   for (let l = 1; l < 60; l++) assert.equal(E.levelFor(E.levelStart(l + 1)), l + 1);
-  const lp = E.levelProgress(870);
+  const lp = E.levelProgress(1500);
   assert.equal(lp.level, 3);
-  assert.equal(lp.start, 700);
-  assert.equal(lp.next, 1200);
-  assert.equal(lp.toNext, 330);
+  assert.equal(lp.start, 1250);
+  assert.equal(lp.next, 2250);
+  assert.equal(lp.toNext, 750);
   assert.equal(lp.nextTitle, 'Disciplined Doer');
   assert.equal(lp.nextTitleLevel, 4);
   assert.equal(lp.nextLevel, 4);
@@ -146,7 +156,7 @@ test('completing an on-time daily task schedules tomorrow with no catch-up', () 
   const d = makeData({ total_pp: 0, baseline_pp: 0 });
   d.active_tasks.push(makeTask({ recurring: 'daily' }));
   const r = E.completeTask(d, 'a', at(28, 16));
-  assert.equal(r.earned, 90);
+  assert.equal(r.earned, 150);
   assert.equal(r.catchUp, 0);
   assert.equal(d.active_tasks.length, 1);
   assert.equal(new Date(d.active_tasks[0].deadline).getTime(), at(29, 18).getTime());
@@ -162,7 +172,7 @@ test('a daily task ignored for 7 days costs 3 misses and resumes in the future',
   const misses = d.history.filter(h => h.status === 'missed');
   assert.equal(misses.length, 3);
   assert.equal(misses.filter(h => h.catch_up).length, 2);
-  assert.equal(d.total_pp, 1000 - 3 * 68); // 30 ×1.5 ×1.5 each
+  assert.equal(d.total_pp, 1000 - 3 * 225); // 100 ×1.5 ×1.5 each
   assert.equal(d.active_tasks.length, 1);
   const next = new Date(d.active_tasks[0].deadline);
   assert.ok(next > now);
@@ -191,7 +201,7 @@ test('completing a daily task 3 days late charges one skipped repeat', () => {
   d.active_tasks.push(makeTask({ recurring: 'daily', severity: 'med' }));
   const r = E.completeTask(d, 'a', at(31, 12)); // the 29th and 30th went by
   assert.equal(r.catchUp, 1);
-  assert.equal(r.catchUpLoss, 68);
+  assert.equal(r.catchUpLoss, 225);
   assert.equal(d.history.filter(h => h.status === 'completed').length, 1);
   assert.equal(new Date(d.active_tasks[0].deadline).getTime(), at(31, 18).getTime());
 });
@@ -205,11 +215,11 @@ test('weekly repeats skip whole weeks', () => {
 });
 
 test('auto-miss waits 72 hours', () => {
-  const d = makeData({ total_pp: 200, baseline_pp: 200 });
+  const d = makeData({ total_pp: 300, baseline_pp: 300 });
   d.active_tasks.push(makeTask());
   assert.equal(E.autoMissOverdue(d, at(31, 17)).length, 0);
   assert.equal(E.autoMissOverdue(d, at(31, 19)).length, 1);
-  assert.equal(d.total_pp, 65);
+  assert.equal(d.total_pp, 75);
 });
 
 test('due-date buckets', () => {
@@ -231,7 +241,7 @@ test('undo a completion: the task comes back as it was and the PP comes off', ()
   const d = makeData({ baseline_pp: 0 });
   d.active_tasks.push(makeTask({ description: 'note', rescheduled: true, rescheduled_reason: 'sick' }));
   E.completeTask(d, 'a', at(28, 16));
-  assert.equal(d.total_pp, 45);
+  assert.equal(d.total_pp, 75); // 100 on time, rescheduled ×½, ×1.5
   assert.ok(E.canUndoResolution(d, d.history[0], at(28, 17)));
   const r = E.undoResolution(d, 'hist-a', at(28, 17));
   assert.ok(r);
@@ -271,13 +281,13 @@ test('undo a miss gives the PP back', () => {
   const d = makeData({ baseline_pp: 500 });
   d.active_tasks.push(makeTask());
   E.missTask(d, 'a', at(28, 20));
-  assert.equal(d.total_pp, 365);
+  assert.equal(d.total_pp, 275);
   E.undoResolution(d, 'hist-a', at(28, 21));
   assert.equal(d.total_pp, 500);
   assert.equal(d.active_tasks.length, 1);
 });
 
-test('what cannot be undone: skipped repeats, deferrals, and tasks 72h+ overdue', () => {
+test('undo is open for 3 days, deferrals included, but not for a skipped repeat on its own', () => {
   const d = makeData();
   d.active_tasks.push(makeTask({ recurring: 'daily' }));
   const nov1 = new Date(2026, 10, 1, 12);
@@ -285,10 +295,29 @@ test('what cannot be undone: skipped repeats, deferrals, and tasks 72h+ overdue'
   const skip = d.history.find(h => h.catch_up);
   assert.ok(skip);
   assert.equal(E.canUndoResolution(d, skip, nov1), false);
-  assert.equal(E.canUndoResolution(d, d.history.find(h => h.id === 'hist-a'), nov1), false); // 72h+ overdue
+  const miss = d.history.find(h => h.id === 'hist-a');
+  assert.equal(E.canUndoResolution(d, miss, new Date(2026, 10, 4, 12)), true); // 3 days later
+  assert.equal(E.canUndoResolution(d, miss, new Date(2026, 10, 4, 12, 1)), false); // past 3 days
   d.active_tasks.push(makeTask({ id: 'b', deadline: at(31, 18).toISOString() }));
   E.deferTask(d, 'b', at(31, 13));
-  assert.equal(E.canUndoResolution(d, d.history.find(h => h.id === 'hist-b'), at(31, 14)), false);
+  assert.ok(E.undoResolution(d, 'hist-b', at(31, 14)));
+  assert.ok(d.active_tasks.some(t => t.id === 'b'));
+});
+
+test('a task put back after its auto-miss time gets another 72 hours', () => {
+  const d = makeData();
+  d.active_tasks.push(makeTask());
+  const later = new Date(2026, 10, 1, 12); // the deadline was 28 Oct, 6 PM: auto-miss time was 31 Oct, 6 PM
+  E.completeTask(d, 'a', at(30, 18)); // done two days late
+  E.undoResolution(d, 'hist-a', later);
+  const back = d.active_tasks[0];
+  assert.equal(back.restored_at, later.toISOString());
+  assert.equal(E.autoMissOverdue(d, new Date(2026, 11, 1)).length, 1); // after the fresh 72h
+  d.active_tasks.push(Object.assign({}, back, { id: 'c', restored_at: later.toISOString() }));
+  assert.equal(E.autoMissOverdue(d, new Date(2026, 10, 4, 11)).length, 0); // within it
+  // Rescheduling sets a new deadline, so the grace period goes
+  E.rescheduleTask(d, 'c', at(29, 9));
+  assert.equal(d.active_tasks.find(t => t.id === 'c').restored_at, undefined);
 });
 
 test('undo works on history from before entries kept a copy of the task', () => {

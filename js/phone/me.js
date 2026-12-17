@@ -128,7 +128,7 @@
     if (!entry) return;
     const pp = entry.pp_earned || 0;
     const ok = await P.confirmSheet({
-      title: entry.status === 'missed' ? 'Undo this miss?' : 'Mark as not done?',
+      title: entry.status === 'missed' ? 'Undo this miss?' : entry.status === 'deferred' ? 'Undo this deferral?' : 'Mark as not done?',
       text: `“${entry.title}” goes back on your list${pp > 0 ? ` and the ${UI.fmtNum(pp)} PP it earned comes off` : pp < 0 ? ` and the ${UI.fmtNum(-pp)} PP it cost comes back` : ''}.`,
       confirmLabel: 'Put it back'
     });
@@ -344,6 +344,11 @@
     P.snack({ title: 'Signed out', body: 'This phone is back to a fresh start.', icon: 'logout' });
   }
 
+  // The phone can't reach Recall (it runs on the laptop), so it's listed only once Recall tasks show up
+  function usesRecall(data) {
+    return data.active_tasks.some(t => t.source === 'recall') || (data.history || []).some(h => h.task && h.task.source === 'recall');
+  }
+
   async function confirmResetProgress() {
     const data = Store.get();
     const ok = await P.confirmSheet({
@@ -400,6 +405,8 @@
           M.Alerts.setPrefs({ [key]: prefs[key] ? '' : (key === 'morning' ? '08:00' : '20:00') }).then(() => this.render());
         }
         else if (t.closest('[data-test]')) M.Alerts.sendTest();
+        else if (t.closest('[data-project]')) { P.haptic.tap(); UI.openProject(t.closest('[data-project]').dataset.project); }
+        else if (t.closest('[data-tour]')) { P.haptic.tap(); M.Phone.startTour(); }
         else if (t.closest('[data-reset]')) { P.haptic.tap(); confirmResetProgress().then(() => this.render()); }
         else if (t.closest('[data-perm]')) M.Alerts.requestPermissions().then(() => this.render());
         else if (t.closest('[data-theme]')) { P.haptic.tap(); window.MotionTheme.set(t.closest('[data-theme]').dataset.theme); M.Phone.applyTheme(); this.render(); }
@@ -442,8 +449,17 @@
         <div class="p-section"><h3><span>Appearance</span></h3></div>
         <div class="segs">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button type="button" class="${theme === v ? 'on' : ''}" data-theme="${v}">${l}</button>`).join('')}</div>
 
+        <div class="p-section"><h3><span>Works with</span></h3><span class="aside">on your laptop</span></div>
+        <div class="rows">${[usesRecall(data) && UI.SOURCES.recall, UI.SOURCES.valtr].filter(Boolean).map(src => {
+          const tag = src.repo ? `button class="row" data-project="${esc(src.repo)}"` : 'div class="row"';
+          return `<${tag}>${UI.sourceIcon(src, true)}<span class="r-main"><span class="r-title">${esc(src.label)}</span>
+            <span class="r-sub wrap">${esc(src.about)}</span></span>${src.repo ? icon('brand-github', 'chev') : ''}</${src.repo ? 'button' : 'div'}>`;
+        }).join('')}</div>
+
         <div class="p-section"><h3><span>Progress</span></h3></div>
         <div class="rows">
+          <button class="row" data-tour><span class="r-ic">${icon('map-route')}</span><span class="r-main"><span class="r-title">Show the tour</span>
+            <span class="r-sub">A quick walk through everything Motion does</span></span></button>
           <button class="row" data-reset><span class="r-ic" style="color:var(--red-ink)">${icon('refresh')}</span><span class="r-main"><span class="r-title">Reset progress</span>
             <span class="r-sub">Clears PP, level, streaks and history. Tasks stay.</span></span></button>
         </div>

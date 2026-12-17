@@ -20,8 +20,8 @@ test('lead and at-deadline alerts for upcoming tasks, none for overdue ones', ()
   assert.deepEqual(kinds(list), ['due@2/9:30', 'lead@2/16:00', 'due@2/17:00']);
   const lead = list.find(a => a.kind === 'lead');
   assert.equal(lead.title, 'Due in 1 hour: report');
-  assert.match(lead.body, /\+30 PP/); // an hour before is on time: no early bonus
-  assert.match(list.at(-1).body, /\+30 PP/);
+  assert.match(lead.body, /\+100 PP/); // an hour before is on time: no early bonus
+  assert.match(list.at(-1).body, /\+100 PP/);
 });
 
 test('lead time and the at-deadline switch follow the preferences', () => {
@@ -29,7 +29,7 @@ test('lead time and the at-deadline switch follow the preferences', () => {
   const list = A.buildSchedule(data, { leadMinutes: 120, atDeadline: false, morning: '', streak: '' }, NOW);
   assert.deepEqual(kinds(list), ['lead@2/15:00']);
   assert.equal(list[0].title, 'Due in 2 hours: report');
-  assert.match(list[0].body, /\+30 PP/); // 2 hours before is still on time
+  assert.match(list[0].body, /\+100 PP/); // 2 hours before is still on time
   assert.deepEqual(A.buildSchedule(data, { leadMinutes: 0, atDeadline: false, morning: '', streak: '' }, NOW), []);
 });
 
@@ -38,7 +38,7 @@ test('a reminder a day before still offers the early bonus', () => {
   const list = A.buildSchedule(data, { leadMinutes: 1440, atDeadline: false, morning: '', streak: '' }, NOW);
   assert.deepEqual(kinds(list), ['lead@2/17:00']);
   assert.equal(list[0].title, 'Due in 1 day: report');
-  assert.match(list[0].body, /\+45 PP/); // 30 ×1.5
+  assert.match(list[0].body, /\+150 PP/); // 100 ×1.5
 });
 
 test('tasks more than two weeks out are left for later', () => {
@@ -51,7 +51,7 @@ test('morning summary lists today’s tasks and PP', () => {
   const list = A.buildSchedule(data, { leadMinutes: 0, atDeadline: false, morning: '08:00', streak: '' }, NOW);
   // 8 AM today has passed, so only tomorrow's summary is scheduled
   assert.deepEqual(kinds(list), ['morning@3/8:00']);
-  assert.equal(list[0].body, '2 tasks due today, up to +135 PP. First up: a at 11:30 AM.');
+  assert.equal(list[0].body, '2 tasks due today, up to +300 PP. First up: a at 11:30 AM.');
 });
 
 test('streak reminder only when nothing is done today', () => {
