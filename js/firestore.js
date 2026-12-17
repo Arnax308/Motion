@@ -1,28 +1,26 @@
 /* ==========================================================================
    MOTION FIRESTORE TRANSPORT — Firebase REST calls, no SDK.
-   push(records) writes records with a server timestamp; pull(cursor) reads
-   everything written after the cursor, in server-time order.
+   push(records) writes the signed-in account's records with a server
+   timestamp; pull(cursor) reads everything written after the cursor, in
+   server-time order.
    ========================================================================== */
 
 (function (root) {
   const PAGE = 500;
 
-  // kv: { get(key) -> Promise<string|null>, set(key, value) -> Promise } for the auth tokens
-  function createFirestoreTransport(config, kv, fetchImpl) {
+  // auth: from Motion.Auth.createAuth. Each account's records live under users/<uid>, which
+  // the Firestore rules let only that account read or write.
+  function createFirestoreTransport(config, auth, fetchImpl) {
     const doFetch = fetchImpl || ((...args) => fetch(...args));
     const docsRoot = `projects/${config.projectId}/databases/(default)/documents`;
     const apiBase = `https://firestore.googleapis.com/v1/${docsRoot}`;
-    const spacePath = `spaces/${config.syncKey}`;
-    const tokenKey = `motion-auth-${config.projectId}`;
-    let auth = null;
 
-    async function request(url, body, form) {
+    async function request(url, body) {
+      const idToken = await auth.token();
       const res = await doFetch(url, {
         method: 'POST',
-        headers: form
-          ? { 'Content-Type': 'application/x-www-form-urlencoded' }
-          : Object.assign({ 'Content-Type': 'application/json' }, auth ? { Authorization: `Bearer ${auth.idToken}` } : {}),
-        body: form ? body : JSON.stringify(body)
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify(body)
       });
       const text = await res.text();
       let json = null;
@@ -37,30 +35,12 @@
       return json;
     }
 
-    // Anonymous sign-in, kept alive with the refresh token
-    async function ensureAuth() {
-      if (!auth) {
-        const saved = await kv.get(tokenKey);
-        if (saved) { try { auth = JSON.parse(saved); } catch (e) { auth = null; } }
-      }
-      if (auth && auth.expiresAt - Date.now() > 60 * 1000) return;
-
-      const prev = auth;
-      auth = null; // auth endpoints must not get the old bearer header
-      if (prev && prev.refreshToken) {
-        try {
-          const r = await request(`https://securetoken.googleapis.com/v1/token?key=${config.apiKey}`,
-            `grant_type=refresh_token&refresh_token=${encodeURIComponent(prev.refreshToken)}`, true);
-          auth = { idToken: r.id_token, refreshToken: r.refresh_token, expiresAt: Date.now() + Number(r.expires_in) * 1000 };
-        } catch (e) {
-          if (!e.status) throw e; // offline: try again later
-        }
-      }
-      if (!auth) {
-        const r = await request(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${config.apiKey}`, { returnSecureToken: true });
-        auth = { idToken: r.idToken, refreshToken: r.refreshToken, expiresAt: Date.now() + Number(r.expiresIn) * 1000 };
-      }
-      await kv.set(tokenKey, JSON.stringify(auth));
+    // The signed-in account's folder, read on every call so a sign-out mid-sync can't write
+    // one account's records into another's
+    async function spacePath() {
+      const who = await auth.current();
+      if (!who) throw ((root.Motion && root.Motion.Auth) || require('./auth.js')).signedOutError();
+      return `users/${who.uid}`;
     }
 
     function docId(key) {
@@ -69,10 +49,10 @@
 
     async function push(records) {
       if (!records.length) return;
-      await ensureAuth();
+      const space = await spacePath();
       const writes = records.map(r => ({
         update: {
-          name: `${docsRoot}/${spacePath}/records/${docId(r.key)}`,
+          name: `${docsRoot}/${space}/records/${docId(r.key)}`,
           fields: {
             key: { stringValue: r.key },
             json: { stringValue: r.json || '' },
@@ -88,7 +68,7 @@
 
     // cursor: { t: server timestamp, name: document name } of the last record seen, or null
     async function pull(cursor) {
-      await ensureAuth();
+      const space = await spacePath();
       const structuredQuery = {
         from: [{ collectionId: 'records' }],
         orderBy: [
@@ -103,7 +83,7 @@
           before: false
         };
       }
-      const rows = await request(`${apiBase}/${spacePath}:runQuery`, { structuredQuery });
+      const rows = await request(`${apiBase}/${space}:runQuery`, { structuredQuery });
       const docs = (rows || []).filter(r => r.document).map(r => r.document);
       const records = docs.map(d => ({
         key: d.fields.key.stringValue,

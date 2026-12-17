@@ -132,6 +132,11 @@
     // Pull the laptop's changes before the auto-miss so they don't fight
     await M.Sync.start(5000);
     M.Lifecycle.runAutoMiss();
+    // Offer an account once, the first time Motion opens with sync set up and nobody signed in
+    if (await M.Sync.shouldPrompt()) {
+      M.Sync.promptShown();
+      M.PhoneMe.openSignIn('sign-in');
+    }
     M.Mobile.init().catch(e => console.warn('Mobile setup failed:', e));
 
     // Keep due times fresh and catch tasks passing the auto-miss window

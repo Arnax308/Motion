@@ -24,12 +24,13 @@
       event: 'seed',
       details: {
         config: window.MotionSyncConfig || null,
+        signIn: await M.Sync.savedSignIn(),
         prefs: M.Alerts.getPrefs(),
         scheduled: lastScheduled,
         data: JSON.stringify({
           baseline_pp: data.baseline_pp, baseline_best_streak: data.baseline_best_streak,
           categories: data.categories, active_tasks: data.active_tasks, history: data.history,
-          sync: { cursor: data.sync.cursor, updated: data.sync.updated, tombstones: data.sync.tombstones, dirty: [] }
+          sync: { account: data.sync.account || null, cursor: data.sync.cursor, updated: data.sync.updated, tombstones: data.sync.tombstones, dirty: [] }
         })
       }
     }).catch(e => console.warn('Background runner unavailable:', e));
@@ -47,6 +48,8 @@
       M.Alerts.refreshPermission().then(() => M.Alerts.rescheduleSoon());
     });
     App.addListener('pause', () => seedRunner());
+    // Signing in or out changes whose data the runner may pull
+    M.Sync.onAccount(() => seedRunner());
     // Android back: the phone shell closes sheets and screens first, then the app goes to the background
     App.addListener('backButton', () => {
       if (!M.Phone.back()) App.minimizeApp();

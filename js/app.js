@@ -255,6 +255,11 @@
     // Pull the other device's changes first so the auto-miss doesn't fight them
     await M.Sync.start(5000);
     M.Lifecycle.runAutoMiss();
+    // Offer an account once, the first time Motion opens with sync set up and nobody signed in
+    if (await M.Sync.shouldPrompt()) {
+      M.Sync.promptShown();
+      M.Views.settings.openSignIn('sign-in');
+    }
     // Today's DSA revision task from Recall (desktop only; does nothing if Recall isn't running)
     if (M.Recall) M.Recall.start();
     // Password rotations from Valtr and assignments from Google Classroom (desktop only)

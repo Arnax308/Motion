@@ -230,15 +230,135 @@
     });
   }
 
+  // ACCOUNT — sign in, or make an account (mode 'sign-up'). Also opened on first launch.
+  function openSignIn(mode) {
+    let creating = mode === 'sign-up';
+    let busy = false;
+    const data = Store.get();
+    const status = M.Sync.status();
+    const hasLocal = data.active_tasks.length > 0 || data.history.length > 0;
+    const body = el(`<div>
+      <p class="f-hint" data-lead style="margin-top:0"></p>
+      <label class="f-label" for="signin-email">Email</label>
+      <input class="f-input" id="signin-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" data-email>
+      <label class="f-label" for="signin-password">Password</label>
+      <input class="f-input" id="signin-password" type="password" data-password>
+      <p class="f-error" data-err hidden></p>
+      <p class="f-hint" data-note hidden></p>
+      <button type="button" class="btn-text" data-switch style="margin-top:14px"></button>
+      <button type="button" class="btn-text" data-forgot>Forgot password?</button>
+    </div>`);
+    const foot = el(`<button class="btn-primary" data-go></button>`);
+    const $b = q => body.querySelector(q);
+    const showError = msg => { $b('[data-err]').textContent = msg; $b('[data-err]').hidden = !msg; if (msg) P.haptic.warn(); };
+    const showNote = msg => { $b('[data-note]').textContent = msg; $b('[data-note]').hidden = !msg; };
+    const s = P.sheet({ title: 'Sign in', body, foot, full: true, focus: '[data-email]' });
+
+    function refresh() {
+      s.el.querySelector('.sheet-head h2').textContent = creating ? 'Create your account' : 'Sign in';
+      $b('[data-lead]').textContent = creating
+        ? 'One account keeps your tasks, history and points the same on your phone and laptop.'
+        : status.reauth ? 'Sign in with the same account to carry on. A different account replaces what’s on this phone.'
+          : 'Use the account you made on your laptop or another phone.';
+      $b('[data-password]').setAttribute('autocomplete', creating ? 'new-password' : 'current-password');
+      $b('[data-password]').placeholder = creating ? 'At least 6 characters' : '';
+      $b('[data-switch]').textContent = creating ? 'Already have an account? Sign in' : 'New to Motion? Create an account';
+      $b('[data-forgot]').style.display = creating ? 'none' : '';
+      foot.innerHTML = `${icon(creating ? 'user-plus' : 'login')}${creating ? 'Create account' : 'Sign in'}`;
+      showNote(hasLocal && !data.sync.account ? 'The tasks and history on this phone will be added to the account.' : '');
+      $b('[data-err]').hidden = true;
+    }
+
+    async function submit() {
+      if (busy) return;
+      const email = $b('[data-email]').value.trim();
+      const password = $b('[data-password]').value;
+      if (!email) return showError('Enter your email.');
+      if (!password) return showError(creating ? 'Choose a password.' : 'Enter your password.');
+      busy = true;
+      foot.disabled = true;
+      $b('[data-err]').hidden = true;
+      try {
+        const who = await M.Sync.signIn(email, password, { create: creating });
+        P.haptic.success();
+        s.close();
+        P.snack({ title: creating ? 'Account created' : 'Signed in', body: `${who.email} · syncing now`, icon: 'cloud-check' });
+      } catch (err) {
+        showError(err.message || String(err));
+      } finally {
+        busy = false;
+        foot.disabled = false;
+      }
+    }
+
+    foot.addEventListener('click', submit);
+    $b('[data-password]').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    $b('[data-email]').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $b('[data-password]').focus(); } });
+    $b('[data-switch]').addEventListener('click', () => { P.haptic.tap(); creating = !creating; refresh(); });
+    $b('[data-forgot]').addEventListener('click', async () => {
+      const email = $b('[data-email]').value.trim();
+      if (!email) { showError('Enter your email first, then tap Forgot password.'); $b('[data-email]').focus(); return; }
+      try {
+        await M.Sync.sendPasswordReset(email);
+        $b('[data-err]').hidden = true;
+        showNote(`If there’s an account for ${email}, an email to reset its password is on its way.`);
+      } catch (err) {
+        showError(err.message || String(err));
+      }
+    });
+    refresh();
+    return s;
+  }
+
+  async function confirmSignOut() {
+    const pending = await M.Sync.flush();
+    const ok = await P.confirmSheet({
+      title: 'Sign out?',
+      html: pending
+        ? `<b>${pending} change${pending === 1 ? ' hasn’t' : 's haven’t'} uploaded yet</b> and will be lost. Get online and sync first to keep ${pending === 1 ? 'it' : 'them'}.<br><br>Your tasks and history are removed from this phone. Everything that synced stays in your account.`
+        : 'Your tasks and history are removed from this phone. They stay in your account and come back when you sign in again.',
+      confirmLabel: 'Sign out', danger: true
+    });
+    if (!ok) return;
+    await M.Sync.signOut();
+    P.snack({ title: 'Signed out', body: 'This phone is back to a fresh start.', icon: 'logout' });
+  }
+
   // SETTINGS (pushed)
   const LEADS = [[0, 'Off'], [15, '15m'], [30, '30m'], [60, '1h'], [120, '2h']];
+
+  function accountRows(s, d, data) {
+    const row = (attrs, ic, title, sub, extra) => `<button class="row" ${attrs}><span class="r-ic">${icon(ic)}</span><span class="r-main"><span class="r-title">${title}</span><span class="r-sub">${sub}</span></span>${extra || ''}</button>`;
+    if (s.state === 'off') {
+      return `<div class="rows"><div class="row"><span class="r-ic">${icon('cloud-off')}</span><span class="r-main"><span class="r-title">Sync not set up</span>
+        <span class="r-sub">Add your Firebase details to js/sync-config.js and rebuild.</span></span></div></div>`;
+    }
+    if (s.state === 'signed-out') {
+      return `<div class="rows">
+          <div class="row"><span class="r-ic">${icon('cloud')}</span><span class="r-main"><span class="r-title"><span class="sync-dot ${d.tone}"></span> ${esc(d.label)}</span>
+            <span class="r-sub">${s.reauth ? 'Your data is still on this phone' : 'For now, everything stays on this phone.'}</span></span></div>
+          ${row('data-signin="sign-in"', 'login', s.reauth ? 'Sign in again' : 'Sign in', s.reauth ? 'Maybe the password was changed' : 'Use the account from your laptop', icon('chevron-right', 'chev'))}
+          ${s.reauth ? '' : row('data-signin="sign-up"', 'user-plus', 'Create account', 'Keep phone and laptop in step', icon('chevron-right', 'chev'))}
+        </div>`;
+    }
+    const who = M.Sync.account();
+    return `<div class="rows">
+        <div class="row"><span class="r-ic">${icon('user-circle')}</span><span class="r-main"><span class="r-title">${esc(who.email)}</span><span class="r-sub">Signed in</span></span></div>
+        <div class="row"><span class="r-ic">${icon('cloud')}</span><span class="r-main"><span class="r-title"><span class="sync-dot ${d.tone}"></span> ${esc(d.label)}</span>
+          <span class="r-sub">${s.error ? esc(s.error) : `${data.sync.dirty.length} change${data.sync.dirty.length === 1 ? '' : 's'} waiting to upload`}</span></span></div>
+        ${row('data-syncnow', 'refresh', 'Sync now', 'Also: pull down on Home or Tasks')}
+        <button class="row" data-signout><span class="r-ic" style="color:var(--red-ink)">${icon('logout')}</span><span class="r-main"><span class="r-title" style="color:var(--red-ink)">Sign out</span><span class="r-sub">Removes your data from this phone</span></span></button>
+      </div>`;
+  }
 
   const settings = {
     init(root) {
       this.root = root;
       root.addEventListener('click', e => {
         const t = e.target;
-        if (t.closest('[data-syncnow]')) { P.haptic.tap(); M.Sync.syncNow().then(() => this.render()); this.render(); }
+        if (t.closest('[data-signin]')) { P.haptic.tap(); openSignIn(t.closest('[data-signin]').dataset.signin); }
+        else if (t.closest('[data-signout]')) { P.haptic.tap(); confirmSignOut(); }
+        else if (t.closest('[data-syncnow]')) { P.haptic.tap(); M.Sync.syncNow().then(() => this.render()); this.render(); }
         else if (t.closest('[data-lead]')) { P.haptic.tap(); M.Alerts.setPrefs({ leadMinutes: Number(t.closest('[data-lead]').dataset.lead) }).then(() => this.render()); }
         else if (t.closest('[data-due]')) { P.haptic.tap(); M.Alerts.setPrefs({ atDeadline: !M.Alerts.getPrefs().atDeadline }).then(() => this.render()); }
         else if (t.closest('[data-toggle-time]')) {
@@ -270,12 +390,8 @@
           <button class="switch ${prefs[key] ? 'on' : ''}" data-toggle-time="${key}" role="switch" aria-checked="${!!prefs[key]}" aria-label="${label}"></button>
         </div>`;
       this.root.innerHTML = `${topbar('Settings')}
-        <div class="p-section" style="margin-top:8px"><h3><span>Sync</span></h3></div>
-        <div class="rows">
-          <div class="row"><span class="r-ic">${icon('cloud')}</span><span class="r-main"><span class="r-title"><span class="sync-dot ${d.tone}"></span> ${esc(d.label)}</span>
-            <span class="r-sub">${s.state === 'off' ? 'Add your Firebase details to js/sync-config.js and rebuild.' : s.error ? esc(s.error) : `${data.sync.dirty.length} change${data.sync.dirty.length === 1 ? '' : 's'} waiting to upload`}</span></span></div>
-          ${s.state !== 'off' ? `<button class="row" data-syncnow><span class="r-ic">${icon('refresh')}</span><span class="r-main"><span class="r-title">Sync now</span><span class="r-sub">Also: pull down on Home or Tasks</span></span></button>` : ''}
-        </div>
+        <div class="p-section" style="margin-top:8px"><h3><span>Account and sync</span></h3></div>
+        ${accountRows(s, d, data)}
 
         <div class="p-section"><h3><span>Alerts</span></h3>${Platform.isNative ? '' : '<span class="aside">phone app only</span>'}</div>
         ${perm.ok ? '' : `<div class="rows" style="margin-bottom:10px"><button class="row" data-perm><span class="r-ic" style="color:var(--gold)">${icon('alert-triangle')}</span>
@@ -297,5 +413,5 @@
     }
   };
 
-  M.PhoneMe = { me, screens: { history, categories, settings } };
+  M.PhoneMe = { me, openSignIn, screens: { history, categories, settings } };
 })();

@@ -1,6 +1,6 @@
 {
   "name": "motion-app",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Motion - The Ultimate Lock-In App (Command Center Edition)",
   "main": "main.js",
   "scripts": {
@@ -10,7 +10,8 @@
     "setup:android": "node scripts/setup-android.js",
     "mobile:build": "node scripts/mobile-build.js",
     "mobile:install": "adb install -r dist/Motion.apk",
-    "dist:win": "node scripts/ensure-config.js && electron-builder --win"
+    "dist:win": "node scripts/ensure-config.js && electron-builder --win",
+    "release": "node scripts/release.js"
   },
   "keywords": [
     "productivity",

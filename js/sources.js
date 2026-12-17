@@ -44,7 +44,7 @@
       M.UI.toast({
         title: out.added.length === 1 ? out.added[0].title : `${out.added.length} new tasks from ${what}`,
         body: out.added.length === 1 ? `New task from ${what}` : out.added.map(t => t.title).join(' · '),
-        icon: what === 'Valtr' ? 'key' : 'school', duration: 6000
+        icon: what === 'Cipher' ? 'key' : 'school', duration: 6000
       });
     }
     for (const r of out.completed) {
@@ -57,9 +57,9 @@
     if (busy.valtr || !window.api || !window.api.valtrRotation) return;
     busy.valtr = true;
     try {
-      const file = await window.api.valtrRotation(); // null until Valtr has written one
+      const file = await window.api.valtrRotation(); // null until Cipher has written one
       state.valtr = { at: new Date(), found: !!file, count: file ? ValtrCore.items(file).length : 0 };
-      if (file) announce(apply('valtr', (d, s) => ValtrCore.reconcile(d, file, { seen: s })), 'Valtr');
+      if (file) announce(apply('valtr', (d, s) => ValtrCore.reconcile(d, file, { seen: s })), 'Cipher');
     } catch (e) {
       console.warn('Valtr check failed:', e);
     } finally {

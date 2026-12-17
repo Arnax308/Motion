@@ -256,3 +256,71 @@ test('syncing again with nothing new changes nothing and pushes nothing', async 
   assert.equal(JSON.stringify(laptop.data.active_tasks), before);
   assert.equal(laptop.engine.status().state, 'synced');
 });
+
+// Accounts: signing in on a device that already has data uploads all of it
+function signIn(device, uid, opts) {
+  return Core.joinAccount(device.data, uid, opts);
+}
+
+test('signing in on a laptop with data uploads everything, and a new phone signing in gets it', async () => {
+  const server = fakeServer(3);
+  const laptop = makeDevice(server, {
+    total_pp: 960, baseline_pp: 900, baseline_best_streak: 4, categories: [cat],
+    active_tasks: [task('t1')],
+    history: [{ id: 'h1', status: 'completed', pp_earned: 60, completion_time: new Date(2026, 9, 1).toISOString() }]
+  });
+  // It synced to the old shared space before: nothing is waiting to upload and its cursor is old
+  laptop.data.sync.dirty = [];
+  laptop.data.sync.fresh = false;
+  laptop.data.sync.cursor = { t: 99, name: 'spaces/old/records/x' };
+
+  assert.equal(signIn(laptop, 'uid1', { created: true }), true);
+  assert.equal(laptop.data.sync.cursor, null);
+  assert.deepEqual(laptop.data.sync.dirty.slice().sort(), ['cat:cat-work', 'hist:h1', 'meta:baseline', 'task:t1']);
+  await laptop.sync();
+
+  const phone = makeDevice(server, {
+    total_pp: 0, baseline_pp: 0, baseline_best_streak: 0, active_tasks: [], history: [],
+    categories: [{ id: 'dev', name: 'Development' }]
+  }, { fresh: true });
+  signIn(phone, 'uid1');
+  assert.deepEqual(phone.data.sync.dirty, [], 'a fresh phone uploads nothing');
+  await phone.sync();
+  assert.deepEqual(phone.data.categories.map(c => c.id), ['cat-work']);
+  assert.equal(phone.data.total_pp, 960);
+  assertConverged(laptop, phone);
+});
+
+test('two devices that both had data before accounts merge when they sign in', async () => {
+  const server = fakeServer(2);
+  const laptop = makeDevice(server, { total_pp: 0, baseline_pp: 0, categories: [cat], active_tasks: [task('a')], history: [] });
+  const phone = makeDevice(server, { total_pp: 0, baseline_pp: 0, categories: [cat], active_tasks: [task('b')], history: [] });
+  signIn(laptop, 'uid1', { created: true });
+  signIn(phone, 'uid1');
+  await syncBoth(laptop, phone);
+  assert.deepEqual(laptop.tasks(), ['a', 'b']);
+  assertConverged(laptop, phone);
+});
+
+test('a new account made on a fresh install keeps its starter categories', async () => {
+  const server = fakeServer(5);
+  const laptop = makeDevice(server, {
+    total_pp: 0, baseline_pp: 0, baseline_best_streak: 0, active_tasks: [], history: [],
+    categories: [{ id: 'dev', name: 'Development' }, { id: 'study', name: 'Study' }]
+  }, { fresh: true });
+  signIn(laptop, 'uid1', { created: true });
+  await laptop.sync();
+  assert.equal(laptop.data.sync.fresh, false);
+  assert.ok(server.docs.has('cat:dev') && server.docs.has('cat:study'));
+});
+
+test('signing in again as the same account carries on where it left off', async () => {
+  const server = fakeServer(5);
+  const laptop = makeDevice(server, { total_pp: 0, baseline_pp: 0, categories: [cat], active_tasks: [task('a')], history: [] });
+  signIn(laptop, 'uid1', { created: true });
+  await laptop.sync();
+  const cursor = laptop.data.sync.cursor;
+  assert.equal(signIn(laptop, 'uid1'), false);
+  assert.deepEqual(laptop.data.sync.cursor, cursor);
+  assert.deepEqual(laptop.data.sync.dirty, []);
+});

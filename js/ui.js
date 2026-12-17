@@ -408,7 +408,7 @@
   // CONNECTED APPS: where a task came from, and opening its page
   const SOURCES = {
     recall: { label: 'Recall', icon: 'brain', open: 'Open in Recall' },
-    valtr: { label: 'Valtr', icon: 'key', open: 'Open in Valtr' },
+    valtr: { label: 'Cipher', icon: 'key', open: 'Open in Cipher' },
     classroom: { label: 'Classroom', icon: 'school', open: 'Open in Classroom' }
   };
 

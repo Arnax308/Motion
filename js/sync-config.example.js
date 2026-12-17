@@ -1,9 +1,8 @@
-// Copy this file to js/sync-config.js (which is gitignored) and fill it in to turn on sync.
-// apiKey and projectId come from Firebase: Project settings → Your apps → Web app.
-// syncKey is a long random secret shared by your devices; generate one with:
-//   node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+// Copy this file to js/sync-config.js (which is gitignored) and fill it in to turn on accounts
+// and sync. Both values come from Firebase: Project settings → Your apps → Web app.
+// They identify your Firebase project and aren't secret; each person's data is protected by
+// their own sign-in and the Firestore rules in the README.
 window.MotionSyncConfig = {
   apiKey: 'AIza...',
-  projectId: 'your-project-id',
-  syncKey: 'paste-a-48-character-random-hex-string-here'
+  projectId: 'your-project-id'
 };

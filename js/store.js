@@ -263,8 +263,21 @@
     return changed;
   }
 
+  // Back to a new install's data (signing out): the starter categories, no tasks or history,
+  // ready to take the next account's data on its first sync
+  async function reset() {
+    data = migrate(null);
+    SyncCore.ensureSyncState(data);
+    data.sync.fresh = true;
+    undoStack = [];
+    await save();
+    emit();
+    return data;
+  }
+
   window.Motion.Store = {
     load,
+    reset,
     mutate,
     undo,
     canUndo: () => undoStack.length > 0,

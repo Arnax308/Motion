@@ -26,21 +26,43 @@ function rotation(passwords) {
 
 // ------------------------------------------------------------------ Valtr
 
-test('Valtr: a password due within a week becomes a task in Lifestyle; later ones wait', () => {
+test('Valtr: a password due within 15 days becomes a task in Lifestyle; later ones wait', () => {
   const data = makeData();
   const file = rotation([
     { id: 1, site: 'github.com', changed: '2026-09-17', due: '2026-12-16' },
-    { id: 2, site: 'bank.example', changed: '2026-12-01', due: '2027-03-01' }
+    { id: 2, site: 'bank.example', changed: '2026-12-01', due: '2027-03-01' },
+    { id: 4, site: 'in16.example', changed: '2026-09-27', due: '2026-12-27' } // 16 days out
   ]);
+  assert.equal(V.LEAD_DAYS, 15);
   const out = V.reconcile(data, file, { now: NOW, seen: new Set() });
   assert.equal(out.added.length, 1);
   const t = data.active_tasks[0];
   assert.equal(t.id, 'valtr-1-2026-09-17');
   assert.equal(t.title, 'Change your github.com password');
   assert.equal(t.category, 'Lifestyle');
-  assert.equal(t.description, 'Valtr: due for rotation in 5 days.');
+  assert.equal(t.description, 'Cipher: due for rotation in 5 days.');
   assert.equal(new Date(t.deadline).getTime(), new Date(2026, 11, 16, 21).getTime());
   assert.equal(V.reconcile(data, file, { now: NOW, seen: new Set(['1-2026-09-17']) }).changed, false);
+});
+
+test('Valtr: a password 15 days from rotation gets a task the day it enters the window', () => {
+  const data = makeData();
+  const file = rotation([{ id: 5, site: 'in15.example', changed: '2026-09-26', due: '2026-12-26' }]);
+  const out = V.reconcile(data, file, { now: NOW, seen: new Set() });
+  assert.equal(out.added.length, 1);
+  assert.equal(out.added[0].description, 'Cipher: due for rotation in 15 days.');
+  assert.equal(new Date(out.added[0].deadline).getTime(), new Date(2026, 11, 26, 21).getTime());
+});
+
+test('Valtr: a login marked "don\'t care" drops out of rotation.json, and its open task goes away', () => {
+  const data = makeData();
+  const seen = new Set();
+  V.reconcile(data, rotation([{ id: 1, site: 'old-forum.example', changed: '2026-09-17', due: '2026-12-16' }]), { now: NOW, seen });
+  assert.equal(data.active_tasks.length, 1);
+  const out = V.reconcile(data, rotation([]), { now: NOW, seen });
+  assert.deepEqual(out.deleted.map(t => t.id), ['valtr-1-2026-09-17']);
+  assert.equal(out.completed.length, 0);
+  assert.equal(data.active_tasks.length, 0);
 });
 
 test('Valtr: changing the password completes the task; deleting it or a longer period removes it', () => {
@@ -256,18 +278,18 @@ test('Sources: a title or note you edited is kept; the fields you left alone sti
 
 test('Sources: a task from before source fields existed follows once, then keeps your later edits', () => {
   const data = makeData();
-  data.active_tasks.push({ id: 'valtr-1-2026-09-01', title: 'Change your github.com password', description: 'Valtr: due for rotation in 5 days.',
+  data.active_tasks.push({ id: 'valtr-1-2026-09-01', title: 'Change your github.com password', description: 'Cipher: due for rotation in 5 days.',
     category: 'Lifestyle', severity: 'med', base_pp: 40, deadline: NOW.toISOString(), source: 'valtr' });
   const file = rotation([{ id: 1, site: 'github.com', changed: '2026-09-01', due: '2026-12-15' }]);
   V.reconcile(data, file, { now: NOW, seen: new Set(['1-2026-09-01']) });
   const t = data.active_tasks[0];
-  assert.equal(t.description, 'Valtr: due for rotation in 4 days.');
-  assert.equal(t.source_description, 'Valtr: due for rotation in 4 days.');
+  assert.equal(t.description, 'Cipher: due for rotation in 4 days.');
+  assert.equal(t.source_description, 'Cipher: due for rotation in 4 days.');
   assert.equal(t.miss_pp, V.MISS_PP);
   t.description = 'Use the passkey this time';
   V.reconcile(data, file, { now: new Date(2026, 11, 12, 10), seen: new Set(['1-2026-09-01']) });
   assert.equal(t.description, 'Use the passkey this time');
-  assert.equal(t.source_description, 'Valtr: due for rotation in 3 days.');
+  assert.equal(t.source_description, 'Cipher: due for rotation in 3 days.');
 });
 
 test('Recall: your title edit survives new numbers and completion; the review page is the link', () => {
