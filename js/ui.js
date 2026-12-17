@@ -406,14 +406,41 @@
   }
 
   // CONNECTED APPS: where a task came from, and opening its page
+  // The apps Motion takes tasks from. `repo` is where to get the app, if it's public.
   const SOURCES = {
-    recall: { label: 'Recall', icon: 'brain', open: 'Open in Recall' },
-    valtr: { label: 'Cipher', icon: 'key', open: 'Open in Cipher' },
-    classroom: { label: 'Classroom', icon: 'school', open: 'Open in Classroom' }
+    recall: {
+      key: 'recall', label: 'Recall', icon: 'brain', open: 'Open in Recall', repo: null,
+      about: 'DSA revision with spaced repetition: log the problems you solve and revise them before you forget.'
+    },
+    valtr: {
+      key: 'cipher', label: 'Cipher', icon: 'shield-lock', open: 'Open in Cipher', repo: 'https://github.com/Arnax308/Cipher',
+      about: 'A local-first, ML-powered password manager that reminds you when a password is due for rotation.'
+    },
+    classroom: { key: 'classroom', label: 'Classroom', icon: 'school', open: 'Open in Classroom', repo: null, about: '' }
   };
 
   function sourceOf(task) {
     return (task && SOURCES[task.source]) || null;
+  }
+
+  // The app's icon on its own colour: `tile` for a square badge, otherwise just the coloured glyph
+  function sourceIcon(src, tile) {
+    if (typeof src === 'string') src = SOURCES[src];
+    if (!src) return '';
+    return tile ? `<span class="src-tile src-${src.key}" aria-hidden="true">${icon(src.icon)}</span>` : icon(src.icon, `src-glyph src-${src.key}`);
+  }
+
+  // Opens one of the project pages above in the browser (the laptop's main process allows only these)
+  function openProject(url) {
+    if (window.api && window.api.openExternal) return window.api.openExternal(url);
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return Promise.resolve(true);
   }
 
   // The task's page, if this device can open it: the laptop asks the main process (which
@@ -619,7 +646,7 @@
   const fx = { bindPress, burst, win, lose, flash, rain, dayCleared, calm };
 
   M.UI = {
-    esc, icon, el, fx, sourceOf, sourceLink, openSource,
+    esc, icon, el, fx, sourceOf, sourceLink, openSource, sourceIcon, openProject, SOURCES,
     fmtNum, fmtTime, fmtDay, fmtShortDate, fmtMonth, fmtDuration, fmtSigned, toHHMM, tierOf, ppTag,
     popover, closePopover, menu, dialog, confirm, closeTop, isLayerOpen,
     toast, whenPicker, defaultDue

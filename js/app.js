@@ -237,6 +237,32 @@
     });
   }
 
+  // FIRST-RUN TOUR
+  function tourSteps() {
+    const E = Engine;
+    const quick = () => $('[data-quick]');
+    const openQuick = open => { const f = quick(); if (f) f.classList.toggle('open', open); };
+    const caps = E.SEVERITY_ORDER.map(k => `<li><b>${E.SEVERITY[k].label}</b>: up to ${E.SEVERITY[k].cap} PP</li>`).join('');
+    return [
+      { icon: 'bolt', title: 'Welcome to Motion', text: 'Motion turns your to-do list into a game: finish tasks to earn points (PP), climb levels and keep a streak going. This quick tour shows you around.', before: () => { navigate('today'); openQuick(false); } },
+      { target: '[data-quick]', icon: 'circle-plus', title: 'Add a task', text: 'Type what needs doing and press Enter. The chips underneath set its category, priority, due time, base PP, repeat and a note.', before: () => openQuick(true) },
+      { target: '.quick-chips', icon: 'flag-3', title: 'Priority caps the PP', html: `Choose a priority, then give the task as much base PP as it’s worth, up to that priority’s limit:<ul>${caps}</ul>`, before: () => openQuick(true) },
+      { icon: 'clock-bolt', title: 'Beat the deadline', html: `<ul><li>Done <b>${E.EARLY_HOURS} hours or more early</b>: ×${E.EARLY_BONUS} PP</li><li>Done on time: the full base PP</li><li>Done late: half</li><li>Rescheduled: half</li></ul><br>Missing a task <b>costs as much PP as it could have earned</b>. Tasks still open ${E.AUTO_MISS_HOURS} hours after the deadline are marked missed for you.`, before: () => openQuick(false) },
+      { target: '[data-player]', icon: 'arrow-big-up-lines', title: 'Levels and titles', text: `PP builds your level, and every level takes more PP than the one before. Climb through ${E.TITLE_BANDS.length} titles, from ${E.TITLE_BANDS[0].title} to ${E.TITLE_BANDS[E.TITLE_BANDS.length - 1].title}. Finish something every day to grow your streak.` },
+      { target: '[data-page="history"]', icon: 'history', title: 'History and undo', text: `Everything you complete, miss or defer is logged here. Ticked something by mistake? Undo anything from the last ${E.UNDO_DAYS} days and the task goes back on your list.` },
+      { target: '[data-page="stats"]', icon: 'chart-dots-3', title: 'Stats', text: 'See how much PP you earn each day, your completion rate, your best days and how each category is going.' },
+      { target: '[data-page="settings"]', icon: 'settings', title: 'Settings', text: 'Sign in to sync with your phone, set category weights (they multiply PP), connect other apps, reset your progress, or watch this tour again.' },
+      { icon: 'rocket', title: 'You’re all set', text: 'Add your first task and finish it a day early for the bonus. Good luck!' }
+    ];
+  }
+
+  async function startTour(force) {
+    if (force) await M.Tour.start(tourSteps());
+    else await M.Tour.startIfNew(tourSteps());
+    const f = $('[data-quick]');
+    if (f) f.classList.remove('open');
+  }
+
   // INIT
   async function init() {
     await Store.load();
@@ -255,6 +281,8 @@
     // Pull the other device's changes first so the auto-miss doesn't fight them
     await M.Sync.start(5000);
     M.Lifecycle.runAutoMiss();
+    // The tour, the first time Motion opens, then the offer of an account
+    await startTour(false);
     // Offer an account once, the first time Motion opens with sync set up and nobody signed in
     if (await M.Sync.shouldPrompt()) {
       M.Sync.promptShown();
@@ -272,6 +300,6 @@
     }, 60 * 1000);
   }
 
-  M.App = { navigate, setCategory, setLayout, renderRail, celebrateLevel };
+  M.App = { navigate, setCategory, setLayout, renderRail, celebrateLevel, startTour: () => startTour(true) };
   document.addEventListener('DOMContentLoaded', init);
 })();

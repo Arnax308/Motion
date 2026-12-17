@@ -18,13 +18,17 @@ const RECALL_STATUS_URL = (() => {
   }
 })();
 
-// Pages a task's Open action may show in your browser: Recall's own pages (on this machine,
-// at its usual port or RECALL_URL's) and Google Classroom. Nothing else is opened.
+// The GitHub pages of the apps Motion connects to (Settings › Connections links to them)
+const PROJECT_PAGES = new Set(['/Arnax308/Cipher', '/Arnax308/Recall', '/Arnax308/Motion']);
+
+// Pages Motion may show in your browser: Recall's own pages (on this machine, at its usual port
+// or RECALL_URL's), Google Classroom, and the project pages above. Nothing else is opened.
 function isOpenable(raw) {
   let u;
   try { u = new URL(raw); } catch (e) { return false; }
   if (u.username || u.password) return false;
   if (u.protocol === 'https:' && u.hostname === 'classroom.google.com' && !u.port) return true;
+  if (u.protocol === 'https:' && u.hostname === 'github.com' && !u.port && !u.search && PROJECT_PAGES.has(u.pathname.replace(/\/$/, ''))) return true;
   const recallPorts = new Set(['8000', new URL(RECALL_STATUS_URL).port || '80']);
   return u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname) && recallPorts.has(u.port || '80');
 }

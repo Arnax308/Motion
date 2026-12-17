@@ -37,6 +37,10 @@
         classroomAction(btn.dataset.act.slice('classroom-'.length));
       } else if (btn.dataset.act === 'valtr-check') {
         M.Sources.checkValtr();
+      } else if (btn.dataset.act === 'project') {
+        UI.openProject(btn.dataset.url);
+      } else if (btn.dataset.act === 'tour') {
+        M.App.startTour();
       } else if (btn.dataset.act === 'reset-progress') {
         confirmResetProgress();
       } else if (btn.dataset.act === 'toggle-due') {
@@ -84,6 +88,18 @@
 
   const ago = d => d ? new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
 
+  // One of your other apps: its icon, what it does, how it's connected, and where to get it
+  function appRow(src, line, connected) {
+    const get = src.repo
+      ? `<button class="btn btn-sm" data-act="project" data-url="${esc(src.repo)}" title="${esc(src.repo)}">${icon('brand-github')}${connected ? 'GitHub' : 'Get it on GitHub'}</button>`
+      : '';
+    return `<div class="settings-row conn-app">
+      ${UI.sourceIcon(src, true)}
+      <span class="conn-main"><span class="conn-name">${esc(src.label)}</span><span class="conn-about">${esc(src.about)}</span></span>
+      <span class="muted conn-state">${line}</span>${get}
+    </div>`;
+  }
+
   function connectionsCard() {
     if (!M.Sources || !M.Sources.available()) return '';
     const st = M.Sources.status();
@@ -91,23 +107,23 @@
     const v = st.valtr;
     const c = classroom || { configured: false, signedIn: false };
     const cs = st.classroom;
-    const recallLine = r ? (r.needed ? `${esc(r.title)}${r.finished ? ' · done' : ''}` : 'Nothing to revise today')
-      : 'Not connected';
+    // Recall is only shown once it's running on this laptop
+    const recallLine = r ? (r.needed ? `${esc(r.title)}${r.finished ? ' · done' : ''}` : 'Nothing to revise today') : '';
     const valtrLine = !v.at ? 'Checking…' : !v.found ? 'Not connected'
       : v.count ? `${v.count} password${v.count === 1 ? '' : 's'} due for rotation within ${M.ValtrCore.LEAD_DAYS} days` : `No password is due for rotation in the next ${M.ValtrCore.LEAD_DAYS} days`;
     let classroomBody;
     if (!c.configured) {
-      classroomBody = `<div class="settings-row"><span>${icon('school')} Google Classroom</span>
+      classroomBody = `<div class="settings-row"><span class="conn-label">${UI.sourceIcon('classroom', true)}Google Classroom</span>
           <button class="btn btn-sm" data-act="classroom-pick" ${classroomBusy ? 'disabled' : ''}>${icon('file-upload')}Choose OAuth client…</button></div>
         <p class="field-hint">To connect, Motion needs your own Google Cloud OAuth client (type <b>Desktop app</b>, with the Classroom API turned on). Download its JSON from Google Cloud › Credentials and choose it here.</p>`;
     } else if (!c.signedIn) {
-      classroomBody = `<div class="settings-row"><span>${icon('school')} Google Classroom</span>
+      classroomBody = `<div class="settings-row"><span class="conn-label">${UI.sourceIcon('classroom', true)}Google Classroom</span>
           <span class="grow"></span>
           <button class="btn btn-sm" data-act="classroom-pick" ${classroomBusy ? 'disabled' : ''}>Change client…</button>
           <button class="btn btn-sm btn-primary" data-act="classroom-sign-in" ${classroomBusy ? 'disabled' : ''}>${icon('brand-google')}${c.signingIn || classroomBusy ? 'Waiting for the browser…' : 'Sign in'}</button></div>
         <p class="field-hint">Opens Google in your browser. Motion asks for read-only access to your classes and your own coursework.</p>`;
     } else {
-      classroomBody = `<div class="settings-row"><span>${icon('school')} Google Classroom</span>
+      classroomBody = `<div class="settings-row"><span class="conn-label">${UI.sourceIcon('classroom', true)}Google Classroom</span>
           <span class="grow"></span>
           <button class="btn btn-sm" data-act="classroom-refresh" ${classroomBusy ? 'disabled' : ''}>${icon('refresh')}Check now</button>
           <button class="btn btn-sm" data-act="classroom-sign-out" ${classroomBusy ? 'disabled' : ''}>Sign out</button></div>
@@ -117,9 +133,9 @@
     const err = c.error || cs.error;
     return `<div class="card settings-card">
       <div class="card-h">Connections</div>
-      <p class="field-hint">Optional. If you use Recall, Cipher or Google Classroom on this laptop, Motion turns them into tasks. Without them, Motion works just the same.</p>
-      <div class="settings-row"><span>${icon('brain')} Recall</span><span class="muted conn-state">${recallLine}</span></div>
-      <div class="settings-row"><span>${icon('key')} Cipher</span><span class="muted conn-state">${valtrLine}</span></div>
+      <p class="field-hint">Optional. If you use ${r ? 'Recall, ' : ''}Cipher or Google Classroom on this laptop, Motion turns them into tasks. Without them, Motion works just the same.</p>
+      ${r ? appRow(UI.SOURCES.recall, recallLine, true) : ''}
+      ${appRow(UI.SOURCES.valtr, valtrLine, !!v.found)}
       ${v.found ? '<p class="field-hint">Cipher shares only site names and rotation dates, never usernames or passwords. Task titles sync to your phone through your account.</p>' : ''}
       ${classroomBody}
       ${err ? `<p class="field-error">${esc(err)}</p>` : ''}
@@ -287,7 +303,7 @@
     const data = M.Store.get();
     const lp = M.Engine.levelProgress(data.total_pp);
     return `<div class="card settings-card">
-      <div class="card-h">Progress</div>
+      <div class="card-h">Progress<button class="btn btn-sm" data-act="tour">${icon('map-route')}Show the tour</button></div>
       <div class="settings-row"><span>Level ${lp.level} · ${esc(lp.title)} · ${UI.fmtNum(data.total_pp)} PP · ${UI.fmtNum(data.history.length)} history ${data.history.length === 1 ? 'entry' : 'entries'}</span>
         <button class="btn btn-sm btn-danger" data-act="reset-progress">${icon('refresh')}Reset progress</button></div>
       <p class="field-hint">Clears your PP, level, streaks and history on every device you’re signed in on. Your tasks and categories stay.</p>

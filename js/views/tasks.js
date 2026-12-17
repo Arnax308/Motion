@@ -31,6 +31,7 @@
     qa = {
       category: keep || (cats[0] ? cats[0].name : ''),
       severity: 'med',
+      base: Engine.SEVERITY.med.cap,
       due: UI.defaultDue(),
       recurring: 'none',
       note: ''
@@ -38,7 +39,7 @@
   }
 
   function quickTask() {
-    return { deadline: qa.due, severity: qa.severity, category: qa.category };
+    return { deadline: qa.due, base_pp: qa.base, severity: qa.severity, category: qa.category };
   }
 
   // LAYOUT
@@ -56,6 +57,7 @@
           <button type="button" class="chip" data-chip="category"></button>
           <button type="button" class="chip" data-chip="severity"></button>
           <button type="button" class="chip" data-chip="due"></button>
+          <button type="button" class="chip" data-chip="base"></button>
           <button type="button" class="chip" data-chip="repeat"></button>
           <button type="button" class="chip" data-chip="note"></button>
           <span class="quick-est"><small>Up to</small><span data-est></span><button type="submit" class="btn btn-primary btn-sm">Add</button></span>
@@ -87,10 +89,12 @@
       ? `<span class="dot" style="background:${esc(cat.color)}"></span>${esc(cat.name)} · ${cat.weight}×`
       : `${icon('tag')}No category`;
     chip('category').classList.add('set');
-    chip('severity').innerHTML = `${icon('flag-3')}${sev.label} · ${sev.cap} PP`;
+    chip('severity').innerHTML = `${icon('flag-3')}${sev.label}`;
     chip('severity').classList.toggle('set', qa.severity !== 'med');
     chip('due').innerHTML = `${icon('calendar')}${dueChipLabel(qa.due)}`;
     chip('due').classList.add('set');
+    chip('base').innerHTML = `${icon('coin')}${UI.fmtNum(qa.base)} base`;
+    chip('base').classList.toggle('set', qa.base !== sev.cap);
     chip('repeat').innerHTML = `${icon('repeat')}${REPEAT_LABELS[qa.recurring]}`;
     chip('repeat').classList.toggle('set', qa.recurring !== 'none');
     chip('note').innerHTML = `${icon('notes')}${qa.note ? 'Note added' : 'Note'}`;
@@ -119,12 +123,35 @@
         UI.menu(chip, items);
       } else if (kind === 'severity') {
         UI.menu(chip, Engine.SEVERITY_ORDER.map(key => ({
-          label: Engine.SEVERITY[key].label, icon: 'flag-3', hint: `${Engine.SEVERITY[key].cap} PP`, active: key === qa.severity,
-          onSelect: () => { qa.severity = key; updateChips(); }
+          label: Engine.SEVERITY[key].label, icon: 'flag-3', hint: `max ${Engine.SEVERITY[key].cap} PP`, active: key === qa.severity,
+          onSelect: () => { qa.base = Engine.baseAfterPriorityChange(qa.base, qa.severity, key); qa.severity = key; updateChips(); }
         })));
       } else if (kind === 'due') {
         const picker = UI.whenPicker({ value: qa.due, onChange: d => { qa.due = d; updateChips(); } });
         UI.popover(chip, picker.el, { padded: true, autofocus: false });
+      } else if (kind === 'base') {
+        const sev = Engine.severityOf(qa.severity);
+        const box = UI.el(`<div style="width:240px">
+          <div class="popover-title">Base PP</div>
+          <input class="input mono" type="number" min="1" max="${sev.cap}" step="1" value="${qa.base}">
+          <div class="when-times" style="margin-top:8px">${Engine.basePresets(qa.severity).map(v => `<button type="button" data-v="${v}" class="${v === qa.base ? 'on' : ''}">${v}</button>`).join('')}</div>
+          <p class="field-hint" style="margin-top:8px">${sev.label} priority allows up to ${sev.cap}. Finishing a day early and the category weight multiply it.</p>
+        </div>`);
+        const input = box.querySelector('input');
+        const set = v => {
+          qa.base = Engine.clampBase(v, qa.severity);
+          box.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', +b.dataset.v === qa.base));
+          updateChips();
+        };
+        input.addEventListener('input', () => {
+          if (input.value === '') return;
+          set(input.value);
+          if (Number(input.value) > qa.base) input.value = qa.base; // can't go above the priority's max
+        });
+        input.addEventListener('blur', () => { input.value = qa.base; });
+        input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); input.value = qa.base; UI.closePopover(); titleInput.focus(); } });
+        box.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { input.value = b.dataset.v; set(b.dataset.v); }));
+        UI.popover(chip, box, { padded: true });
       } else if (kind === 'repeat') {
         UI.menu(chip, [['none', 'Does not repeat', 'circle-off'], ['daily', 'Every day', 'repeat'], ['weekly', 'Every week', 'calendar-repeat']].map(([v, label, ic]) => ({
           label, icon: ic, active: qa.recurring === v, onSelect: () => { qa.recurring = v; updateChips(); }
@@ -166,7 +193,7 @@
       }
       const due = new Date(qa.due);
       Store.mutate(d => Engine.addTask(d, {
-        title, category: qa.category, severity: qa.severity,
+        title, category: qa.category, severity: qa.severity, base_pp: qa.base,
         deadline: due, recurring: qa.recurring, description: qa.note.trim()
       }), { undoable: true });
       UI.toast({ title: 'Task added', body: `${title} · due ${UI.fmtDay(due)}, ${UI.fmtTime(due)}`, icon: 'plus', undo: true });
@@ -359,7 +386,7 @@
     if (task.recurring && task.recurring !== 'none') parts.push(`<span class="tag tag-repeat">${task.recurring === 'daily' ? 'DAILY' : 'WEEKLY'}</span>`);
     if (task.rescheduled) parts.push(`<span class="tag tag-resched" title="${esc(task.rescheduled_reason || 'Rescheduled')}">RESCHEDULED</span>`);
     const src = UI.sourceOf(task);
-    if (src) parts.push(`<span class="tag tag-src" title="From ${src.label}">${icon(src.icon)}${src.label.toUpperCase()}</span>`);
+    if (src) parts.push(`<span class="tag tag-src" title="From ${src.label}">${UI.sourceIcon(src)}${src.label.toUpperCase()}</span>`);
     if (task.description) parts.push(`<span class="note">${icon('notes')} ${esc(task.description)}</span>`);
     return parts.join('');
   }
@@ -587,13 +614,17 @@
         <input id="edit-title" class="input" maxlength="200" value="${esc(task.title)}"><span class="field-error" hidden></span></div>
       <div class="field"><label class="field-label" for="edit-note">Note</label>
         <textarea id="edit-note" class="textarea" rows="2" maxlength="500">${esc(task.description || '')}</textarea></div>
-      <div class="field"><label class="field-label" for="edit-cat">Category</label>
+      <div class="field-row">
+        <div class="field"><label class="field-label" for="edit-cat">Category</label>
           <select id="edit-cat" class="select">
             ${hasCat ? '' : `<option value="${esc(task.category)}" selected>${esc(task.category || 'Uncategorized')} (deleted)</option>`}
             ${cats.map(c => `<option value="${esc(c.name)}" ${c.name === task.category ? 'selected' : ''}>${esc(c.name)} · ${c.weight}×</option>`).join('')}
           </select></div>
+        <div class="field"><label class="field-label" for="edit-base">Base PP <span class="muted" data-base-max></span></label>
+          <input id="edit-base" class="input mono" type="number" min="1" value="${Engine.basePp(task)}"></div>
+      </div>
       <div class="field"><span class="field-label">Priority</span>
-        <div class="seg seg-block" data-sev>${Engine.SEVERITY_ORDER.map(k => `<button type="button" data-v="${k}" class="${k === (task.severity || 'med') ? 'on' : ''}">${k === 'life_changing' ? 'Life' : Engine.SEVERITY[k].label} · ${Engine.SEVERITY[k].cap}</button>`).join('')}</div></div>
+        <div class="seg seg-block" data-sev>${Engine.SEVERITY_ORDER.map(k => `<button type="button" data-v="${k}" class="${k === (task.severity || 'med') ? 'on' : ''}">${k === 'life_changing' ? 'Life' : Engine.SEVERITY[k].label} · max ${Engine.SEVERITY[k].cap}</button>`).join('')}</div></div>
       <div class="field-row">
         <div class="field"><label class="field-label" for="edit-repeat">Repeat</label>
           <select id="edit-repeat" class="select">
@@ -605,8 +636,18 @@
     </div>`);
 
     let severity = task.severity || 'med';
+    const baseIn = body.querySelector('#edit-base');
+    const showMax = () => {
+      baseIn.max = Engine.SEVERITY[severity].cap;
+      body.querySelector('[data-base-max]').textContent = `· max ${Engine.SEVERITY[severity].cap}`;
+    };
+    showMax();
+    baseIn.addEventListener('blur', () => { baseIn.value = Engine.clampBase(baseIn.value, severity); });
+    baseIn.addEventListener('input', () => { if (Number(baseIn.value) > Engine.SEVERITY[severity].cap) baseIn.value = Engine.SEVERITY[severity].cap; });
     body.querySelectorAll('[data-sev] button').forEach(b => b.addEventListener('click', () => {
+      baseIn.value = Engine.baseAfterPriorityChange(Engine.clampBase(baseIn.value, severity), severity, b.dataset.v);
       severity = b.dataset.v;
+      showMax();
       body.querySelectorAll('[data-sev] button').forEach(x => x.classList.toggle('on', x === b));
     }));
 
@@ -631,7 +672,7 @@
               t.description = body.querySelector('#edit-note').value.trim();
               t.category = body.querySelector('#edit-cat').value;
               t.severity = severity;
-              t.base_pp = Engine.SEVERITY[severity].cap;
+              t.base_pp = Engine.clampBase(baseIn.value, severity);
               t.recurring = body.querySelector('#edit-repeat').value;
               return t;
             }, { undoable: true });

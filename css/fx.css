@@ -59,3 +59,56 @@
   .fx-won::after { animation-duration: 0.01ms; }
   .fx-won.fx-out, .fx-lost, .fx-lost.fx-drop, .fx-gain, .fx-hit { animation: none; }
 }
+
+/* First-run tour: a spotlight on what's being explained, and a card beside it */
+.tour { position: fixed; inset: 0; z-index: 900; }
+.tour-block { position: absolute; inset: 0; }
+.tour-spot {
+  position: fixed; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 9999px color-mix(in srgb, #05060F 72%, transparent);
+  transition: left 0.28s cubic-bezier(.2, .8, .2, 1), top 0.28s cubic-bezier(.2, .8, .2, 1), width 0.28s cubic-bezier(.2, .8, .2, 1), height 0.28s cubic-bezier(.2, .8, .2, 1);
+}
+.tour:has(.tour-spot[hidden]) .tour-block { background: color-mix(in srgb, #05060F 72%, transparent); }
+.tour-card {
+  position: fixed; padding: 18px 18px 14px; border-radius: 18px; background: var(--panel, var(--card)); color: var(--text);
+  border: 1px solid var(--border-strong, var(--border)); box-shadow: var(--shadow-pop, 0 18px 50px -10px rgba(0, 0, 0, 0.6));
+  animation: tour-in 0.25s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes tour-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tour-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; color: var(--on-accent, #fff); background: linear-gradient(135deg, #FF7A1A, #FF4D8D 55%, #8B5CFF); margin-bottom: 12px; }
+.tour-card.centred .tour-ic { width: 52px; height: 52px; font-size: 28px; border-radius: 16px; }
+.tour-step { font: 700 11px var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.tour-title { font: 800 20px/1.2 var(--head); margin: 4px 0 8px; }
+.tour-text { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.tour-text b { color: var(--text); }
+.tour-text ul { margin: 6px 0 0; padding-left: 18px; }
+.tour-text li { margin: 2px 0; }
+.tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.tour-dots { flex: 1; display: flex; gap: 5px; justify-content: center; }
+.tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong, var(--border)); transition: width 0.2s; }
+.tour-dots i.on { width: 16px; border-radius: 3px; background: var(--accent); }
+.tour-skip { font: 600 13px var(--font); color: var(--text-3); padding: 6px 4px; background: none; border: 0; cursor: pointer; }
+.tour-skip:hover { color: var(--text); }
+.tour-btn { height: 34px; padding: 0 16px; border-radius: 10px; border: 0; cursor: pointer; font: 700 14px var(--font); background: var(--accent); color: var(--on-accent, #fff); }
+.tour-btn.ghost { background: var(--hover); color: var(--text); }
+.tour-btn[hidden], .tour-skip[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } .tour-card { animation: none; } }
+
+/* The apps Motion takes tasks from, each on its own colour */
+.src-tile { width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; flex-shrink: 0; color: #fff; font-size: 17px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.src-tile.src-recall { background: linear-gradient(135deg, #A855F7, #6366F1); }
+.src-tile.src-cipher { background: linear-gradient(135deg, #10B981, #0891B2); }
+.src-tile.src-classroom { background: linear-gradient(135deg, #F5B544, #22A55A); }
+.src-glyph.src-recall { color: #A78BFA; }
+.src-glyph.src-cipher { color: #2DD4BF; }
+.src-glyph.src-classroom { color: #F5B544; }
+:root[data-theme="light"] .src-glyph.src-recall { color: #7C3AED; }
+:root[data-theme="light"] .src-glyph.src-cipher { color: #0F9F8A; }
+:root[data-theme="light"] .src-glyph.src-classroom { color: #B7791F; }
+/* Task tags from those apps carry the app's colour */
+.tag-src:has(.src-recall), .badge.src:has(.src-recall) { background: color-mix(in srgb, #A855F7 16%, transparent); color: #C4B5FD; }
+.tag-src:has(.src-cipher), .badge.src:has(.src-cipher) { background: color-mix(in srgb, #14B8A6 16%, transparent); color: #5EEAD4; }
+.tag-src:has(.src-classroom), .badge.src:has(.src-classroom) { background: color-mix(in srgb, #F5B544 16%, transparent); color: #FCD34D; }
+:root[data-theme="light"] .tag-src:has(.src-recall), :root[data-theme="light"] .badge.src:has(.src-recall) { color: #6D28D9; }
+:root[data-theme="light"] .tag-src:has(.src-cipher), :root[data-theme="light"] .badge.src:has(.src-cipher) { color: #0F766E; }
+:root[data-theme="light"] .tag-src:has(.src-classroom), :root[data-theme="light"] .badge.src:has(.src-classroom) { color: #92400E; }

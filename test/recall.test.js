@@ -53,8 +53,8 @@ test('Recall: keeps the title current, then completes at the last review\'s time
   assert.equal(h.status, 'completed');
   assert.equal(h.completion_time, at(10, 20).toISOString()); // credited when the reviews were done
   assert.equal(h.pp_earned, E.ppBreakdown(data, Object.assign({}, done.task), at(10, 20)).total);
-  assert.equal(h.pp_earned, 45); // 60 base capped at Med 30, on time, x1.5 Leetcode
-  assert.equal(data.total_pp, 45);
+  assert.equal(h.pp_earned, 90); // 60 base (within Med's 100), on time, x1.5 Leetcode
+  assert.equal(data.total_pp, 90);
 
   // Once resolved it's left alone, even if more cards turn up later that day.
   assert.equal(R.reconcile(data, status({ total: 6, left: 1, done: 5 }), at(16)).action, 'none');

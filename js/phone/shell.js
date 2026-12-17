@@ -81,6 +81,7 @@
 
   // Android back: sheet, then pushed screen, then Home. Returns false when the app should leave.
   function back() {
+    if (M.Tour.isOpen()) { M.Tour.close(); return true; }
     if (document.querySelector('.levelup')) { document.querySelector('.levelup').remove(); return true; }
     if (P.closeTopSheet()) return true;
     if (stack.length) { popScreen(); return true; }
@@ -132,6 +133,8 @@
     // Pull the laptop's changes before the auto-miss so they don't fight
     await M.Sync.start(5000);
     M.Lifecycle.runAutoMiss();
+    // The tour, the first time Motion opens, then the offer of an account
+    await startTour(false);
     // Offer an account once, the first time Motion opens with sync set up and nobody signed in
     if (await M.Sync.shouldPrompt()) {
       M.Sync.promptShown();
@@ -146,6 +149,26 @@
     }, 60 * 1000);
   }
 
-  M.Phone = { tab, push, back, applyTheme };
+  // FIRST-RUN TOUR
+  function tourSteps() {
+    const E = M.Engine;
+    const caps = E.SEVERITY_ORDER.map(k => `<li><b>${E.SEVERITY[k].label}</b>: up to ${E.SEVERITY[k].cap} PP</li>`).join('');
+    return [
+      { icon: 'bolt', title: 'Welcome to Motion', text: 'Motion turns your to-do list into a game: finish tasks to earn points (PP), climb levels and keep a streak going. Here’s a quick tour.', before: () => tab('home') },
+      { target: '.p-screen.on .hero', icon: 'gauge', title: 'Your day at a glance', text: 'Your level and title, how much PP you have, how far it is to the next level, and today’s progress and streak.' },
+      { target: '.p-fab', icon: 'circle-plus', title: 'Add a task', html: `Tap + to add a task. Choose a priority, then give it as much base PP as it’s worth, up to that priority’s limit:<ul>${caps}</ul>` },
+      { icon: 'clock-bolt', title: 'Beat the deadline', html: `<ul><li>Done <b>${E.EARLY_HOURS} hours or more early</b>: ×${E.EARLY_BONUS} PP</li><li>Done on time: the full base PP</li><li>Done late: half</li><li>Rescheduled: half</li></ul><br>Missing a task <b>costs as much PP as it could have earned</b>. Tasks still open ${E.AUTO_MISS_HOURS} hours after the deadline are marked missed for you.` },
+      { target: '[data-tab="tasks"]', icon: 'list-check', title: 'Your tasks', text: 'Swipe a task right to complete it, or left to defer or reschedule it. Tap it to see how its PP is worked out.' },
+      { target: '[data-tab="stats"]', icon: 'chart-dots-3', title: 'Stats', text: 'Your PP by day, completion rate, best days and how each category is going.' },
+      { target: '[data-tab="me"]', icon: 'user-circle', title: 'You', text: `Your titles, History (undo anything from the last ${E.UNDO_DAYS} days), categories and their PP weights, and Settings: sync with your laptop, alerts, reset progress, or this tour again.` },
+      { icon: 'rocket', title: 'You’re all set', text: 'Add your first task and finish it a day early for the bonus. Good luck!' }
+    ];
+  }
+
+  function startTour(force) {
+    return force ? M.Tour.start(tourSteps()) : M.Tour.startIfNew(tourSteps());
+  }
+
+  M.Phone = { tab, push, back, applyTheme, startTour: () => startTour(true) };
   document.addEventListener('DOMContentLoaded', init);
 })();
