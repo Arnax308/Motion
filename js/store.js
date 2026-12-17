@@ -68,7 +68,7 @@
       if (!Engine.SEVERITY[t.severity]) t.severity = 'med';
       if (!['none', 'daily', 'weekly'].includes(t.recurring)) t.recurring = 'none';
       if (typeof t.description !== 'string') t.description = '';
-      if (!Number.isFinite(parseInt(t.base_pp, 10))) t.base_pp = 100;
+      if (!Number.isFinite(parseInt(t.base_pp, 10))) t.base_pp = Engine.basePp(t);
       if (isNaN(new Date(t.deadline))) {
         const fallback = Engine.addDays(Engine.startOfDay(new Date()), 1);
         fallback.setHours(18, 0, 0, 0);

@@ -140,7 +140,7 @@ test('edits made offline on both devices merge and converge', async () => {
   assertConverged(laptop, phone);
   assert.equal(laptop.data.active_tasks.length, 3); // c, laptop task, phone task
   assert.equal(laptop.data.active_tasks.find(t => t.id === 'c').title, 'renamed on phone');
-  assert.equal(phone.data.total_pp, 200);
+  assert.equal(phone.data.total_pp, 30);
 });
 
 test('the newer edit to the same task wins', async () => {
@@ -173,7 +173,7 @@ test('a phone completion beats a laptop auto-miss of the same task, whatever the
   assert.equal(resolution.status, 'completed');
   assert.equal(laptop.data.history.filter(h => h.catch_up).length, 0); // laptop's skip-misses dropped
   assert.deepEqual(laptop.tasks(), ['run@2026-10-29']); // only the phone's next copy survives
-  assert.equal(laptop.data.total_pp, 200);
+  assert.equal(laptop.data.total_pp, 30);
 });
 
 test('completing the same task on both devices gives one history entry and one next copy', async () => {
@@ -323,4 +323,39 @@ test('signing in again as the same account carries on where it left off', async 
   assert.equal(signIn(laptop, 'uid1'), false);
   assert.deepEqual(laptop.data.sync.cursor, cursor);
   assert.deepEqual(laptop.data.sync.dirty, []);
+});
+
+test('an undone completion reaches the other device: the task is back and its repeat is gone', async () => {
+  const server = fakeServer(6);
+  const laptop = makeDevice(server, { total_pp: 0, baseline_pp: 0, categories: [cat], active_tasks: [task('run', { recurring: 'daily' })], history: [] });
+  const phone = makeDevice(server, null, { fresh: true });
+  await syncBoth(laptop, phone);
+
+  laptop.change(d => E.completeTask(d, 'run', new Date(2026, 9, 28, 15)));
+  await syncBoth(laptop, phone);
+  assert.deepEqual(phone.tasks(), ['run@2026-10-29']);
+
+  phone.change(d => E.undoResolution(d, 'hist-run', new Date(2026, 9, 28, 16)));
+  await syncBoth(laptop, phone);
+  assertConverged(laptop, phone);
+  assert.deepEqual(laptop.tasks(), ['run']);
+  assert.equal(laptop.data.history.length, 0);
+  assert.equal(laptop.data.total_pp, 0);
+});
+
+test('a progress reset reaches the other device and keeps the tasks', async () => {
+  const server = fakeServer(7);
+  const laptop = makeDevice(server, { total_pp: 0, baseline_pp: 400, categories: [cat], active_tasks: [task('a'), task('b')], history: [] });
+  const phone = makeDevice(server, null, { fresh: true });
+  await syncBoth(laptop, phone);
+  phone.change(d => E.completeTask(d, 'a', new Date(2026, 9, 28, 10)));
+  await syncBoth(laptop, phone);
+  assert.equal(laptop.data.total_pp, 430);
+
+  laptop.change(d => E.resetProgress(d));
+  await syncBoth(laptop, phone);
+  assertConverged(laptop, phone);
+  assert.equal(phone.data.total_pp, 0);
+  assert.equal(phone.data.history.length, 0);
+  assert.deepEqual(phone.tasks(), ['b']);
 });

@@ -108,7 +108,7 @@
     $('[data-player]').innerHTML = `
       <div class="player-kit" aria-hidden="true"></div>
       <div class="player-body">
-        <div class="ring ${pulsing ? 'pulse' : ''}" style="--p:${Math.round(lp.ratio * 100)}" title="${UI.fmtNum(lp.toNext)} PP to level ${lp.level + 1}"><b>${lp.level}</b></div>
+        <div class="ring ${pulsing ? 'pulse' : ''}" style="--p:${Math.round(lp.ratio * 100)}" title="${UI.fmtNum(lp.toNext)} PP to level ${lp.nextLevel}"><b>${lp.level}</b></div>
         <div class="player-text">
           <div class="p-title">${esc(lp.title)}</div>
           <div class="p-sub" data-player-pp>${UI.fmtNum(lp.pp)} PP</div>
@@ -182,7 +182,7 @@
   function celebrateLevel(level) {
     UI.toast({
       title: `Level ${level} — ${Engine.titleFor(level)}`,
-      body: `You crossed ${UI.fmtNum((level - 1) * Engine.LEVEL_SIZE)} PP`,
+      body: level > 1 ? `You crossed ${UI.fmtNum(Engine.levelStart(level))} PP` : 'Your first PP is in',
       icon: 'arrow-big-up-lines', tone: 'level', duration: 7000
     });
     const ring = $('[data-player] .ring');

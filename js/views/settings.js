@@ -8,7 +8,7 @@
   const { UI, Platform } = M;
   const { esc, icon } = UI;
 
-  const LEAD_OPTIONS = [[0, 'Off'], [15, '15 minutes before'], [30, '30 minutes before'], [60, '1 hour before'], [120, '2 hours before']];
+  const LEAD_OPTIONS = [[0, 'Off'], [15, '15 minutes before'], [30, '30 minutes before'], [60, '1 hour before'], [120, '2 hours before'], [1440, '1 day before']];
 
   let root;
   let classroom = null; // last status from main.js
@@ -37,6 +37,8 @@
         classroomAction(btn.dataset.act.slice('classroom-'.length));
       } else if (btn.dataset.act === 'valtr-check') {
         M.Sources.checkValtr();
+      } else if (btn.dataset.act === 'reset-progress') {
+        confirmResetProgress();
       } else if (btn.dataset.act === 'toggle-due') {
         const prefs = M.Alerts.getPrefs();
         M.Alerts.setPrefs({ atDeadline: !prefs.atDeadline }).then(render);
@@ -281,6 +283,30 @@
     </div>`;
   }
 
+  function progressCard() {
+    const data = M.Store.get();
+    const lp = M.Engine.levelProgress(data.total_pp);
+    return `<div class="card settings-card">
+      <div class="card-h">Progress</div>
+      <div class="settings-row"><span>Level ${lp.level} · ${esc(lp.title)} · ${UI.fmtNum(data.total_pp)} PP · ${UI.fmtNum(data.history.length)} history ${data.history.length === 1 ? 'entry' : 'entries'}</span>
+        <button class="btn btn-sm btn-danger" data-act="reset-progress">${icon('refresh')}Reset progress</button></div>
+      <p class="field-hint">Clears your PP, level, streaks and history on every device you’re signed in on. Your tasks and categories stay.</p>
+    </div>`;
+  }
+
+  async function confirmResetProgress() {
+    const data = M.Store.get();
+    const ok = await UI.confirm({
+      title: 'Reset your progress?',
+      html: `Your <b>${UI.fmtNum(data.total_pp)} PP</b>, level, streaks and ${data.history.length === 1 ? 'your 1 history entry' : `all ${UI.fmtNum(data.history.length)} history entries`} are cleared here and on your other devices. Your tasks and categories stay.`,
+      confirmLabel: 'Reset progress', danger: true
+    });
+    if (!ok) return;
+    M.Store.mutate(d => M.Engine.resetProgress(d), { undoable: true });
+    UI.toast({ title: 'Progress reset', body: 'Back to level 0. Undo if that was a slip.', icon: 'refresh', undo: true });
+    render();
+  }
+
   function appearanceCard() {
     const mode = window.MotionTheme.get();
     return `<div class="card settings-card">
@@ -302,6 +328,7 @@
         <section class="settings-section" data-cats-host></section>
         ${alertsCard()}
         ${connectionsCard()}
+        ${progressCard()}
       </div>`;
     M.Views.categories.mount(root.querySelector('[data-cats-host]'));
   }
