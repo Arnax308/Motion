@@ -136,6 +136,19 @@ The phone app is the same code wrapped with [Capacitor](https://capacitorjs.com)
 - A morning summary at 8:00
 - A streak reminder at 8 PM, only if you haven't finished anything that day
 
+## 📦 Releasing
+
+```bash
+npm run release              # 2.1.0 -> 2.1.1
+npm run release -- minor     # 2.1.0 -> 2.2.0
+npm run release -- current   # rebuild this version without bumping
+```
+This bumps the version (and the Android version code), runs the tests, builds the Windows installer, the portable exe and the APK, and copies them into `Motion-releases/<version>/` next to the repo folder. Then on GitHub: **Releases → Draft a new release**, tag `v<version>`, and attach the three files.
+
+It stops first if `js/sync-config.js` has no Firebase project, or has anything besides `apiKey` and `projectId` (such as an old `syncKey`), since that file ships inside the downloads.
+
+The APK is a debug build, signed with this computer's debug key: a later APK built on another computer can't install over it.
+
 ## 🔗 Connections to your other apps (laptop only)
 
 The laptop app makes tasks from your other apps; the phone gets them through sync. Settings ›
