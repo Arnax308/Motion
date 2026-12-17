@@ -7,3 +7,8 @@ data.corrupt-*.json
 js/sync-config.js
 www/
 dist/
+
+# Design-skill notes, kept local
+.impeccable/
+DESIGN.md
+PRODUCT.md
