@@ -3,8 +3,11 @@ const fs = require('fs');
 const path = require('path');
 const dataFile = require('./data-file');
 const connections = require('./connections');
+const updater = require('./updater');
+const tray = require('./tray');
 
 let mainWindow;
+let trayCtl = null;
 const SYNC_HOSTS = ['firestore.googleapis.com', 'identitytoolkit.googleapis.com', 'securetoken.googleapis.com'];
 // Recall (the DSA revision app) runs on this machine; Motion only ever reads its daily status.
 // RECALL_URL can point at another port, but only on this machine.
@@ -29,6 +32,8 @@ function isOpenable(raw) {
   if (u.username || u.password) return false;
   if (u.protocol === 'https:' && u.hostname === 'classroom.google.com' && !u.port) return true;
   if (u.protocol === 'https:' && u.hostname === 'github.com' && !u.port && !u.search && PROJECT_PAGES.has(u.pathname.replace(/\/$/, ''))) return true;
+  // Motion's own releases: where the portable app sends you for a new version
+  if (u.protocol === 'https:' && u.hostname === 'github.com' && !u.port && !u.search && u.pathname.startsWith('/Arnax308/Motion/releases/')) return true;
   const recallPorts = new Set(['8000', new URL(RECALL_STATUS_URL).port || '80']);
   return u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname) && recallPorts.has(u.port || '80');
 }
@@ -72,8 +77,9 @@ function themeBackground() {
   return nativeTheme.shouldUseDarkColors ? '#0B0B0F' : '#F7F7F9';
 }
 
-function createWindow() {
+function createWindow(opts) {
   mainWindow = new BrowserWindow({
+    show: !(opts && opts.hidden),
     width: 1320,
     height: 880,
     minWidth: 900,
@@ -93,15 +99,18 @@ function createWindow() {
   mainWindow.webContents.on('will-navigate', e => e.preventDefault());
 
   mainWindow.loadFile('index.html', NO_SYNC ? { search: 'nosync' } : undefined);
+  if (trayCtl) trayCtl.watch(mainWindow);
 }
 
 // Two running copies would overwrite each other's saves
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  // Opening Motion again brings back the running copy, also from the tray
   app.on('second-instance', () => {
     if (!mainWindow) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
     mainWindow.focus();
   });
 
@@ -147,13 +156,19 @@ if (!app.requestSingleInstanceLock()) {
     });
     // Valtr's password rotation dates and Google Classroom (see connections.js)
     connections.register(ipcMain, () => mainWindow);
+    // New versions from GitHub releases (see updater.js)
+    updater.register(ipcMain, () => mainWindow);
     ipcMain.handle('theme:set', (event, mode) => {
       nativeTheme.themeSource = ['light', 'dark'].includes(mode) ? mode : 'system';
       if (mainWindow) mainWindow.setBackgroundColor(themeBackground());
     });
 
-    await offerImport();
-    createWindow();
+    // The tray icon and starting with Windows (see tray.js)
+    trayCtl = tray.register(ipcMain, { getWindow: () => mainWindow, iconPath: path.join(__dirname, 'build', 'icon.png') });
+
+    const hidden = tray.startHidden();
+    if (!hidden) await offerImport();
+    createWindow({ hidden });
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

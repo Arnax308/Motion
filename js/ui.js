@@ -223,7 +223,7 @@
         width: 400,
         onClose: () => { if (!answered) resolve(false); },
         actions: [
-          { label: 'Cancel', kind: 'ghost' },
+          { label: opts.cancelLabel || 'Cancel', kind: 'ghost' },
           { label: opts.confirmLabel || 'Confirm', kind: opts.danger ? 'danger' : 'primary', onClick: () => { answered = true; resolve(true); } }
         ]
       });

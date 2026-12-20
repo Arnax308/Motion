@@ -8,6 +8,17 @@ contextBridge.exposeInMainWorld('api', {
   recallStatus: () => ipcRenderer.invoke('recall:status'),
   openExternal: (url) => ipcRenderer.invoke('shell:open', url),
   valtrRotation: () => ipcRenderer.invoke('valtr:rotation'),
+  windowPrefs: {
+    get: () => ipcRenderer.invoke('window-prefs:get'),
+    set: (patch) => ipcRenderer.invoke('window-prefs:set', patch)
+  },
+  onQuickAdd: (cb) => ipcRenderer.on('app:quick-add', () => cb()),
+  updates: {
+    status: () => ipcRenderer.invoke('update:status'),
+    check: () => ipcRenderer.invoke('update:check'),
+    install: () => ipcRenderer.invoke('update:install'),
+    onStatus: (cb) => ipcRenderer.on('update:status', (event, status) => cb(status))
+  },
   classroom: {
     status: () => ipcRenderer.invoke('classroom:status'),
     pickClient: () => ipcRenderer.invoke('classroom:pick-client'),

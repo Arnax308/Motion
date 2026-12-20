@@ -547,3 +547,7 @@ input[type="range"] { width: 100%; accent-color: var(--tang); height: 32px; }
 }
 .row .r-sub.wrap { white-space: normal; }
 .row .src-tile { width: 36px; height: 36px; border-radius: 9px; font-size: 20px; }
+/* A task's note, first line, under its details */
+.tnote { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 13px; color: var(--text-3); min-width: 0; }
+.tnote i.ti { font-size: 14px; flex-shrink: 0; }
+.tnote span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
