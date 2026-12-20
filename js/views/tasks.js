@@ -8,15 +8,13 @@
   const { esc, icon } = UI;
 
   const GROUP_LABELS = { overdue: 'Overdue', today: 'Today', tomorrow: 'Tomorrow', week: 'This week', later: 'Later' };
-  const PAGE_GROUPS = {
-    today: ['overdue', 'today', 'tomorrow'],
-    all: ['overdue', 'today', 'tomorrow', 'week', 'later']
-  };
-  const REPEAT_LABELS = { none: 'Repeat', daily: 'Daily', weekly: 'Weekly' };
+  const GROUPS = ['overdue', 'today', 'tomorrow', 'week', 'later'];
   const TIMING_LABELS = { early: 'early ×1.5', ontime: 'on time', late: 'late ×½' };
 
   let root, groupsEl, filtersEl, chipsEl, titleInput, errorEl;
-  let currentPage = 'today';
+  // Rows opened to show their note and details, and sections folded away
+  const expanded = new Set();
+  const folded = new Set((() => { try { return JSON.parse(localStorage.getItem('motion-folded') || '[]'); } catch (e) { return []; } })());
   let nextUpId = null; // the soonest task due today, flagged on its row
   let qa = null;
 
@@ -33,7 +31,7 @@
       severity: 'med',
       base: Engine.SEVERITY.med.cap,
       due: UI.defaultDue(),
-      recurring: 'none',
+      repeat: { recurring: 'none' },
       note: ''
     };
   }
@@ -47,8 +45,9 @@
     root = pageEl;
     root.innerHTML = `
       <header class="page-head">
-        <h1><span data-title>Today</span><span class="outline" data-left></span></h1><span class="sub" data-sub></span>
+        <h1><span data-title>Tasks</span><span class="outline" data-left></span></h1><span class="sub" data-sub></span>
         <span class="grow"></span>
+        <button class="btn" data-repeats title="Your repeating tasks">${icon('repeat')}Repeating<span class="count-pill" data-repeat-count></span></button>
         <button class="btn btn-primary" data-new>${icon('plus')}New task<span class="kbd">N</span></button>
       </header>
       <form class="quick" data-quick autocomplete="off">
@@ -77,6 +76,7 @@
     bindQuickAdd();
     bindList();
     root.querySelector('[data-new]').addEventListener('click', focusQuickAdd);
+    root.querySelector('[data-repeats]').addEventListener('click', e => openRepeats(e.currentTarget));
   }
 
   function updateChips() {
@@ -95,8 +95,8 @@
     chip('due').classList.add('set');
     chip('base').innerHTML = `${icon('coin')}${UI.fmtNum(qa.base)} base`;
     chip('base').classList.toggle('set', qa.base !== sev.cap);
-    chip('repeat').innerHTML = `${icon('repeat')}${REPEAT_LABELS[qa.recurring]}`;
-    chip('repeat').classList.toggle('set', qa.recurring !== 'none');
+    chip('repeat').innerHTML = `${icon('repeat')}${M.RepeatPicker.shortLabel(qa.repeat, 'Repeat')}`;
+    chip('repeat').classList.toggle('set', Engine.isRepeating(qa.repeat));
     chip('note').innerHTML = `${icon('notes')}${qa.note ? 'Note added' : 'Note'}`;
     chip('note').classList.toggle('set', !!qa.note);
     root.querySelector('[data-est]').textContent = `+${UI.fmtNum(Engine.maxPp(data, quickTask()))} PP`;
@@ -153,9 +153,15 @@
         box.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { input.value = b.dataset.v; set(b.dataset.v); }));
         UI.popover(chip, box, { padded: true });
       } else if (kind === 'repeat') {
-        UI.menu(chip, [['none', 'Does not repeat', 'circle-off'], ['daily', 'Every day', 'repeat'], ['weekly', 'Every week', 'calendar-repeat']].map(([v, label, ic]) => ({
-          label, icon: ic, active: qa.recurring === v, onSelect: () => { qa.recurring = v; updateChips(); }
-        })));
+        const box = UI.el('<div style="width:300px"><div class="popover-title">Repeat</div></div>');
+        let pop = null;
+        const picker = M.RepeatPicker.create({
+          value: qa.repeat, due: qa.due,
+          onChange: v => { qa.repeat = v; updateChips(); },
+          onResize: () => { if (pop) pop.reposition(); }
+        });
+        box.appendChild(picker.el);
+        pop = UI.popover(chip, box, { padded: true, autofocus: false });
       } else if (kind === 'note') {
         const box = UI.el(`<div style="width:280px"><div class="popover-title">Note</div>
           <textarea class="textarea" rows="3" maxlength="500" placeholder="Chapters 4–7, focus on scheduling"></textarea></div>`);
@@ -191,11 +197,11 @@
         titleInput.focus();
         return;
       }
-      const due = new Date(qa.due);
-      Store.mutate(d => Engine.addTask(d, {
+      const due = M.RepeatPicker.applyDates(qa.repeat, qa.due);
+      Store.mutate(d => Engine.addTask(d, Object.assign({
         title, category: qa.category, severity: qa.severity, base_pp: qa.base,
-        deadline: due, recurring: qa.recurring, description: qa.note.trim()
-      }), { undoable: true });
+        deadline: due, description: qa.note.trim()
+      }, qa.repeat)), { undoable: true });
       UI.toast({ title: 'Task added', body: `${title} · due ${UI.fmtDay(due)}, ${UI.fmtTime(due)}`, icon: 'plus', undo: true });
       titleInput.value = '';
       resetQuickAdd(true);
@@ -211,8 +217,7 @@
   }
 
   // RENDERING
-  function render(page) {
-    if (page) currentPage = page;
+  function render() {
     const data = Store.get();
     const now = new Date();
     const filter = M.State.category;
@@ -227,30 +232,34 @@
       .filter(t => !filter || t.category === filter)
       .sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
     const groups = {};
-    PAGE_GROUPS[currentPage].forEach(g => { groups[g] = []; });
+    GROUPS.forEach(g => { groups[g] = []; });
     tasks.forEach(t => {
       const b = Engine.bucketFor(t.deadline, now);
       if (groups[b]) groups[b].push(t);
     });
 
     const shown = Object.values(groups).reduce((n, g) => n + g.length, 0);
-    // On Today, "left" and "up to" cover what's due by tonight, matching the nav badge and the ring
-    const dueSet = currentPage === 'today' ? (groups.overdue || []).concat(groups.today || []) : Object.values(groups).flat();
+    // "due today" and "up to" cover what's due by tonight, matching the nav badge and the ring
+    const dueSet = groups.overdue.concat(groups.today);
     const onTable = dueSet.reduce((sum, t) => sum + Engine.ppBreakdown(data, t, now).total, 0);
-    nextUpId = currentPage === 'today' && groups.today && groups.today[0] ? groups.today[0].id : null;
-    root.querySelector('[data-title]').textContent = currentPage === 'today' ? 'Today' : 'All tasks';
-    root.querySelector('[data-left]').textContent = dueSet.length ? `${dueSet.length} left` : '';
+    const later = shown - dueSet.length;
+    nextUpId = groups.today[0] ? groups.today[0].id : null;
+    root.querySelector('[data-left]').textContent = dueSet.length ? `${dueSet.length} due today` : '';
     root.querySelector('[data-sub]').textContent = [
-      currentPage === 'today' ? now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : `${data.active_tasks.length} active`,
-      onTable ? `up to +${UI.fmtNum(onTable)} PP${currentPage === 'today' ? ' today' : ''}` : ''
+      now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
+      onTable ? `up to +${UI.fmtNum(onTable)} PP today` : '',
+      later ? `${later} coming up` : ''
     ].filter(Boolean).join(' · ');
+    const repeating = data.active_tasks.filter(t => Engine.isRepeating(t)).length;
+    root.querySelector('[data-repeats]').hidden = !repeating;
+    root.querySelector('[data-repeat-count]').textContent = repeating;
+    // Forget rows that are gone
+    expanded.forEach(id => { if (!data.active_tasks.some(t => t.id === id)) expanded.delete(id); });
 
     if (shown === 0) {
       dropCosmos();
       groupsEl.className = '';
-      groupsEl.innerHTML = emptyState(tasks.length, filter);
-      const btn = groupsEl.querySelector('[data-goto-all]');
-      if (btn) btn.addEventListener('click', () => M.App.navigate('all'));
+      groupsEl.innerHTML = emptyState(filter);
       return;
     }
 
@@ -258,12 +267,7 @@
     else { dropCosmos(); renderGroups(groups, data, now); }
   }
 
-  function emptyState(totalForFilter, filter) {
-    if (currentPage === 'today' && totalForFilter > 0) {
-      return `<div class="empty">${icon('mood-smile')}<h3>Nothing due today or tomorrow</h3>
-        <p>You have ${totalForFilter} task${totalForFilter === 1 ? '' : 's'} coming up later.</p>
-        <button class="btn" data-goto-all>${icon('list-check')}See all tasks</button></div>`;
-    }
+  function emptyState(filter) {
     return `<div class="empty">${icon('sparkles')}<h3>${filter ? `No ${esc(filter)} tasks` : 'Plan your next win'}</h3>
       <p>Type a task above and press Enter. Finish it a day early for 1.5× PP.</p></div>`;
   }
@@ -292,14 +296,15 @@
       sum = `up to +${UI.fmtNum(total)} PP`;
     }
     const plateIcon = { overdue: 'alert-triangle', today: 'sun', tomorrow: 'sunrise', week: 'calendar-week', later: 'calendar' }[key];
-    return `<div class="g-head g-${key}"><span class="plate"><span>${icon(plateIcon)}${GROUP_LABELS[key]}</span></span><span class="n">${list.length}</span><span class="sum">${sum}</span></div>`;
+    const isFolded = folded.has(key);
+    return `<button type="button" class="g-head g-${key}" data-fold="${key}" aria-expanded="${!isFolded}" title="${isFolded ? 'Show' : 'Hide'} ${GROUP_LABELS[key]}"><span class="plate"><span>${icon(plateIcon)}${GROUP_LABELS[key]}</span></span><span class="n">${list.length}</span><span class="sum">${sum}</span><span class="fold">${icon('chevron-down')}</span></button>`;
   }
 
   function renderGroups(groups, data, now) {
     groupsEl.className = 'task-groups';
     groupsEl.innerHTML = Object.keys(groups).filter(k => groups[k].length).map(k => `
-      <div class="group">${groupHeader(k, groups[k], data, now)}
-        ${groups[k].map(t => rowHtml(t, k, data, now)).join('')}
+      <div class="group ${folded.has(k) ? 'folded' : ''}">${groupHeader(k, groups[k], data, now)}
+        <div class="g-rows"><div>${groups[k].map(t => rowHtml(t, k, data, now)).join('')}</div></div>
       </div>`).join('');
   }
 
@@ -383,7 +388,7 @@
     const parts = [cat
       ? `<span><span class="dot" style="background:${esc(cat.color)}"></span><span class="cat-name">${esc(cat.name)}</span></span>`
       : `<span class="uncat" title="This category was deleted"><span class="dot" style="background:var(--text-3)"></span>${esc(task.category || 'Uncategorized')}</span>`];
-    if (task.recurring && task.recurring !== 'none') parts.push(`<span class="tag tag-repeat">${task.recurring === 'daily' ? 'DAILY' : 'WEEKLY'}</span>`);
+    if (Engine.isRepeating(task)) parts.push(`<span class="tag tag-repeat" title="${esc(Engine.repeatText(task))}">${Engine.repeatTag(task)}</span>`);
     if (task.rescheduled) parts.push(`<span class="tag tag-resched" title="${esc(task.rescheduled_reason || 'Rescheduled')}">RESCHEDULED</span>`);
     const src = UI.sourceOf(task);
     if (src) parts.push(`<span class="tag tag-src" title="From ${src.label}">${UI.sourceIcon(src)}${src.label.toUpperCase()}</span>`);
@@ -442,31 +447,99 @@
       ${src ? `<button class="icon-btn" data-act="open" title="${src.open}" aria-label="${src.open}">${icon('external-link')}</button>` : ''}
       <button class="icon-btn" data-act="reschedule" title="Reschedule">${icon('calendar-repeat')}</button>
       <button class="icon-btn" data-act="defer" title="Defer (no PP change)">${icon('player-pause')}</button>
+      <button class="icon-btn" data-act="edit" title="Edit">${icon('pencil')}</button>
       <button class="icon-btn" data-act="more" title="More">${icon('dots')}</button>
+    </div>`;
+  }
+
+  // What a row shows when you open it: the whole note and everything else about the task
+  function detailHtml(task, bucket, data, now) {
+    const sev = Engine.severityOf(task.severity);
+    const cat = Engine.findCategory(data, task.category);
+    const d = new Date(task.deadline);
+    const src = UI.sourceOf(task);
+    const late = bucket === 'overdue';
+    const facts = [
+      ['calendar', 'Due', `${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, ${UI.fmtTime(d)} · ${late ? `${UI.fmtDuration(now - d)} late` : `in ${UI.fmtDuration(d - now)}`}`],
+      ['flag-3', 'Priority', `${sev.label} · base ${UI.fmtNum(Engine.basePp(task))} of ${UI.fmtNum(sev.cap)} max`],
+      ['tag', 'Category', cat ? `${cat.name} · ${cat.weight}× PP` : `${task.category || 'Uncategorized'} (deleted)`]
+    ];
+    if (Engine.isRepeating(task)) {
+      let text = Engine.repeatText(task);
+      if (task.recurring === 'custom') {
+        const left = Engine.remainingRepeatDates(task);
+        if (left.length) text = `Your dates · next ${left.slice(0, 6).map(k => Engine.keyToDate(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })).join(', ')}${left.length > 6 ? ` and ${left.length - 6} more` : ''}`;
+      } else {
+        const next = Engine.nextRepeatDate(task, task.deadline);
+        if (next) text += ` · next copy ${next.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}`;
+      }
+      facts.push(['repeat', 'Repeats', text]);
+    }
+    if (late) facts.push(['alarm', 'Auto-miss', `in ${UI.fmtDuration(Engine.autoMissAt(task) - now)} if it’s still open`]);
+    if (task.rescheduled) facts.push(['calendar-repeat', 'Rescheduled', task.rescheduled_reason ? `${task.rescheduled_reason} · PP halved` : 'PP halved']);
+    if (src) facts.push(['plug-connected', 'From', src.label]);
+
+    // What it's worth depending on when it's done, with where it stands now marked
+    const at = { early: new Date(d.getTime() - (Engine.EARLY_HOURS + 1) * 3600e3), ontime: new Date(d.getTime() - 3600e3), late: new Date(d.getTime() + 3600e3) };
+    const nowTiming = Engine.ppBreakdown(data, task, now).timing;
+    const worth = ['early', 'ontime', 'late'].map(k => {
+      const reachable = k === 'late' || (k === 'ontime' ? nowTiming !== 'late' : nowTiming === 'early');
+      const v = Engine.ppBreakdown(data, task, at[k]).total;
+      const label = { early: 'A day early', ontime: 'On time', late: 'Late' }[k];
+      return `<div class="rd-worth ${k === nowTiming ? 'now' : ''} ${reachable ? '' : 'gone'}"><span>${label}</span><b>+${UI.fmtNum(v)}</b>${k === nowTiming ? '<em>now</em>' : ''}</div>`;
+    }).join('');
+
+    return `<div class="r-detail" data-detail>
+      <div class="rd-note ${task.description ? '' : 'empty'}">${task.description ? esc(task.description) : 'No note yet.'}</div>
+      <div class="rd-grid">
+        <dl class="rd-facts">${facts.map(([ic, k, v]) => `<div><dt>${icon(ic)}${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        <div class="rd-pp">
+          <div class="rd-worths">${worth}</div>
+          <div class="rd-miss">${icon('circle-x')}Missing it costs <b>${UI.fmtNum(Engine.missPenalty(task, data))} PP</b></div>
+        </div>
+      </div>
+      <div class="rd-actions">
+        <button class="btn btn-sm" data-act="edit">${icon('pencil')}${task.description ? 'Edit' : 'Add a note'}</button>
+        <button class="btn btn-sm" data-act="reschedule">${icon('calendar-repeat')}Reschedule</button>
+        <button class="btn btn-sm" data-act="why">${icon('info-circle')}How the PP adds up</button>
+        <span class="grow"></span>
+        <button class="btn btn-sm btn-ghost" data-act="collapse">${icon('chevron-up')}Close</button>
+      </div>
     </div>`;
   }
 
   function rowHtml(task, bucket, data, now) {
     const sev = Engine.severityOf(task.severity);
     const due = dueLabel(task, bucket, now);
-    return `<div class="row ${bucket === 'overdue' ? 'late' : ''}" data-id="${esc(task.id)}">
+    const open = expanded.has(task.id);
+    return `<div class="row ${bucket === 'overdue' ? 'late' : ''} ${open ? 'open' : ''}" data-id="${esc(task.id)}" aria-expanded="${open}">
       ${checkHtml(task, data)}
       <div class="r-body"><div class="r-title">${esc(task.title)}${task.id === nextUpId ? '<span class="next-up"><span>Next up</span></span>' : ''}</div><div class="r-meta">${metaHtml(task, data)}</div></div>
       ${toolsHtml(task)}
       ${sevHtml(task, sev)}
       <span class="due ${due.cls}">${due.text}</span>
       ${ppHtml(task, data, now)}
+      ${open ? detailHtml(task, bucket, data, now) : ''}
     </div>`;
   }
 
   // ACTIONS
   function bindList() {
+    groupsEl.addEventListener('dblclick', e => {
+      const item = e.target.closest('.row[data-id]');
+      if (item && !e.target.closest('[data-act], [data-detail]')) openEdit(item.dataset.id);
+    });
     groupsEl.addEventListener('click', e => {
+      const fold = e.target.closest('[data-fold]');
+      if (fold) { toggleFold(fold.dataset.fold); return; }
       const item = e.target.closest('[data-id]');
       if (!item) return;
       const id = item.dataset.id;
       const actEl = e.target.closest('[data-act]');
-      const act = actEl ? actEl.dataset.act : 'edit';
+      // A plain click on a row opens it to show its note and details
+      const act = actEl ? actEl.dataset.act : item.closest('.cosmos') ? 'edit' : e.target.closest('[data-detail]') ? null : 'toggle';
+      if (!act) return;
+      if (act === 'toggle' || act === 'collapse') { toggleRow(id); return; }
       // In the space views a planet or star opens its card (cosmos.js); the card's buttons act
       if (item.closest('.cosmos')) {
         if (!actEl || act === 'peek') return;
@@ -486,6 +559,64 @@
       else if (act === 'why') openWhy(id, actEl);
       else openEdit(id);
     });
+  }
+
+  function toggleRow(id) {
+    if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+    render();
+  }
+
+  function toggleFold(key) {
+    if (folded.has(key)) folded.delete(key); else folded.add(key);
+    try { localStorage.setItem('motion-folded', JSON.stringify([...folded])); } catch (e) { /* not kept */ }
+    const group = groupsEl.querySelector(`[data-fold="${key}"]`);
+    if (group) {
+      group.closest('.group').classList.toggle('folded', folded.has(key));
+      group.setAttribute('aria-expanded', !folded.has(key));
+    }
+  }
+
+  // A small list of every repeating task; picking one opens its row
+  function openRepeats(anchor) {
+    const data = Store.get();
+    const now = new Date();
+    const list = data.active_tasks.filter(t => Engine.isRepeating(t)).sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+    const box = UI.el(`<div class="rep-pop">
+      <div class="popover-title">Repeating tasks · ${list.length}</div>
+      <div class="rep-list">${list.map(t => {
+        const d = new Date(t.deadline);
+        const late = d < now;
+        return `<button type="button" class="rep-item" data-pick="${esc(t.id)}">
+          <span class="dot" style="background:${esc(colorOf(data, t.category))}"></span>
+          <span class="rep-main"><b>${esc(t.title)}</b><small>${esc(Engine.repeatText(t))}</small></span>
+          <span class="rep-next ${late ? 'late' : ''}">${late ? 'Overdue' : esc(dayWhen(t, Engine.bucketFor(d, now), now))}</span>
+        </button>`;
+      }).join('')}</div>
+    </div>`);
+    box.addEventListener('click', e => {
+      const pick = e.target.closest('[data-pick]');
+      if (!pick) return;
+      UI.closePopover();
+      reveal(pick.dataset.pick);
+    });
+    UI.popover(anchor, box, { padded: true, autofocus: false });
+  }
+
+  // Opens a task's row and brings it into view, unfolding its section and clearing a filter that hides it
+  function reveal(id) {
+    const task = findTask(id);
+    if (!task) return;
+    if (M.State.category && M.State.category !== task.category) M.State.category = null;
+    if (M.State.layout !== 'list') M.App.setLayout('list');
+    folded.delete(Engine.bucketFor(task.deadline, new Date()));
+    expanded.add(id);
+    render();
+    const row = groupsEl.querySelector(`.row[data-id="${CSS.escape(id)}"]`);
+    if (row) {
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      row.classList.add('flash');
+      setTimeout(() => row.classList.remove('flash'), 1400);
+    }
   }
 
   function catchUpNote(res) {
@@ -625,17 +756,15 @@
       </div>
       <div class="field"><span class="field-label">Priority</span>
         <div class="seg seg-block" data-sev>${Engine.SEVERITY_ORDER.map(k => `<button type="button" data-v="${k}" class="${k === (task.severity || 'med') ? 'on' : ''}">${k === 'life_changing' ? 'Life' : Engine.SEVERITY[k].label} · max ${Engine.SEVERITY[k].cap}</button>`).join('')}</div></div>
-      <div class="field-row">
-        <div class="field"><label class="field-label" for="edit-repeat">Repeat</label>
-          <select id="edit-repeat" class="select">
-            ${[['none', 'Does not repeat'], ['daily', 'Every day'], ['weekly', 'Every week']].map(([v, l]) => `<option value="${v}" ${v === (task.recurring || 'none') ? 'selected' : ''}>${l}</option>`).join('')}
-          </select></div>
-        <div class="field"><span class="field-label">Due</span>
-          <button type="button" class="btn" data-resched style="justify-content:flex-start">${icon('calendar-repeat')}${UI.fmtDay(task.deadline)}, ${UI.fmtTime(task.deadline)}</button></div>
-      </div>
+      <div class="field"><span class="field-label">Due</span>
+        <button type="button" class="btn" data-resched style="justify-content:flex-start;align-self:flex-start">${icon('calendar-repeat')}${UI.fmtDay(task.deadline)}, ${UI.fmtTime(task.deadline)}</button></div>
+      <div class="field"><span class="field-label">Repeat</span><div data-repeat></div></div>
     </div>`);
 
     let severity = task.severity || 'med';
+    let repeat = Engine.repeatFields(task);
+    const repeatPicker = M.RepeatPicker.create({ value: repeat, due: task.deadline, onChange: v => { repeat = v; } });
+    body.querySelector('[data-repeat]').appendChild(repeatPicker.el);
     const baseIn = body.querySelector('#edit-base');
     const showMax = () => {
       baseIn.max = Engine.SEVERITY[severity].cap;
@@ -673,7 +802,7 @@
               t.category = body.querySelector('#edit-cat').value;
               t.severity = severity;
               t.base_pp = Engine.clampBase(baseIn.value, severity);
-              t.recurring = body.querySelector('#edit-repeat').value;
+              M.RepeatPicker.applyTo(t, repeat);
               return t;
             }, { undoable: true });
             UI.toast({ title: 'Task updated', body: title, icon: 'pencil', undo: true });

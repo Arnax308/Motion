@@ -16,6 +16,7 @@
 
   function init(pageEl) {
     root = pageEl;
+    if (M.Updates) M.Updates.onChange(paintUpdate);
     root.addEventListener('click', e => {
       const btn = e.target.closest('[data-act]');
       if (!btn) return;
@@ -39,6 +40,13 @@
         M.Sources.checkValtr();
       } else if (btn.dataset.act === 'project') {
         UI.openProject(btn.dataset.url);
+      } else if (btn.dataset.act === 'win-tray' || btn.dataset.act === 'win-startup') {
+        const key = btn.dataset.act === 'win-tray' ? 'tray' : 'startup';
+        window.api.windowPrefs.set({ [key]: !(windowPrefs && windowPrefs[key]) }).then(p => { windowPrefs = p; paintWindow(); });
+      } else if (btn.dataset.act === 'update-check') {
+        M.Updates.check(true);
+      } else if (btn.dataset.act === 'update-act') {
+        M.Updates.act(M.Updates.status);
       } else if (btn.dataset.act === 'tour') {
         M.App.startTour();
       } else if (btn.dataset.act === 'reset-progress') {
@@ -310,6 +318,58 @@
     </div>`;
   }
 
+  // The laptop app: stay in the tray when closed, and start with Windows
+  let windowPrefs = null;
+  function windowCard() {
+    if (!(window.api && window.api.windowPrefs)) return '';
+    return `<div class="card settings-card" data-window-card>
+      <div class="card-h">Window</div>
+      <div class="settings-row"><span class="sw-text"><b>Keep running in the tray</b><small>Closing the window hides Motion to the tray, so sync and auto-miss keep going. Quit from the tray icon.</small></span>
+        <button class="switch" data-act="win-tray" role="switch" aria-label="Keep running in the tray"></button></div>
+      <div class="settings-row"><span class="sw-text"><b>Open Motion when Windows starts</b><small data-startup-hint>Starts quietly in the tray, ready when you are.</small></span>
+        <button class="switch" data-act="win-startup" role="switch" aria-label="Open Motion when Windows starts"></button></div>
+    </div>`;
+  }
+
+  function paintWindow() {
+    const card = root && root.querySelector('[data-window-card]');
+    if (!card || !windowPrefs) return;
+    const set = (act, on, disabled) => {
+      const b = card.querySelector(`[data-act="${act}"]`);
+      b.classList.toggle('on', !!on);
+      b.setAttribute('aria-checked', !!on);
+      b.disabled = !!disabled;
+    };
+    set('win-tray', windowPrefs.tray);
+    set('win-startup', windowPrefs.startup, !windowPrefs.canStartup);
+    card.querySelector('[data-startup-hint]').textContent = !windowPrefs.canStartup ? 'Available in the installed or portable app, not when running from source.'
+      : windowPrefs.tray ? 'Starts quietly in the tray, ready when you are.' : 'Opens its window when you sign in to Windows.';
+  }
+
+  // Which version this is, and whether a newer one is out
+  function updateCard() {
+    if (!M.Updates || !M.Updates.enabled()) return '';
+    return `<div class="card settings-card" data-update-card>
+      <div class="card-h">Updates</div>
+      <div class="settings-row"><span data-update-line></span><span data-update-btn></span></div>
+    </div>`;
+  }
+
+  // Fills in the Updates card in place, so a download's progress doesn't re-draw the page
+  function paintUpdate(s) {
+    const card = root && root.querySelector('[data-update-card]');
+    if (!card) return;
+    s = s || M.Updates.status;
+    const version = s.current ? `Motion ${esc(s.current)}${s.portable ? ' (portable)' : ''}` : 'Motion';
+    card.querySelector('[data-update-line]').innerHTML = `<b>${version}</b> <span class="muted">· ${esc(M.Updates.describe(s))}</span>`;
+    const busy = s.state === 'checking' || s.state === 'downloading';
+    card.querySelector('[data-update-btn]').innerHTML = s.state === 'ready'
+      ? `<button class="btn btn-sm btn-primary" data-act="update-act">${icon('refresh')}Restart and update</button>`
+      : s.state === 'available'
+        ? `<button class="btn btn-sm btn-primary" data-act="update-act">${icon('download')}Download ${esc(s.version)}</button>`
+        : s.state === 'dev' ? '' : `<button class="btn btn-sm" data-act="update-check" ${busy ? 'disabled' : ''}>${icon('refresh')}Check for updates</button>`;
+  }
+
   async function confirmResetProgress() {
     const data = M.Store.get();
     const ok = await UI.confirm({
@@ -344,9 +404,13 @@
         <section class="settings-section" data-cats-host></section>
         ${alertsCard()}
         ${connectionsCard()}
+        ${windowCard()}
         ${progressCard()}
+        ${updateCard()}
       </div>`;
     M.Views.categories.mount(root.querySelector('[data-cats-host]'));
+    paintUpdate();
+    if (window.api && window.api.windowPrefs) window.api.windowPrefs.get().then(p => { windowPrefs = p; paintWindow(); });
   }
 
   M.Views = M.Views || {};

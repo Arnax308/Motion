@@ -10,7 +10,7 @@
     "setup:android": "node scripts/setup-android.js",
     "mobile:build": "node scripts/mobile-build.js",
     "mobile:install": "adb install -r dist/Motion.apk",
-    "dist:win": "node scripts/ensure-config.js && electron-builder --win",
+    "dist:win": "node scripts/ensure-config.js && electron-builder --win --publish never",
     "release": "node scripts/release.js"
   },
   "keywords": [
@@ -34,7 +34,8 @@
     "@fontsource/bricolage-grotesque": "^5.3.2",
     "@fontsource/inter": "^5.0.18",
     "@fontsource/jetbrains-mono": "^5.0.20",
-    "@tabler/icons-webfont": "^3.19.0"
+    "@tabler/icons-webfont": "^3.19.0",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.10",
@@ -53,6 +54,9 @@
       "preload.js",
       "connections.js",
       "data-file.js",
+      "updater.js",
+      "tray.js",
+      "build/icon.png",
       "index.html",
       "css/**",
       "js/**",
@@ -74,6 +78,13 @@
     },
     "portable": {
       "artifactName": "Motion-Portable-${version}.${ext}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Arnax308",
+        "repo": "Motion"
+      }
+    ]
   }
 }

@@ -16,18 +16,24 @@ Get the latest version from the [Releases page](https://github.com/Arnax308/Moti
 
 The Windows builds are not code-signed, so SmartScreen may show "Windows protected your PC" on first launch. Select **More info → Run anyway** to continue.
 
+### Updates
+
+From version 2.3.0, Motion checks the Releases page for new versions. The installed Windows app downloads an update in the background and asks to restart; if you choose **Later**, it installs the next time Motion closes. The portable executable and the Android app show a message with a download link instead. **Settings › Updates** shows your version and checks on demand. Versions before 2.3.0 have to be updated by hand once.
+
 ## Features
 
 **Scoring**
-- **Productivity Points.** Each task has a base PP. Finishing at least an hour early earns ×2, on time ×1 and late ×½. Severity (×0.5 to ×5) and category weight (×0.5 to ×3) multiply the result. Rescheduling halves it, and a missed task costs PP.
-- **Levels and titles.** A new level every 300 PP and a new title every few levels, from Casual Rookie to Life Prodigy.
+- **Productivity Points.** Each task has a base PP, capped by its priority: Low 50, Medium 100, High 200, Life changing 500. Finishing 24 hours or more before the deadline earns ×1.5, on time ×1 and late ×½; rescheduling halves it again. The category's weight multiplies the result. A missed task costs what it could have earned.
+- **Levels and titles.** Level 2 takes 500 PP and each level after takes 250 more than the one before, through 13 titles from Casual Rookie to Motion Master.
+- **Undo from History.** Anything completed, missed or deferred in the last 3 days can be undone, which puts the task back on the list.
 - **Streaks.** Completing at least one task a day keeps the streak going. The best streak is recorded.
 - **Automatic misses.** Tasks more than 72 hours overdue are marked missed.
 
 **Planning**
 - **Quick add.** Type a task, set its category, severity, due time, base PP, repeat and note, and press Enter. The maximum PP it can earn is shown before it is added.
-- **Today and All tasks.** Tasks are grouped into Overdue, Today, Tomorrow, This week and Later, shown as a list or as Orbit, where tasks circle a sun and move closer as their deadlines approach.
-- **Repeating tasks.** Daily and weekly tasks create their next occurrence automatically. Repeats skipped while a task was overdue count as half as many misses, rounded down.
+- **One task list.** Tasks are grouped into Overdue, Today, Tomorrow, This week and Later; any group can be folded away. Shown as a list or as Orbit, where tasks circle a sun and move closer as their deadlines approach.
+- **Task details.** Clicking a task opens it in place: its full note, due date, priority, category weight, when it repeats next, and what it earns a day early, on time or late.
+- **Repeating tasks.** A task can repeat every day, every 1–4 weeks, every 1–12 months or every year, or only on dates you pick. Each occurrence is created when the previous one is resolved. Monthly and yearly tasks keep their day of the month, falling back to the month's last day when it is shorter. Repeats skipped while a task was overdue count as half as many misses, rounded down. The **Repeating** button above the list shows every repeating task and when it is next due.
 - **Undo.** Completing, missing, deferring, deleting and editing can be undone from the notification or with Ctrl+Z.
 
 **Review**
@@ -38,6 +44,8 @@ The Windows builds are not code-signed, so SmartScreen may show "Windows protect
 **Customisation**
 - **Categories.** Choose an icon, colour and PP weight for each category, or hide one from quick add.
 - **Themes.** Light and dark themes, following the system setting by default.
+- **Tray and startup (Windows).** Closing the window keeps Motion running in the tray, so sync and automatic misses carry on; quit from the tray icon. Motion can also start with Windows, in the tray. Both are switches in **Settings › Window**; the tray is on and starting with Windows is off by default.
+- **Tour.** A short illustrated tour on first launch explains how PP works. Replay it from Settings.
 
 **Android**
 - The full app with its own phone interface.
@@ -51,7 +59,7 @@ The Windows builds are not code-signed, so SmartScreen may show "Windows protect
 | --- | --- |
 | `N` | New task |
 | `/` | Search history |
-| `1`–`5` | Today, All tasks, History, Stats, Settings |
+| `1`–`4` | Tasks, History, Stats, Settings |
 | `[` | Collapse or expand the sidebar |
 | `Ctrl+Z` | Undo |
 | `Esc` | Close a menu or dialog |
@@ -157,7 +165,7 @@ npm run release -- major     # 2.1.0 → 3.0.0
 npm run release -- current   # rebuild the current version
 ```
 
-The release script updates the version in `package.json` and the Android project, runs the tests, builds the installer, portable executable and APK, and copies them to `Motion-releases/<version>/` beside the repository folder. It stops before building if `js/sync-config.js` is missing a Firebase project or contains anything other than `apiKey` and `projectId`, because the file is bundled into the downloads.
+The release script updates the version in `package.json` and the Android project, runs the tests, builds the installer, portable executable and APK, and copies them to `Motion-releases/<version>/` beside the repository folder, together with `latest.yml` and the installer's `.blockmap`. Attach all five files to the GitHub release: installed copies read `latest.yml` from the latest release to find updates. It stops before building if `js/sync-config.js` is missing a Firebase project or contains anything other than `apiKey` and `projectId`, because the file is bundled into the downloads.
 
 ## Development
 
@@ -188,6 +196,9 @@ For a manual test that cannot affect real data or other devices, set `MOTION_DAT
 | `runners/background-main.js` | Android background sync while the app is closed |
 | `connections.js`, `js/recall*.js`, `js/sources*.js`, `js/valtr-core.js`, `js/classroom-core.js` | Recall, Cipher and Google Classroom integrations |
 | `js/ui.js`, `js/views/`, `js/app.js` | Shared UI components, desktop pages, navigation and shortcuts |
+| `js/repeat-ui.js` | The repeat picker used on both desktop and phone |
+| `updater.js`, `js/update-core.js`, `js/update-ui.js` | Update checks against GitHub releases and the update prompt |
+| `tray.js` | The tray icon, closing to the tray and starting with Windows |
 | `js/phone/` | The phone interface |
 | `android/`, `capacitor.config.json`, `scripts/` | Android project, build, setup and release scripts |
 | `test/` | Node test suites |

@@ -349,6 +349,15 @@
     return data.active_tasks.some(t => t.source === 'recall') || (data.history || []).some(h => h.task && h.task.source === 'recall');
   }
 
+  // The Updates row, filled in place as a check runs
+  function paintUpdateRow(root, s) {
+    const row = root.querySelector('[data-update]');
+    if (!row) return;
+    s = s || M.Updates.status;
+    row.querySelector('[data-update-title]').textContent = s.state === 'available' ? `Download Motion ${s.version}` : 'Check for updates';
+    row.querySelector('[data-update-sub]').textContent = `${s.current ? `You have ${s.current}. ` : ''}${M.Updates.describe(s)}`;
+  }
+
   async function confirmResetProgress() {
     const data = Store.get();
     const ok = await P.confirmSheet({
@@ -406,6 +415,11 @@
         }
         else if (t.closest('[data-test]')) M.Alerts.sendTest();
         else if (t.closest('[data-project]')) { P.haptic.tap(); UI.openProject(t.closest('[data-project]').dataset.project); }
+        else if (t.closest('[data-update]')) {
+          P.haptic.tap();
+          const s = M.Updates.status;
+          if (s.state === 'available') M.Updates.act(s); else M.Updates.check(true);
+        }
         else if (t.closest('[data-tour]')) { P.haptic.tap(); M.Phone.startTour(); }
         else if (t.closest('[data-reset]')) { P.haptic.tap(); confirmResetProgress().then(() => this.render()); }
         else if (t.closest('[data-perm]')) M.Alerts.requestPermissions().then(() => this.render());
@@ -416,6 +430,7 @@
         if (key && e.target.value) M.Alerts.setPrefs({ [key]: e.target.value }).then(() => this.render());
       });
       M.Sync.onStatus(() => { if (root.isConnected) this.render(); });
+      M.Updates.onChange(s => { if (root.isConnected) paintUpdateRow(root, s); });
     },
     render() {
       const s = M.Sync.status();
@@ -464,7 +479,12 @@
             <span class="r-sub">Clears PP, level, streaks and history. Tasks stay.</span></span></button>
         </div>
 
+        ${M.Updates.enabled() ? `<div class="p-section"><h3><span>Updates</span></h3></div>
+        <div class="rows"><button class="row" data-update><span class="r-ic">${icon('download')}</span><span class="r-main"><span class="r-title" data-update-title></span>
+            <span class="r-sub wrap" data-update-sub></span></span></button></div>` : ''}
+
         <p class="f-hint" style="text-align:center;margin-top:28px">Motion · device ${esc(data.sync.device_id)}</p>`;
+      paintUpdateRow(this.root);
     }
   };
 

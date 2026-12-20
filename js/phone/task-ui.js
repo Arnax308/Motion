@@ -23,7 +23,7 @@
     const due = P.relDue(task.deadline, now);
     const b = Engine.ppBreakdown(data, task, now);
     const meta = [`<span><span class="dot" style="background:${cat ? esc(cat.color) : 'var(--text-3)'}"></span>${esc(task.category || 'Uncategorized')}</span>`];
-    if (task.recurring && task.recurring !== 'none') meta.push(`<span class="badge repeat">${task.recurring === 'daily' ? 'DAILY' : 'WEEKLY'}</span>`);
+    if (Engine.isRepeating(task)) meta.push(`<span class="badge repeat">${Engine.repeatTag(task)}</span>`);
     if (task.rescheduled) meta.push('<span class="badge resched">MOVED</span>');
     const src = UI.sourceOf(task);
     if (src) meta.push(`<span class="badge src" title="From ${src.label}">${UI.sourceIcon(src)}${src.label.toUpperCase()}</span>`);
@@ -39,7 +39,7 @@
       </div>
       <div class="tcard-body">
         <button class="tcheck" data-act="check" aria-label="Complete ${esc(task.title)}">${icon('check')}</button>
-        <div class="tmain"><div class="ttitle">${esc(task.title)}</div><div class="tmeta">${meta.join('')}</div></div>
+        <div class="tmain"><div class="ttitle">${esc(task.title)}</div><div class="tmeta">${meta.join('')}</div>${task.description ? `<div class="tnote">${icon('notes')}<span>${esc(task.description.split('\n')[0])}</span></div>` : ''}</div>
         <div class="tside"><span class="tdue ${due.cls}">${due.text}</span><span class="tpp">${UI.ppTag(b.total, { late: tier === 'late', title: TIMING[b.timing] })}</span></div>
       </div>
     </div>`;
@@ -135,7 +135,7 @@
       <div class="detail-meta">
         <span class="pill ${late ? 'late' : ''}">${icon('calendar')}${esc(P.fullDue(task.deadline, now))}</span>
         <span class="pill">${icon('flag-3')}${sev.label} priority</span>
-        ${task.recurring && task.recurring !== 'none' ? `<span class="pill">${icon('repeat')}${task.recurring === 'daily' ? 'Every day' : 'Every week'}</span>` : ''}
+        ${Engine.isRepeating(task) ? `<span class="pill">${icon('repeat')}${esc(Engine.repeatText(task))}</span>` : ''}
         ${task.rescheduled ? `<span class="pill">${icon('calendar-repeat')}Rescheduled${task.rescheduled_reason ? ': ' + esc(task.rescheduled_reason) : ''}</span>` : ''}
         ${src ? `<span class="pill">${UI.sourceIcon(src)}From ${src.label}</span>` : ''}
       </div>
@@ -246,10 +246,10 @@
     const f = existing ? {
       title: existing.title, note: existing.description || '', category: existing.category,
       severity: existing.severity || 'med', base: Engine.basePp(existing),
-      due: new Date(existing.deadline), recurring: existing.recurring || 'none'
+      due: new Date(existing.deadline), repeat: Engine.repeatFields(existing)
     } : {
       title: '', note: '', category: (cats[0] && cats[0].name) || '', severity: 'med', base: Engine.SEVERITY.med.cap,
-      due: UI.defaultDue(), recurring: 'none'
+      due: UI.defaultDue(), repeat: { recurring: 'none' }
     };
 
     const body = el(`<div>
@@ -277,7 +277,7 @@
       <div class="chips" data-presets style="margin-top:10px"></div>
 
       <label class="f-label">Repeat</label>
-      <div class="segs" data-repeat>${[['none', 'Never'], ['daily', 'Daily'], ['weekly', 'Weekly']].map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div>
+      <div data-repeat></div>
 
       <div class="preview" data-preview></div>
     </div>`);
@@ -288,8 +288,11 @@
     const baseIn = body.querySelector('[data-f="base"]');
     const errEl = body.querySelector('[data-err]');
 
+    const repeatPicker = M.RepeatPicker.create({ value: f.repeat, due: f.due, onChange: v => { f.repeat = v; P.haptic.tap(); } });
+    body.querySelector('[data-repeat]').appendChild(repeatPicker.el);
+
     if (!existing) {
-      const when = whenBlock(f.due, d => { f.due = d; renderPreview(); });
+      const when = whenBlock(f.due, d => { f.due = d; repeatPicker.setDue(d); renderPreview(); });
       body.querySelector('[data-when]').appendChild(when.el);
     }
 
@@ -329,7 +332,6 @@
 
     renderCats();
     renderSegs('[data-sev]', f.severity);
-    renderSegs('[data-repeat]', f.recurring);
     renderBase();
     renderPreview();
 
@@ -340,8 +342,6 @@
       if (t.closest('[data-manage]')) { s.close(); M.Phone.push('categories'); return; }
       const sev = t.closest('[data-sev] button');
       if (sev) { f.base = Engine.baseAfterPriorityChange(f.base, f.severity, sev.dataset.v); f.severity = sev.dataset.v; P.haptic.tap(); renderSegs('[data-sev]', f.severity); renderBase(); renderPreview(); return; }
-      const rep = t.closest('[data-repeat] button');
-      if (rep) { f.recurring = rep.dataset.v; P.haptic.tap(); renderSegs('[data-repeat]', f.recurring); return; }
       const step = t.closest('[data-step]');
       if (step) { P.haptic.tap(); setBase(f.base + Number(step.dataset.step) * Engine.SEVERITY[f.severity].cap / 10); baseIn.value = f.base; return; }
       const preset = t.closest('[data-preset]');
@@ -373,15 +373,17 @@
         Store.mutate(d => {
           const t = d.active_tasks.find(x => x.id === existing.id);
           if (!t) return null;
-          Object.assign(t, { title, description: note, category: f.category, severity: f.severity, base_pp: f.base, recurring: f.recurring });
+          Object.assign(t, { title, description: note, category: f.category, severity: f.severity, base_pp: f.base });
+          M.RepeatPicker.applyTo(t, f.repeat);
           return t;
         }, { undoable: true });
         P.snack({ title: 'Saved', body: title, icon: 'pencil', undo: true });
       } else {
-        Store.mutate(d => Engine.addTask(d, {
-          title, description: note, category: f.category, severity: f.severity, base_pp: f.base, deadline: f.due, recurring: f.recurring
-        }), { undoable: true });
-        P.snack({ title: 'Task added', body: `${title} · due ${UI.fmtDay(f.due)}, ${UI.fmtTime(f.due)}`, icon: 'plus', tone: 'success', undo: true });
+        const due = M.RepeatPicker.applyDates(f.repeat, f.due);
+        Store.mutate(d => Engine.addTask(d, Object.assign({
+          title, description: note, category: f.category, severity: f.severity, base_pp: f.base, deadline: due
+        }, f.repeat)), { undoable: true });
+        P.snack({ title: 'Task added', body: `${title} · due ${UI.fmtDay(due)}, ${UI.fmtTime(due)}`, icon: 'plus', tone: 'success', undo: true });
       }
       P.haptic.success();
       s.close();

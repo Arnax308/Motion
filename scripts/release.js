@@ -68,10 +68,14 @@ fs.mkdirSync(out, { recursive: true });
 const files = [
   [path.join('dist', `Motion-Setup-${version}.exe`), `Motion-Setup-${version}.exe`],
   [path.join('dist', `Motion-Portable-${version}.exe`), `Motion-Portable-${version}.exe`],
-  [path.join('dist', 'Motion.apk'), `Motion-${version}-android.apk`]
+  [path.join('dist', 'Motion.apk'), `Motion-${version}-android.apk`],
+  // What installed copies read to update themselves (see updater.js): attach these too
+  [path.join('dist', 'latest.yml'), 'latest.yml'],
+  [path.join('dist', `Motion-Setup-${version}.exe.blockmap`), `Motion-Setup-${version}.exe.blockmap`]
 ];
 for (const [from, to] of files) fs.copyFileSync(path.join(ROOT, from), path.join(out, to));
 
 console.log(`\nRelease files for v${version} are in ${out}:`);
 files.forEach(([, to]) => console.log(`  ${to}`));
-console.log(`\nOn GitHub: Releases > Draft a new release, tag v${version}, and attach these three files.`);
+console.log(`\nOn GitHub: Releases > Draft a new release, tag v${version}, and attach all ${files.length} files.`);
+console.log('latest.yml and the .blockmap are what installed copies check for updates: without them, nobody gets this version automatically.');

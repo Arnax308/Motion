@@ -140,6 +140,8 @@
       M.Sync.promptShown();
       M.PhoneMe.openSignIn('sign-in');
     }
+    // A new APK on GitHub, checked every few hours
+    M.Updates.init();
     M.Mobile.init().catch(e => console.warn('Mobile setup failed:', e));
 
     // Keep due times fresh and catch tasks passing the auto-miss window
@@ -152,16 +154,16 @@
   // FIRST-RUN TOUR
   function tourSteps() {
     const E = M.Engine;
-    const caps = E.SEVERITY_ORDER.map(k => `<li><b>${E.SEVERITY[k].label}</b>: up to ${E.SEVERITY[k].cap} PP</li>`).join('');
+    const T = M.Tour;
     return [
-      { icon: 'bolt', title: 'Welcome to Motion', text: 'Motion turns your to-do list into a game: finish tasks to earn points (PP), climb levels and keep a streak going. Here’s a quick tour.', before: () => tab('home') },
-      { target: '.p-screen.on .hero', icon: 'gauge', title: 'Your day at a glance', text: 'Your level and title, how much PP you have, how far it is to the next level, and today’s progress and streak.' },
-      { target: '.p-fab', icon: 'circle-plus', title: 'Add a task', html: `Tap + to add a task. Choose a priority, then give it as much base PP as it’s worth, up to that priority’s limit:<ul>${caps}</ul>` },
-      { icon: 'clock-bolt', title: 'Beat the deadline', html: `<ul><li>Done <b>${E.EARLY_HOURS} hours or more early</b>: ×${E.EARLY_BONUS} PP</li><li>Done on time: the full base PP</li><li>Done late: half</li><li>Rescheduled: half</li></ul><br>Missing a task <b>costs as much PP as it could have earned</b>. Tasks still open ${E.AUTO_MISS_HOURS} hours after the deadline are marked missed for you.` },
-      { target: '[data-tab="tasks"]', icon: 'list-check', title: 'Your tasks', text: 'Swipe a task right to complete it, or left to defer or reschedule it. Tap it to see how its PP is worked out.' },
-      { target: '[data-tab="stats"]', icon: 'chart-dots-3', title: 'Stats', text: 'Your PP by day, completion rate, best days and how each category is going.' },
-      { target: '[data-tab="me"]', icon: 'user-circle', title: 'You', text: `Your titles, History (undo anything from the last ${E.UNDO_DAYS} days), categories and their PP weights, and Settings: sync with your laptop, alerts, reset progress, or this tour again.` },
-      { icon: 'rocket', title: 'You’re all set', text: 'Add your first task and finish it a day early for the bonus. Good luck!' }
+      { art: T.art.welcome(), title: 'Welcome to Motion', text: 'Motion turns your to-do list into a game. Finish tasks to earn points (PP), climb levels, and keep a streak alive. Here’s how it works, in about a minute.', before: () => tab('home') },
+      ...T.ppSteps(),
+      { target: '.p-screen.on .hero', icon: 'gauge', tone: 'violet', title: 'Your day at a glance', text: 'Your level and title, your PP, how far it is to the next level, and today’s progress and streak.' },
+      { target: '.p-fab', icon: 'circle-plus', title: 'Add a task', html: '<p>Tap <b>+</b> to add a task: its priority, base PP, due time, how it repeats, and a note. You’ll see what it can earn before you save it.</p>' },
+      { target: '[data-tab="tasks"]', icon: 'list-check', tone: 'flood', title: 'Your tasks', html: '<p>Swipe right to complete, left to defer or reschedule. <b>Tap a task</b> to read its note and see how its PP is worked out.</p>' },
+      { target: '[data-tab="stats"]', icon: 'chart-dots-3', tone: 'pitch', title: 'Stats', text: 'Your PP by day, completion rate, best days, and how each category is going.' },
+      { target: '[data-tab="me"]', icon: 'user-circle', tone: 'gold', title: 'You', text: `Your titles, History (undo anything from the last ${E.UNDO_DAYS} days), category weights, and Settings: sync with your laptop, alerts, updates, or this tour again.` },
+      { art: T.art.done(), tone: 'pink', title: 'You’re all set', html: '<p>Add your first task, and try finishing it a day early for the bonus. Good luck!</p>' }
     ];
   }
 

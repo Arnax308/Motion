@@ -124,7 +124,7 @@
       const body = el(`<div>
         <p style="color:var(--text-2);margin:4px 0 18px">${opts.html || esc(opts.text)}</p>
         <button class="${opts.danger ? 'btn-danger' : 'btn-primary'}" data-yes>${esc(opts.confirmLabel || 'Confirm')}</button>
-        <button class="btn-text" data-no style="margin-top:6px">Cancel</button>
+        <button class="btn-text" data-no style="margin-top:6px">${esc(opts.cancelLabel || 'Cancel')}</button>
       </div>`);
       const s = sheet({ title: opts.title, body, onClose: () => { if (!answered) resolve(false); } });
       body.querySelector('[data-yes]').addEventListener('click', () => { answered = true; resolve(true); s.close(); });

@@ -67,6 +67,116 @@
     return x;
   }
 
+  // REPEATS
+  // recurring: how a task repeats. repeat_every: the gap in weeks or months. repeat_dates: the
+  // custom dates (YYYY-MM-DD), each one copy of the task. repeat_day: the day of the month a
+  // monthly or yearly task is due, so 31 Jan → 28 Feb → 31 Mar instead of drifting to the 28th.
+  const REPEATS = ['none', 'daily', 'weekly', 'monthly', 'yearly', 'custom'];
+  const REPEAT_MAX = { weekly: 4, monthly: 12 };
+
+  function isRepeating(task) {
+    return !!task && !!task.recurring && task.recurring !== 'none';
+  }
+
+  // Tidies a task's repeat fields in place: unknown kinds become 'none', gaps are clamped, and
+  // custom dates are sorted, de-duplicated and kept only if they're real dates
+  function normalizeRepeat(task) {
+    if (!REPEATS.includes(task.recurring)) task.recurring = 'none';
+    const max = REPEAT_MAX[task.recurring];
+    if (max) {
+      const n = parseInt(task.repeat_every, 10);
+      task.repeat_every = Number.isFinite(n) ? Math.min(max, Math.max(1, n)) : 1;
+    } else delete task.repeat_every;
+    if (task.recurring === 'custom') {
+      const dates = Array.isArray(task.repeat_dates) ? task.repeat_dates : [];
+      task.repeat_dates = [...new Set(dates.filter(k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && dateKey(keyToDate(k)) === k))].sort();
+      if (!task.repeat_dates.length) task.recurring = 'none';
+    }
+    if (task.recurring !== 'custom') delete task.repeat_dates;
+    if (task.recurring === 'monthly' || task.recurring === 'yearly') {
+      const day = parseInt(task.repeat_day, 10);
+      if (!(day >= 1 && day <= 31)) task.repeat_day = isNaN(new Date(task.deadline)) ? 1 : new Date(task.deadline).getDate();
+    } else delete task.repeat_day;
+    return task;
+  }
+
+  // `months` after d, on `day` of the month or the month's last day if it's shorter
+  function addMonthsOn(d, months, day) {
+    const x = new Date(d);
+    const target = new Date(x.getFullYear(), x.getMonth() + months, 1, x.getHours(), x.getMinutes(), x.getSeconds(), x.getMilliseconds());
+    const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    target.setDate(Math.min(day, last));
+    return target;
+  }
+
+  // The deadline of the copy after one due at `d`, or null when the series has ended
+  function nextRepeatDate(task, d) {
+    d = new Date(d);
+    const every = task.repeat_every || 1;
+    switch (task.recurring) {
+      case 'daily': return addDays(d, 1);
+      case 'weekly': return addDays(d, 7 * every);
+      case 'monthly': return addMonthsOn(d, every, task.repeat_day || d.getDate());
+      case 'yearly': return addMonthsOn(d, 12, task.repeat_day || d.getDate());
+      case 'custom': {
+        const key = (task.repeat_dates || []).find(k => k > dateKey(d));
+        if (!key) return null;
+        const x = keyToDate(key);
+        x.setHours(d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
+        return x;
+      }
+      default: return null;
+    }
+  }
+
+  // The custom dates still to come after this copy
+  function remainingRepeatDates(task) {
+    if (task.recurring !== 'custom') return [];
+    const key = dateKey(task.deadline);
+    return (task.repeat_dates || []).filter(k => k > key);
+  }
+
+  function plural(n, one, many) {
+    return `${n} ${n === 1 ? one : many}`;
+  }
+
+  // How it repeats, in words ("Every 2 weeks") and as a short tag ("2 WEEKS")
+  function repeatText(task) {
+    const n = task.repeat_every || 1;
+    switch (task.recurring) {
+      case 'daily': return 'Every day';
+      case 'weekly': return n === 1 ? 'Every week' : `Every ${n} weeks`;
+      case 'monthly': return n === 1 ? 'Every month' : `Every ${n} months`;
+      case 'yearly': return 'Every year';
+      case 'custom': {
+        const left = remainingRepeatDates(task).length;
+        return left ? `On your dates · ${plural(left, 'more date', 'more dates')}` : 'On your dates · last one';
+      }
+      default: return 'Does not repeat';
+    }
+  }
+
+  function repeatTag(task) {
+    const n = task.repeat_every || 1;
+    switch (task.recurring) {
+      case 'daily': return 'DAILY';
+      case 'weekly': return n === 1 ? 'WEEKLY' : `${n} WEEKS`;
+      case 'monthly': return n === 1 ? 'MONTHLY' : `${n} MONTHS`;
+      case 'yearly': return 'YEARLY';
+      case 'custom': return 'DATES';
+      default: return '';
+    }
+  }
+
+  // The repeat fields of a task, to copy onto its next copy or a rebuilt one
+  function repeatFields(task) {
+    const out = { recurring: task.recurring || 'none' };
+    ['repeat_every', 'repeat_dates', 'repeat_day'].forEach(k => {
+      if (task[k] !== undefined) out[k] = Array.isArray(task[k]) ? task[k].slice() : task[k];
+    });
+    return out;
+  }
+
   // Monday-based start of week
   function startOfWeek(d) {
     const x = startOfDay(d);
@@ -293,16 +403,16 @@
   // task's own miss counts toward that total, so 7 ignored days cost 3 misses, not 7.
   function respawnRecurring(data, task, now, wasMissed, status) {
     const none = { next: null, catchUp: 0, catchUpLoss: 0 };
-    if (!task.recurring || task.recurring === 'none') return none;
+    if (!isRepeating(task)) return none;
     now = now ? new Date(now) : new Date();
-    const step = task.recurring === 'weekly' ? 7 : 1;
 
-    // Calendar days (not 24h blocks) so the clock time survives DST changes
-    let deadline = addDays(new Date(task.deadline), step);
+    // Calendar steps (not 24h blocks) so the clock time survives DST changes. A custom series
+    // ends after its last date.
+    let deadline = nextRepeatDate(task, task.deadline);
     const skipped = [];
-    while (deadline < now) {
+    while (deadline && deadline < now) {
       skipped.push(deadline);
-      deadline = addDays(deadline, step);
+      deadline = nextRepeatDate(task, deadline);
     }
 
     const extra = wasMissed
@@ -323,9 +433,11 @@
       putHistory(data, entry);
     });
 
+    if (!deadline) return { next: null, catchUp: extra, catchUpLoss };
+
     // Same series and date gives the same id on every device
     const series = task.series_id || task.id;
-    const next = {
+    const next = Object.assign({
       id: `${series}@${dateKey(deadline)}`,
       series_id: series,
       origin,
@@ -335,9 +447,8 @@
       severity: task.severity,
       base_pp: task.base_pp,
       deadline: deadline.toISOString(),
-      rescheduled: false,
-      recurring: task.recurring
-    };
+      rescheduled: false
+    }, repeatFields(task));
     if (!data.active_tasks.some(t => t.id === next.id)) data.active_tasks.push(next);
     return { next, catchUp: extra, catchUpLoss };
   }
@@ -369,8 +480,11 @@
       base_pp: basePp({ severity: fields.severity, base_pp: fields.base_pp }),
       deadline: new Date(fields.deadline).toISOString(),
       rescheduled: false,
-      recurring: fields.recurring || 'none'
+      recurring: fields.recurring || 'none',
+      repeat_every: fields.repeat_every,
+      repeat_dates: fields.repeat_dates
     };
+    normalizeRepeat(task);
     data.active_tasks.push(task);
     return task;
   }
@@ -433,12 +547,13 @@
     const task = entry.task ? Object.assign({}, entry.task) : {
       id: entry.task_id, title: entry.title, description: '', category: entry.category,
       severity: entry.severity || 'med', base_pp: entry.base_pp, deadline: entry.deadline,
-      rescheduled: false, recurring: next ? next.recurring : 'none'
+      rescheduled: false, recurring: 'none'
     };
+    if (!entry.task && next) Object.assign(task, repeatFields(next));
     if (!task.series_id && next && next.series_id) task.series_id = next.series_id;
     // Its next copy was already dealt with: put this one back as a one-off, so it can't
     // schedule that copy a second time
-    if (task.recurring && task.recurring !== 'none' && !next) task.recurring = 'none';
+    if (isRepeating(task) && !next) { task.recurring = 'none'; normalizeRepeat(task); }
     const at = now ? new Date(now) : new Date();
     delete task.restored_at;
     if (at > autoMissAt(task)) task.restored_at = at.toISOString();
@@ -539,6 +654,7 @@
   const Engine = {
     SEVERITY, SEVERITY_ORDER, TITLE_BANDS, FIRST_LEVEL, LEVEL_STEP, AUTO_MISS_HOURS, EARLY_HOURS, EARLY_BONUS, UNDO_DAYS,
     dateKey, keyToDate, daysBetweenKeys, startOfDay, startOfWeek, addDays,
+    REPEATS, REPEAT_MAX, isRepeating, normalizeRepeat, nextRepeatDate, remainingRepeatDates, repeatText, repeatTag, repeatFields,
     findCategory, categoryWeight, severityOf,
     basePp, clampBase, baseAfterPriorityChange, basePresets, ppBreakdown, maxPp, missPenalty,
     levelStart, levelFor, titleFor, levelProgress,

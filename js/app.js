@@ -8,20 +8,21 @@
   const { esc, icon } = UI;
 
   const NAV = [
-    { id: 'today', label: 'Today', icon: 'sun' },
-    { id: 'all', label: 'All tasks', icon: 'list-check' },
+    { id: 'tasks', label: 'Tasks', icon: 'list-check' },
     { id: 'history', label: 'History', icon: 'history' },
     { id: 'stats', label: 'Stats', icon: 'chart-dots-3' },
     { id: 'settings', label: 'Settings', icon: 'settings' }
   ];
-  const TASK_PAGES = ['today', 'all'];
+  const TASK_PAGES = ['tasks'];
+  // Today and All tasks became one page; old links still land on it
+  const PAGE_ALIASES = { today: 'tasks', all: 'tasks' };
 
   function readPref(key, fallback) {
     try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; }
   }
 
   M.State = {
-    page: 'today',
+    page: 'tasks',
     category: null,
     layout: (v => (v === 'board' || v === 'sky' ? 'orbit' : ['list', 'orbit'].includes(v) ? v : 'list'))(readPref('motion-layout', 'list'))
   };
@@ -30,6 +31,7 @@
 
   // ROUTING
   function navigate(page) {
+    page = PAGE_ALIASES[page] || page;
     if (!NAV.some(n => n.id === page)) return;
     UI.closePopover();
     M.State.page = page;
@@ -42,7 +44,7 @@
 
   function setCategory(name) {
     M.State.category = name || null;
-    if (!TASK_PAGES.includes(M.State.page)) navigate('all');
+    if (!TASK_PAGES.includes(M.State.page)) navigate('tasks');
     else renderAll();
   }
 
@@ -89,13 +91,13 @@
       if (b === 'overdue') overdue++;
       if (b === 'today' || b === 'overdue') dueToday++;
     });
-    // Only Today carries a count: it's the one number worth glancing at
-    const counts = { today: dueToday };
+    // Only Tasks carries a count, of what's due today: the one number worth glancing at
+    const counts = { tasks: dueToday };
 
     $('[data-nav]').innerHTML = NAV.map((n, i) => `
-      <button class="nav-item ${M.State.page === n.id && !(n.id === 'all' && M.State.category) ? 'on' : ''}" data-page="${n.id}" title="${n.label} (${i + 1})">
+      <button class="nav-item ${M.State.page === n.id ? 'on' : ''}" data-page="${n.id}" title="${n.label} (${i + 1})">
         ${icon(n.icon)}<span>${n.label}</span>
-        ${counts[n.id] ? `<span class="count ${n.id === 'today' && overdue ? 'hot' : ''}">${counts[n.id]}</span>` : ''}
+        ${counts[n.id] ? `<span class="count ${n.id === 'tasks' && overdue ? 'hot' : ''}" title="${counts[n.id]} due today">${counts[n.id]}</span>` : ''}
       </button>`).join('');
 
     renderPlayer(data);
@@ -230,7 +232,7 @@
         M.Views.history.focusSearch();
       } else if (e.key === '[') {
         toggleSidebar();
-      } else if (/^[1-5]$/.test(e.key)) {
+      } else if (/^[1-9]$/.test(e.key) && NAV[+e.key - 1]) {
         M.State.category = null;
         navigate(NAV[+e.key - 1].id);
       }
@@ -242,17 +244,16 @@
     const E = Engine;
     const quick = () => $('[data-quick]');
     const openQuick = open => { const f = quick(); if (f) f.classList.toggle('open', open); };
-    const caps = E.SEVERITY_ORDER.map(k => `<li><b>${E.SEVERITY[k].label}</b>: up to ${E.SEVERITY[k].cap} PP</li>`).join('');
+    const T = M.Tour;
     return [
-      { icon: 'bolt', title: 'Welcome to Motion', text: 'Motion turns your to-do list into a game: finish tasks to earn points (PP), climb levels and keep a streak going. This quick tour shows you around.', before: () => { navigate('today'); openQuick(false); } },
-      { target: '[data-quick]', icon: 'circle-plus', title: 'Add a task', text: 'Type what needs doing and press Enter. The chips underneath set its category, priority, due time, base PP, repeat and a note.', before: () => openQuick(true) },
-      { target: '.quick-chips', icon: 'flag-3', title: 'Priority caps the PP', html: `Choose a priority, then give the task as much base PP as it’s worth, up to that priority’s limit:<ul>${caps}</ul>`, before: () => openQuick(true) },
-      { icon: 'clock-bolt', title: 'Beat the deadline', html: `<ul><li>Done <b>${E.EARLY_HOURS} hours or more early</b>: ×${E.EARLY_BONUS} PP</li><li>Done on time: the full base PP</li><li>Done late: half</li><li>Rescheduled: half</li></ul><br>Missing a task <b>costs as much PP as it could have earned</b>. Tasks still open ${E.AUTO_MISS_HOURS} hours after the deadline are marked missed for you.`, before: () => openQuick(false) },
-      { target: '[data-player]', icon: 'arrow-big-up-lines', title: 'Levels and titles', text: `PP builds your level, and every level takes more PP than the one before. Climb through ${E.TITLE_BANDS.length} titles, from ${E.TITLE_BANDS[0].title} to ${E.TITLE_BANDS[E.TITLE_BANDS.length - 1].title}. Finish something every day to grow your streak.` },
-      { target: '[data-page="history"]', icon: 'history', title: 'History and undo', text: `Everything you complete, miss or defer is logged here. Ticked something by mistake? Undo anything from the last ${E.UNDO_DAYS} days and the task goes back on your list.` },
-      { target: '[data-page="stats"]', icon: 'chart-dots-3', title: 'Stats', text: 'See how much PP you earn each day, your completion rate, your best days and how each category is going.' },
-      { target: '[data-page="settings"]', icon: 'settings', title: 'Settings', text: 'Sign in to sync with your phone, set category weights (they multiply PP), connect other apps, reset your progress, or watch this tour again.' },
-      { icon: 'rocket', title: 'You’re all set', text: 'Add your first task and finish it a day early for the bonus. Good luck!' }
+      { art: T.art.welcome(), title: 'Welcome to Motion', text: 'Motion turns your to-do list into a game. Finish tasks to earn points (PP), climb levels, and keep a streak alive. Here’s how it works, in about a minute.', before: () => { navigate('tasks'); openQuick(false); } },
+      ...T.ppSteps().map(s => Object.assign(s, { before: () => openQuick(false) })),
+      { target: '[data-quick]', icon: 'circle-plus', title: 'Add a task', html: '<p>Type what needs doing and press <b>Enter</b>. The chips underneath set its category, priority, due time, base PP, how it repeats, and a note. You’ll see what it can earn before you add it.</p>', before: () => openQuick(true) },
+      { target: '#page-tasks .task-groups > .group', icon: 'layout-list', tone: 'flood', title: 'All your tasks, one list', html: '<p>Overdue, today, tomorrow, this week and later. <b>Click a task</b> to open it and read its note, when it repeats and what it’s worth. Click a section’s label to fold it away.</p>', before: () => openQuick(false) },
+      { target: '[data-page="history"]', icon: 'history', tone: 'violet', title: 'History and undo', html: `<p>Everything you complete, miss or defer is logged here. Ticked something by mistake? <b>Undo anything from the last ${E.UNDO_DAYS} days</b> and the task goes back on your list.</p>` },
+      { target: '[data-page="stats"]', icon: 'chart-dots-3', tone: 'pitch', title: 'Stats', text: 'Your PP by day, completion rate, best days, and how each category is going.' },
+      { target: '[data-page="settings"]', icon: 'settings', tone: 'gold', title: 'Settings', text: 'Sync with your phone, set category weights, keep Motion in the tray or start it with Windows, connect your other apps, and replay this tour.' },
+      { art: T.art.done(), tone: 'pink', title: 'You’re all set', html: '<p>Add your first task, and try finishing it a day early for the bonus. Good luck!</p>' }
     ];
   }
 
@@ -288,6 +289,10 @@
       M.Sync.promptShown();
       M.Views.settings.openSignIn('sign-in');
     }
+    // New versions from GitHub (installed copies update themselves)
+    M.Updates.init();
+    // "Add a task" from the tray icon
+    if (window.api && window.api.onQuickAdd) window.api.onQuickAdd(() => { navigate('tasks'); M.Views.tasks.focusQuickAdd(); });
     // Today's DSA revision task from Recall (desktop only; does nothing if Recall isn't running)
     if (M.Recall) M.Recall.start();
     // Password rotations from Valtr and assignments from Google Classroom (desktop only)
