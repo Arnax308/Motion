@@ -4,15 +4,45 @@ Motion is a task manager that scores your day. Every task is worth Productivity 
 
 Motion runs on Windows (Electron) and Android (Capacitor) from one codebase. It works fully offline, and an optional account keeps your laptop and phone in sync.
 
+**[⬇ Download the latest version](https://github.com/Arnax308/Motion/releases/latest)** for Windows or Android, then follow the [install steps](#download) below.
+
 ## Download
 
-Get the latest version from the [Releases page](https://github.com/Arnax308/Motion/releases/latest).
+All builds are on the **[latest release page](https://github.com/Arnax308/Motion/releases/latest)**. Open it and scroll down to **Assets**.
 
-| Platform | File | Notes |
+| Platform | File | Choose it if |
 | --- | --- | --- |
-| Windows | `Motion-Setup-<version>.exe` | Installer with Start menu and desktop shortcuts |
-| Windows | `Motion-Portable-<version>.exe` | Single executable; runs without installing |
-| Android | `Motion-<version>-android.apk` | Allow installing apps from this source when prompted |
+| Windows | `Motion-Setup-<version>.exe` | You want Motion installed, with shortcuts and automatic updates. **Recommended.** |
+| Windows | `Motion-Portable-<version>.exe` | You'd rather run one file without installing, e.g. from a USB drive. Updates are downloaded by hand. |
+| Android | `Motion-<version>-android.apk` | You want Motion on your phone. |
+
+The other files on the release page (`latest.yml` and the `.blockmap`) are used by automatic updates; you don't need to download them.
+
+### Windows
+
+1. Download `Motion-Setup-<version>.exe` from the release page.
+2. Open it. Motion isn't code-signed, so Windows may show **"Windows protected your PC"**. Select **More info → Run anyway**.
+3. Choose where to install it and finish the installer. Motion opens, with Start menu and desktop shortcuts.
+4. A short tour explains how PP works. You can replay it later from **Settings**.
+
+Closing the window keeps Motion running in the tray; right-click the tray icon to quit. **Settings › Window** turns this off, or makes Motion start with Windows.
+
+### Android
+
+1. On your phone, open the release page and download `Motion-<version>-android.apk`.
+2. Open the downloaded file. If Android asks, allow your browser or file manager to **install unknown apps**, then go back and tap **Install**.
+3. If Play Protect warns that the app is from an unknown developer, tap **More details → Install anyway**.
+4. Open Motion and allow notifications so you get deadline alerts.
+
+### Use it on both laptop and phone
+
+Create an account in **Account and sync** (in **Settings** on Windows, under the **You** tab on Android) on one device, then sign in with the same email and password on the other. Tasks, progress and history sync both ways. Without an account, each device keeps its own data.
+
+### Updating from an older version
+
+Install the new version over the old one. Your tasks and progress are kept. On Windows, run the new installer; on Android, open the new APK and tap **Update**.
+
+ed |
 
 The Windows builds are not code-signed, so SmartScreen may show "Windows protected your PC" on first launch. Select **More info → Run anyway** to continue.
 
