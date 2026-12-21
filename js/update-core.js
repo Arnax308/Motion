@@ -20,7 +20,7 @@
     return 0;
   }
 
-  // What the phone and the portable laptop app need from GitHub's "latest release" answer.
+  // What the phone, the portable laptop app and the Mac app need from GitHub's "latest release" answer.
   // Only GitHub's own download links are kept.
   function readRelease(json) {
     if (!json || json.draft || json.prerelease || !parseVersion(json.tag_name)) return null;
@@ -36,7 +36,9 @@
       page,
       apk: find(/\.apk$/i),
       portable: find(/^Motion-Portable-.*\.exe$/i),
-      installer: find(/^Motion-Setup-.*\.exe$/i)
+      installer: find(/^Motion-Setup-.*\.exe$/i),
+      macArm: find(/^Motion-.*-mac-arm64\.dmg$/i),
+      macIntel: find(/^Motion-.*-mac-x64\.dmg$/i)
     };
   }
 

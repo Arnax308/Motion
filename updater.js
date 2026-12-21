@@ -1,7 +1,9 @@
 // Keeps the laptop app up to date from Motion's GitHub releases.
 // Installed copies download a new version in the background and install it on restart (or the
 // next time Motion closes). The portable exe can't update itself, so it only says that a new
-// version is out and links to it. Copies run from source (npm start) never check.
+// version is out and links to it. So does the Mac app: without an Apple Developer certificate,
+// macOS doesn't let an app replace itself, so it links to the new .dmg for your Mac's chip.
+// Copies run from source (npm start) never check.
 const { app, net } = require('electron');
 const core = require('./js/update-core');
 
@@ -10,23 +12,32 @@ const CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
 
 function register(ipcMain, getWindow) {
   const portable = !!process.env.PORTABLE_EXECUTABLE_DIR;
-  let status = { state: app.isPackaged ? 'idle' : 'dev', current: app.getVersion(), portable };
+  const mac = process.platform === 'darwin';
+  // These two only say a new version is out and link to it
+  const linkOnly = portable || mac;
+  let status = { state: app.isPackaged ? 'idle' : 'dev', current: app.getVersion(), portable, mac };
   let autoUpdater = null;
 
   const send = next => {
-    status = Object.assign({ current: app.getVersion(), portable }, next);
+    status = Object.assign({ current: app.getVersion(), portable, mac }, next);
     const win = getWindow();
     if (win && !win.isDestroyed()) win.webContents.send('update:status', status);
   };
 
-  async function checkPortable() {
+  // The download for this copy: the portable exe, or the .dmg for this Mac's chip
+  function downloadFor(rel) {
+    if (mac) return (process.arch === 'arm64' ? rel.macArm : rel.macIntel) || rel.page;
+    return rel.portable || rel.page;
+  }
+
+  async function checkForLink() {
     send({ state: 'checking' });
     try {
       const res = await net.fetch(core.LATEST_API, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Motion-app' } });
       if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
       const rel = core.readRelease(await res.json());
       if (rel && core.compareVersions(rel.version, app.getVersion()) > 0) {
-        send({ state: 'available', version: rel.version, url: rel.portable || rel.page, page: rel.page });
+        send({ state: 'available', version: rel.version, url: downloadFor(rel), page: rel.page });
       } else send({ state: 'none' });
     } catch (e) {
       send({ state: 'error', message: 'Couldn’t reach GitHub to check for updates.' });
@@ -54,7 +65,7 @@ function register(ipcMain, getWindow) {
 
   function check() {
     if (!app.isPackaged || status.state === 'ready' || status.state === 'downloading') return status;
-    if (portable) checkPortable();
+    if (linkOnly) checkForLink();
     else autoUpdater.checkForUpdates().catch(() => {});
     return status;
   }
@@ -67,7 +78,7 @@ function register(ipcMain, getWindow) {
   });
 
   if (!app.isPackaged) return;
-  if (!portable) setUpInstaller();
+  if (!linkOnly) setUpInstaller();
   setTimeout(check, FIRST_CHECK_MS);
   setInterval(check, CHECK_EVERY_MS);
 }

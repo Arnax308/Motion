@@ -1,11 +1,13 @@
-// Keeps Motion running in the Windows tray when its window is closed, and can start it with
-// Windows (in the tray, out of the way). Both are switches in Settings › Window.
-const { app, Tray, Menu, nativeImage } = require('electron');
+// Keeps Motion running in the Windows tray (the menu bar on a Mac) when its window is closed,
+// and can start it when you sign in (in the tray, out of the way). Both are switches in
+// Settings › Window.
+const { app, Tray, Menu, nativeImage, Notification } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
 const DEFAULTS = { tray: true, startup: false, trayHinted: false };
 const HIDDEN_ARG = '--hidden';
+const MAC = process.platform === 'darwin';
 
 function prefsFile() {
   return path.join(app.getPath('userData'), 'window-prefs.json');
@@ -22,14 +24,31 @@ function writePrefs(prefs) {
   } catch (e) { /* the choice just isn't remembered */ }
 }
 
-// The portable exe unpacks itself to a temp folder each run: start the exe you downloaded instead
+// The portable exe unpacks itself to a temp folder each run: start the exe you downloaded instead.
+// macOS starts the app itself and takes no arguments.
 function loginItem() {
+  if (MAC) return {};
   return { path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath, args: [HIDDEN_ARG] };
 }
 
-// Whether this launch should stay in the tray: Windows started it and the tray is on
+// Whether this launch should stay in the tray: it was started at sign-in and the tray is on
 function startHidden() {
-  return process.argv.includes(HIDDEN_ARG) && readPrefs().tray;
+  let atLogin = process.argv.includes(HIDDEN_ARG);
+  if (MAC && !atLogin) {
+    try { atLogin = !!app.getLoginItemSettings().wasOpenedAtLogin; } catch (e) { /* older macOS answer */ }
+  }
+  return atLogin && readPrefs().tray;
+}
+
+// The tray icon: Motion's icon, small. A Mac's menu bar needs it at 18 points, with a sharper
+// copy for Retina screens.
+function trayImage(iconPath) {
+  const icon = nativeImage.createFromPath(iconPath);
+  if (!MAC) return icon.resize({ width: 32, height: 32, quality: 'best' });
+  const image = nativeImage.createEmpty();
+  image.addRepresentation({ scaleFactor: 1, buffer: icon.resize({ width: 18, height: 18, quality: 'best' }).toPNG() });
+  image.addRepresentation({ scaleFactor: 2, buffer: icon.resize({ width: 36, height: 36, quality: 'best' }).toPNG() });
+  return image;
 }
 
 function register(ipcMain, opts) {
@@ -48,8 +67,7 @@ function register(ipcMain, opts) {
 
   function buildTray() {
     if (tray) return;
-    const image = nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32, quality: 'best' });
-    tray = new Tray(image);
+    tray = new Tray(trayImage(iconPath));
     tray.setToolTip('Motion');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Open Motion', click: show },
@@ -77,7 +95,7 @@ function register(ipcMain, opts) {
 
   function state() {
     const startup = app.isPackaged ? app.getLoginItemSettings(loginItem()).openAtLogin : false;
-    return { tray: !!prefs.tray, startup, canStartup: app.isPackaged };
+    return { tray: !!prefs.tray, startup, canStartup: app.isPackaged, mac: MAC };
   }
 
   // Closing the window hides it while the tray is on; quitting from the tray (or an update) really quits
@@ -87,11 +105,12 @@ function register(ipcMain, opts) {
       e.preventDefault();
       win.hide();
       if (!prefs.trayHinted && tray) {
-        tray.displayBalloon({
-          title: 'Motion is still running',
-          content: 'It’s in the tray, keeping sync and auto-miss going. Right-click the icon to quit, or turn this off in Settings.',
-          iconType: 'info'
-        });
+        const title = 'Motion is still running';
+        if (MAC) {
+          if (Notification.isSupported()) new Notification({ title, body: 'It’s in the menu bar, keeping sync and auto-miss going. Quit from its icon, or turn this off in Settings.' }).show();
+        } else {
+          tray.displayBalloon({ title, content: 'It’s in the tray, keeping sync and auto-miss going. Right-click the icon to quit, or turn this off in Settings.', iconType: 'info' });
+        }
         prefs.trayHinted = true;
         writePrefs(prefs);
       }

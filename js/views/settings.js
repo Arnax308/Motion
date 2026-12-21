@@ -318,16 +318,19 @@
     </div>`;
   }
 
-  // The laptop app: stay in the tray when closed, and start with Windows
+  // The laptop app: stay in the tray (a Mac's menu bar) when closed, and start when you sign in
   let windowPrefs = null;
+  const isMac = () => !!(window.api && window.api.platform === 'darwin');
   function windowCard() {
     if (!(window.api && window.api.windowPrefs)) return '';
+    const where = isMac() ? 'menu bar' : 'tray';
+    const startLabel = isMac() ? 'Open Motion when you log in' : 'Open Motion when Windows starts';
     return `<div class="card settings-card" data-window-card>
       <div class="card-h">Window</div>
-      <div class="settings-row"><span class="sw-text"><b>Keep running in the tray</b><small>Closing the window hides Motion to the tray, so sync and auto-miss keep going. Quit from the tray icon.</small></span>
-        <button class="switch" data-act="win-tray" role="switch" aria-label="Keep running in the tray"></button></div>
-      <div class="settings-row"><span class="sw-text"><b>Open Motion when Windows starts</b><small data-startup-hint>Starts quietly in the tray, ready when you are.</small></span>
-        <button class="switch" data-act="win-startup" role="switch" aria-label="Open Motion when Windows starts"></button></div>
+      <div class="settings-row"><span class="sw-text"><b>Keep running in the ${where}</b><small>Closing the window hides Motion to the ${where}, so sync and auto-miss keep going. Quit from the ${where} icon.</small></span>
+        <button class="switch" data-act="win-tray" role="switch" aria-label="Keep running in the ${where}"></button></div>
+      <div class="settings-row"><span class="sw-text"><b>${startLabel}</b><small data-startup-hint></small></span>
+        <button class="switch" data-act="win-startup" role="switch" aria-label="${startLabel}"></button></div>
     </div>`;
   }
 
@@ -342,8 +345,9 @@
     };
     set('win-tray', windowPrefs.tray);
     set('win-startup', windowPrefs.startup, !windowPrefs.canStartup);
-    card.querySelector('[data-startup-hint]').textContent = !windowPrefs.canStartup ? 'Available in the installed or portable app, not when running from source.'
-      : windowPrefs.tray ? 'Starts quietly in the tray, ready when you are.' : 'Opens its window when you sign in to Windows.';
+    const where = isMac() ? 'menu bar' : 'tray';
+    card.querySelector('[data-startup-hint]').textContent = !windowPrefs.canStartup ? 'Available in the installed app, not when running from source.'
+      : windowPrefs.tray ? `Starts quietly in the ${where}, ready when you are.` : `Opens its window when you sign in to ${isMac() ? 'your Mac' : 'Windows'}.`;
   }
 
   // Which version this is, and whether a newer one is out
