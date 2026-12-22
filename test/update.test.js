@@ -37,3 +37,19 @@ test('drafts, pre-releases and odd tags are ignored', () => {
 test('a release page from somewhere else falls back to Motion\'s releases', () => {
   assert.equal(U.readRelease({ tag_name: 'v2.3.0', html_url: 'https://evil.example/x', assets: [] }).page, U.RELEASES_PAGE);
 });
+
+test('a release with Mac builds links each chip to its own .dmg', () => {
+  const base = 'https://github.com/Arnax308/Motion/releases/download/v2.4.0/';
+  const rel = U.readRelease({
+    tag_name: 'v2.4.0',
+    assets: ['Motion-2.4.0-mac-arm64.dmg', 'Motion-2.4.0-mac-x64.dmg', 'Motion-Setup-2.4.0.exe']
+      .map(name => ({ name, browser_download_url: base + name }))
+  });
+  assert.equal(rel.macArm, base + 'Motion-2.4.0-mac-arm64.dmg');
+  assert.equal(rel.macIntel, base + 'Motion-2.4.0-mac-x64.dmg');
+  assert.equal(rel.installer, base + 'Motion-Setup-2.4.0.exe');
+  // A release from before the Mac builds has neither
+  const old = U.readRelease({ tag_name: 'v2.3.0', assets: [] });
+  assert.equal(old.macArm, null);
+  assert.equal(old.macIntel, null);
+});

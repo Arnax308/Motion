@@ -2,9 +2,9 @@
 
 Motion is a task manager that scores your day. Every task is worth Productivity Points (PP), which depend on when you finish it, how important it is and which category it belongs to. Points add up to levels and titles, and a daily streak rewards consistency.
 
-Motion runs on Windows (Electron) and Android (Capacitor) from one codebase. It works fully offline, and an optional account keeps your laptop and phone in sync.
+Motion runs on Windows and macOS (Electron) and Android (Capacitor) from one codebase. It works fully offline, and an optional account keeps your Windows laptop and phone in sync.
 
-**[⬇ Download the latest version](https://github.com/Arnax308/Motion/releases/latest)** for Windows or Android, then follow the [install steps](#download) below.
+**[⬇ Download the latest version](https://github.com/Arnax308/Motion/releases/latest)** for Windows, Mac or Android, then follow the [install steps](#download) below.
 
 ## Download
 
@@ -14,6 +14,8 @@ All builds are on the **[latest release page](https://github.com/Arnax308/Motion
 | --- | --- | --- |
 | Windows | `Motion-Setup-<version>.exe` | You want Motion installed, with shortcuts and automatic updates. **Recommended.** |
 | Windows | `Motion-Portable-<version>.exe` | You'd rather run one file without installing, e.g. from a USB drive. Updates are downloaded by hand. |
+| Mac | `Motion-<version>-mac-arm64.dmg` | Your Mac has an Apple chip (M1 or newer). |
+| Mac | `Motion-<version>-mac-x64.dmg` | Your Mac has an Intel processor. |
 | Android | `Motion-<version>-android.apk` | You want Motion on your phone. |
 
 The other files on the release page (`latest.yml` and the `.blockmap`) are used by automatic updates; you don't need to download them.
@@ -27,6 +29,19 @@ The other files on the release page (`latest.yml` and the `.blockmap`) are used 
 
 Closing the window keeps Motion running in the tray; right-click the tray icon to quit. **Settings › Window** turns this off, or makes Motion start with Windows.
 
+### Mac
+
+Not sure which chip your Mac has? Apple menu → **About This Mac**: "Chip: Apple M…" means `arm64`, "Processor: … Intel" means `x64`.
+
+1. Download the `.dmg` for your Mac from the release page.
+2. Open it and drag **Motion** onto **Applications**.
+3. Open Motion from Applications. It isn't signed with an Apple Developer certificate, so macOS stops it the first time:
+   - **macOS 15 Sequoia and later:** click **Done**, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Motion.
+   - **Older macOS:** right-click Motion in Applications, choose **Open**, then **Open** again.
+4. If macOS says **"Motion is damaged and can't be opened"**, open Terminal, run `xattr -cr /Applications/Motion.app`, and open Motion again. This only clears the "downloaded from the internet" flag.
+
+Closing the window keeps Motion running in the menu bar; quit from its menu bar icon or with ⌘Q. **Settings › Window** turns this off, or makes Motion open when you log in.
+
 ### Android
 
 1. On your phone, open the release page and download `Motion-<version>-android.apk`.
@@ -36,19 +51,15 @@ Closing the window keeps Motion running in the tray; right-click the tray icon t
 
 ### Use it on both laptop and phone
 
-Create an account in **Account and sync** (in **Settings** on Windows, under the **You** tab on Android) on one device, then sign in with the same email and password on the other. Tasks, progress and history sync both ways. Without an account, each device keeps its own data.
+Create an account in **Account and sync** (in **Settings** on Windows, under the **You** tab on Android) on one device, then sign in with the same email and password on the other. Tasks, progress and history sync both ways. Without an account, each device keeps its own data. Sync isn't available on Mac yet: the Mac app keeps its tasks on that Mac.
 
 ### Updating from an older version
 
-Install the new version over the old one. Your tasks and progress are kept. On Windows, run the new installer; on Android, open the new APK and tap **Update**.
-
-ed |
-
-The Windows builds are not code-signed, so SmartScreen may show "Windows protected your PC" on first launch. Select **More info → Run anyway** to continue.
+Install the new version over the old one. Your tasks and progress are kept. On Windows, run the new installer; on a Mac, drag the new Motion into Applications and choose **Replace**; on Android, open the new APK and tap **Update**.
 
 ### Updates
 
-From version 2.3.0, Motion checks the Releases page for new versions. The installed Windows app downloads an update in the background and asks to restart; if you choose **Later**, it installs the next time Motion closes. The portable executable and the Android app show a message with a download link instead. **Settings › Updates** shows your version and checks on demand. Versions before 2.3.0 have to be updated by hand once.
+From version 2.3.0, Motion checks the Releases page for new versions. The installed Windows app downloads an update in the background and asks to restart; if you choose **Later**, it installs the next time Motion closes. The portable executable, the Mac app and the Android app show a message with a download link instead (the Mac app can't replace itself without an Apple Developer certificate). **Settings › Updates** shows your version and checks on demand. Versions before 2.3.0 have to be updated by hand once.
 
 ## Features
 
@@ -74,7 +85,7 @@ From version 2.3.0, Motion checks the Releases page for new versions. The instal
 **Customisation**
 - **Categories.** Choose an icon, colour and PP weight for each category, or hide one from quick add.
 - **Themes.** Light and dark themes, following the system setting by default.
-- **Tray and startup (Windows).** Closing the window keeps Motion running in the tray, so sync and automatic misses carry on; quit from the tray icon. Motion can also start with Windows, in the tray. Both are switches in **Settings › Window**; the tray is on and starting with Windows is off by default.
+- **Tray and startup.** Closing the window keeps Motion running in the tray (the menu bar on a Mac), so sync and automatic misses carry on; quit from its icon. Motion can also start when you sign in, hidden there. Both are switches in **Settings › Window**; staying in the tray is on and starting at sign-in is off by default.
 - **Tour.** A short illustrated tour on first launch explains how PP works. Replay it from Settings.
 
 **Android**
@@ -83,7 +94,7 @@ From version 2.3.0, Motion checks the Releases page for new versions. The instal
 - A morning summary at 8:00 and a streak reminder at 20:00 if nothing has been completed that day.
 - Background sync about every 15 minutes while the app is closed.
 
-### Keyboard shortcuts (Windows)
+### Keyboard shortcuts (Windows and Mac)
 
 | Key | Action |
 | --- | --- |
@@ -91,12 +102,12 @@ From version 2.3.0, Motion checks the Releases page for new versions. The instal
 | `/` | Search history |
 | `1`–`4` | Tasks, History, Stats, Settings |
 | `[` | Collapse or expand the sidebar |
-| `Ctrl+Z` | Undo |
+| `Ctrl+Z` (`⌘Z` on a Mac) | Undo |
 | `Esc` | Close a menu or dialog |
 
 ## Accounts and sync
 
-An account is optional. Without one, Motion keeps everything on the device.
+An account is optional. Without one, Motion keeps everything on the device. The released Mac app doesn't have accounts or sync yet.
 
 To sync, open **Settings › Account and sync** and create an account with an email address and password, then sign in with the same account on your other devices. Motion also offers to sign in the first time it opens. Each account can only read its own data.
 
@@ -150,6 +161,18 @@ npm run dist:win
 
 Produces `Motion-Setup-<version>.exe` and `Motion-Portable-<version>.exe` in `dist/`.
 
+### Mac build
+
+The Mac app has to be built on a Mac:
+
+```bash
+npm run dist:mac
+```
+
+Produces `Motion-<version>-mac-arm64.dmg` and `Motion-<version>-mac-x64.dmg` in `dist/`. The app is signed ad hoc (`scripts/mac-adhoc-sign.js`), not with an Apple Developer certificate. [docs/BUILD-ON-MAC.md](docs/BUILD-ON-MAC.md) walks through it step by step, including what to test.
+
+Without a Mac, the **Mac build** workflow (`.github/workflows/mac.yml`) builds it on GitHub. Publishing a release runs it and attaches both `.dmg` files to the release; it can also be run by hand from the Actions tab, with a release tag or without one. These builds have accounts and sync turned off, because `js/sync-config.js` isn't in the repository.
+
 ### Android build
 
 ```bash
@@ -195,7 +218,7 @@ npm run release -- major     # 2.1.0 → 3.0.0
 npm run release -- current   # rebuild the current version
 ```
 
-The release script updates the version in `package.json` and the Android project, runs the tests, builds the installer, portable executable and APK, and copies them to `Motion-releases/<version>/` beside the repository folder, together with `latest.yml` and the installer's `.blockmap`. Attach all five files to the GitHub release: installed copies read `latest.yml` from the latest release to find updates. It stops before building if `js/sync-config.js` is missing a Firebase project or contains anything other than `apiKey` and `projectId`, because the file is bundled into the downloads.
+The release script updates the version in `package.json` and the Android project, runs the tests, builds the installer, portable executable and APK, and copies them to `Motion-releases/<version>/` beside the repository folder, together with `latest.yml` and the installer's `.blockmap`. Attach all five files to the GitHub release: installed copies read `latest.yml` from the latest release to find updates. Publishing the release starts the **Mac build** workflow, which adds the two Mac `.dmg` files to it a few minutes later. It stops before building if `js/sync-config.js` is missing a Firebase project or contains anything other than `apiKey` and `projectId`, because the file is bundled into the downloads.
 
 ## Development
 
@@ -228,7 +251,8 @@ For a manual test that cannot affect real data or other devices, set `MOTION_DAT
 | `js/ui.js`, `js/views/`, `js/app.js` | Shared UI components, desktop pages, navigation and shortcuts |
 | `js/repeat-ui.js` | The repeat picker used on both desktop and phone |
 | `updater.js`, `js/update-core.js`, `js/update-ui.js` | Update checks against GitHub releases and the update prompt |
-| `tray.js` | The tray icon, closing to the tray and starting with Windows |
+| `tray.js` | The tray (menu bar on a Mac) icon, closing to it and starting at sign-in |
+| `.github/workflows/mac.yml`, `scripts/mac-adhoc-sign.js`, `docs/BUILD-ON-MAC.md` | The Mac build on GitHub, its signing step, and a guide to building on a Mac |
 | `js/phone/` | The phone interface |
 | `android/`, `capacitor.config.json`, `scripts/` | Android project, build, setup and release scripts |
 | `test/` | Node test suites |

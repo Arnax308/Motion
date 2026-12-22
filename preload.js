@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
+  // 'win32' or 'darwin': Settings words the tray and startup switches for the system
+  platform: process.platform,
   loadData: () => ipcRenderer.invoke('data:load'),
   saveData: (data) => ipcRenderer.invoke('data:save', data),
   setTheme: (mode) => ipcRenderer.invoke('theme:set', mode),

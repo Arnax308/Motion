@@ -1,6 +1,6 @@
 // Tells you when a new version of Motion is out.
 // Laptop: the main process checks GitHub (updater.js); an installed copy downloads the update
-// itself and asks to restart, the portable exe links to the download. Phone: checks GitHub's
+// itself and asks to restart, the portable exe and the Mac app link to the download. Phone: checks GitHub's
 // latest release now and then, and links to the new APK. Browsers and dev copies never check.
 (function () {
   const M = (window.Motion = window.Motion || {});
@@ -64,6 +64,13 @@
         title: `Motion ${s.version} is available`,
         text: `You have ${s.current}. Download the update, then open it to install. Your tasks and progress stay as they are.`,
         yes: 'Download update'
+      };
+    }
+    if (s.mac) {
+      return {
+        title: `Motion ${s.version} is available`,
+        text: `You have ${s.current}. Download it, quit Motion, open the download and drag Motion into Applications to replace this one. Your tasks and progress stay as they are.`,
+        yes: 'Download'
       };
     }
     return {

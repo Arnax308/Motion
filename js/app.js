@@ -252,7 +252,7 @@
       { target: '#page-tasks .task-groups > .group', icon: 'layout-list', tone: 'flood', title: 'All your tasks, one list', html: '<p>Overdue, today, tomorrow, this week and later. <b>Click a task</b> to open it and read its note, when it repeats and what it’s worth. Click a section’s label to fold it away.</p>', before: () => openQuick(false) },
       { target: '[data-page="history"]', icon: 'history', tone: 'violet', title: 'History and undo', html: `<p>Everything you complete, miss or defer is logged here. Ticked something by mistake? <b>Undo anything from the last ${E.UNDO_DAYS} days</b> and the task goes back on your list.</p>` },
       { target: '[data-page="stats"]', icon: 'chart-dots-3', tone: 'pitch', title: 'Stats', text: 'Your PP by day, completion rate, best days, and how each category is going.' },
-      { target: '[data-page="settings"]', icon: 'settings', tone: 'gold', title: 'Settings', text: 'Sync with your phone, set category weights, keep Motion in the tray or start it with Windows, connect your other apps, and replay this tour.' },
+      { target: '[data-page="settings"]', icon: 'settings', tone: 'gold', title: 'Settings', text: (M.Sync.status().state === 'off' ? 'Set' : 'Sync with your phone, set') + ' category weights, keep Motion running in the background or start it when you sign in, connect your other apps, and replay this tour.' },
       { art: T.art.done(), tone: 'pink', title: 'You’re all set', html: '<p>Add your first task, and try finishing it a day early for the bonus. Good luck!</p>' }
     ];
   }

@@ -1,0 +1,85 @@
+# Builds Motion for macOS on a GitHub-hosted Mac, since the Mac app can't be built on Windows.
+# - Publishing a release: builds that version and attaches the two .dmg files to the release.
+# - Run workflow (Actions tab): builds any tag, or the default branch; with a tag, it also
+#   attaches the files to that tag's release.
+# - Pull requests that touch the desktop app: builds and launches it, to catch Mac-only breakage.
+# The app isn't signed with an Apple Developer certificate (see scripts/mac-adhoc-sign.js),
+# and has accounts and sync turned off: js/sync-config.js isn't in the repository.
+name: Mac build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and attach to, e.g. v2.4.0 (leave empty to only build)
+        required: false
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - main.js
+      - preload.js
+      - tray.js
+      - updater.js
+      - scripts/mac-adhoc-sign.js
+      - .github/workflows/mac.yml
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Not a fixed version: GitHub retires those, and the build then stops working
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      # Opens the Apple-chip build with a throwaway profile and checks that its page loads
+      - name: Launch check
+        run: |
+          APP="dist/mac-arm64/Motion.app/Contents/MacOS/Motion"
+          codesign --verify --deep --strict "dist/mac-arm64/Motion.app"
+          MOTION_NO_SYNC=1 MOTION_USER_DATA="$RUNNER_TEMP/profile" MOTION_DATA_FILE="$RUNNER_TEMP/data.json" \
+            "$APP" --remote-debugging-port=9333 > "$RUNNER_TEMP/app.log" 2>&1 &
+          PID=$!
+          ok=0
+          for i in $(seq 1 40); do
+            if curl -s http://127.0.0.1:9333/json | grep -q '"title": "Motion"'; then ok=1; break; fi
+            sleep 1
+          done
+          kill $PID || true
+          cat "$RUNNER_TEMP/app.log"
+          if [ "$ok" != 1 ]; then echo "::error::Motion didn't open its window"; exit 1; fi
+          echo "Motion opened."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Motion-mac
+          path: dist/*.dmg
+          retention-days: 14
+
+      - name: Attach to the release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/*.dmg --clobber

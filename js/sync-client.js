@@ -191,7 +191,7 @@
 
   // { tone, label } for a sync status, shared by both UIs
   function describe(s) {
-    if (s.state === 'off') return { tone: 'muted', label: 'Sync not set up' };
+    if (s.state === 'off') return { tone: 'muted', label: window.api && window.api.platform === 'darwin' ? 'Saved on this Mac' : 'Sync not set up' };
     if (s.state === 'signed-out') return s.reauth ? { tone: 'warn', label: 'Signed out · sign in again' } : { tone: 'muted', label: 'Sign in to sync' };
     if (s.state === 'syncing') return { tone: 'accent', label: 'Syncing…' };
     if (s.state === 'offline') return { tone: 'warn', label: `Offline · last synced ${ago(s.last)}` };

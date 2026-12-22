@@ -170,8 +170,10 @@ if (!app.requestSingleInstanceLock()) {
     if (!hidden) await offerImport();
     createWindow({ hidden });
 
+    // Clicking Motion in a Mac's Dock brings the window back, also when it's hidden in the menu bar
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
+      else if (mainWindow) { mainWindow.show(); mainWindow.focus(); }
     });
   });
 
