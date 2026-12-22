@@ -3,7 +3,8 @@
 # - Run workflow (Actions tab): builds any tag, or the default branch; with a tag, it also
 #   attaches the files to that tag's release.
 # - Pull requests that touch the desktop app: builds and launches it, to catch Mac-only breakage.
-# The app isn't signed with an Apple Developer certificate (see scripts/mac-adhoc-sign.js).
+# The app isn't signed with an Apple Developer certificate (see scripts/mac-adhoc-sign.js),
+# and has accounts and sync turned off: js/sync-config.js isn't in the repository.
 name: Mac build
 
 on:
@@ -30,7 +31,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14
+    # Not a fixed version: GitHub retires those, and the build then stops working
+    runs-on: macos-latest
     timeout-minutes: 30
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
@@ -46,21 +48,6 @@ jobs:
 
       - name: Install
         run: npm ci
-
-      # Accounts and sync need the Firebase web app's apiKey and projectId. They aren't secret,
-      # but they're kept out of the repository, so they come from the repository's Actions
-      # secrets. Without them the app builds with sync turned off.
-      - name: Sync settings
-        env:
-          API_KEY: ${{ secrets.MOTION_FIREBASE_API_KEY }}
-          PROJECT_ID: ${{ secrets.MOTION_FIREBASE_PROJECT_ID }}
-        run: |
-          if [ -n "$API_KEY" ] && [ -n "$PROJECT_ID" ]; then
-            node -e "require('fs').writeFileSync('js/sync-config.js', 'window.MotionSyncConfig = ' + JSON.stringify({ apiKey: process.env.API_KEY, projectId: process.env.PROJECT_ID }, null, 2) + ';\n')"
-            echo "Sync is on for this build."
-          else
-            echo "::warning::MOTION_FIREBASE_API_KEY and MOTION_FIREBASE_PROJECT_ID aren't set, so this build has sync turned off."
-          fi
 
       - name: Build
         run: npm run dist:mac

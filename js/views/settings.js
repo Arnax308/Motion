@@ -155,6 +155,13 @@
   function syncCard() {
     const s = M.Sync.status();
     const d = describeSync(s);
+    // The Mac app is released without sync for now
+    if (s.state === 'off' && isMac()) {
+      return `<div class="card settings-card">
+        <div class="card-h">Account and sync</div>
+        <p class="dialog-text">Sync isn’t available on Mac yet. Your tasks, history and points are saved on this Mac.</p>
+      </div>`;
+    }
     if (s.state === 'off') {
       return `<div class="card settings-card">
         <div class="card-h">Account and sync</div>
@@ -327,7 +334,7 @@
     const startLabel = isMac() ? 'Open Motion when you log in' : 'Open Motion when Windows starts';
     return `<div class="card settings-card" data-window-card>
       <div class="card-h">Window</div>
-      <div class="settings-row"><span class="sw-text"><b>Keep running in the ${where}</b><small>Closing the window hides Motion to the ${where}, so sync and auto-miss keep going. Quit from the ${where} icon.</small></span>
+      <div class="settings-row"><span class="sw-text"><b>Keep running in the ${where}</b><small>Closing the window hides Motion to the ${where}, ${isMac() ? 'so auto-miss keeps' : 'so sync and auto-miss keep'} going. Quit from the ${where} icon.</small></span>
         <button class="switch" data-act="win-tray" role="switch" aria-label="Keep running in the ${where}"></button></div>
       <div class="settings-row"><span class="sw-text"><b>${startLabel}</b><small data-startup-hint></small></span>
         <button class="switch" data-act="win-startup" role="switch" aria-label="${startLabel}"></button></div>

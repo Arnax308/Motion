@@ -2,7 +2,7 @@
 
 Motion is a task manager that scores your day. Every task is worth Productivity Points (PP), which depend on when you finish it, how important it is and which category it belongs to. Points add up to levels and titles, and a daily streak rewards consistency.
 
-Motion runs on Windows and macOS (Electron) and Android (Capacitor) from one codebase. It works fully offline, and an optional account keeps your laptop and phone in sync.
+Motion runs on Windows and macOS (Electron) and Android (Capacitor) from one codebase. It works fully offline, and an optional account keeps your Windows laptop and phone in sync.
 
 **[⬇ Download the latest version](https://github.com/Arnax308/Motion/releases/latest)** for Windows, Mac or Android, then follow the [install steps](#download) below.
 
@@ -51,7 +51,7 @@ Closing the window keeps Motion running in the menu bar; quit from its menu bar 
 
 ### Use it on both laptop and phone
 
-Create an account in **Account and sync** (in **Settings** on Windows, under the **You** tab on Android) on one device, then sign in with the same email and password on the other. Tasks, progress and history sync both ways. Without an account, each device keeps its own data.
+Create an account in **Account and sync** (in **Settings** on Windows, under the **You** tab on Android) on one device, then sign in with the same email and password on the other. Tasks, progress and history sync both ways. Without an account, each device keeps its own data. Sync isn't available on Mac yet: the Mac app keeps its tasks on that Mac.
 
 ### Updating from an older version
 
@@ -107,7 +107,7 @@ From version 2.3.0, Motion checks the Releases page for new versions. The instal
 
 ## Accounts and sync
 
-An account is optional. Without one, Motion keeps everything on the device.
+An account is optional. Without one, Motion keeps everything on the device. The released Mac app doesn't have accounts or sync yet.
 
 To sync, open **Settings › Account and sync** and create an account with an email address and password, then sign in with the same account on your other devices. Motion also offers to sign in the first time it opens. Each account can only read its own data.
 
@@ -171,7 +171,7 @@ npm run dist:mac
 
 Produces `Motion-<version>-mac-arm64.dmg` and `Motion-<version>-mac-x64.dmg` in `dist/`. The app is signed ad hoc (`scripts/mac-adhoc-sign.js`), not with an Apple Developer certificate. [docs/BUILD-ON-MAC.md](docs/BUILD-ON-MAC.md) walks through it step by step, including what to test.
 
-Without a Mac, the **Mac build** workflow (`.github/workflows/mac.yml`) builds it on GitHub. Publishing a release runs it and attaches both `.dmg` files to the release; it can also be run by hand from the Actions tab, with a release tag or without one. It reads the Firebase `apiKey` and `projectId` from the repository's Actions secrets `MOTION_FIREBASE_API_KEY` and `MOTION_FIREBASE_PROJECT_ID`; without them, the Mac build has sync turned off.
+Without a Mac, the **Mac build** workflow (`.github/workflows/mac.yml`) builds it on GitHub. Publishing a release runs it and attaches both `.dmg` files to the release; it can also be run by hand from the Actions tab, with a release tag or without one. These builds have accounts and sync turned off, because `js/sync-config.js` isn't in the repository.
 
 ### Android build
 

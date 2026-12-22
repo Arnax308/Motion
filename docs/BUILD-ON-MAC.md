@@ -2,6 +2,8 @@
 
 This guide is for building and testing the Mac version of Motion yourself. It takes about 15 minutes the first time, most of it waiting for downloads. You don't need to know how to code: every step is a command to copy into Terminal.
 
+The Mac version doesn't have accounts or sync yet, so your tasks stay on your Mac.
+
 Release builds come from GitHub (see [Releases](https://github.com/Arnax308/Motion/releases)), so you only need this to try a version before it's released, or if no Mac build is published yet.
 
 ## What you need
@@ -43,22 +45,7 @@ npm ci
 
 `npm ci` downloads everything Motion needs (a few hundred MB), so give it a few minutes.
 
-## 3. Turn on sync (optional)
-
-Without this step, Motion works fully but can't sign in or sync. To turn sync on, ask whoever shared Motion with you for the two values (an `apiKey` and a `projectId`), then run this with them filled in:
-
-```sh
-cat > js/sync-config.js <<'EOF'
-window.MotionSyncConfig = {
-  apiKey: 'PASTE-THE-API-KEY',
-  projectId: 'PASTE-THE-PROJECT-ID'
-};
-EOF
-```
-
-This file stays on your Mac: git ignores it, so it's never uploaded.
-
-## 4. Try it without building
+## 3. Try it without building
 
 ```sh
 npm start
@@ -66,7 +53,7 @@ npm start
 
 Motion opens in a window. This is the quickest way to check something works. Press ⌘Q to quit.
 
-## 5. Build the app
+## 4. Build the app
 
 For your Mac's chip only (faster):
 
@@ -95,7 +82,7 @@ To open that folder in Finder:
 open dist
 ```
 
-## 6. Install it
+## 5. Install it
 
 1. Double-click the `.dmg` and drag **Motion** onto **Applications**.
 2. Open Motion from Applications. It isn't signed with an Apple Developer certificate, so macOS stops it the first time:
@@ -111,7 +98,7 @@ open dist
 
 You only have to do this once per version.
 
-## 7. What to test
+## 6. What to test
 
 Go through these and note anything that looks wrong or doesn't work:
 
@@ -124,7 +111,7 @@ Go through these and note anything that looks wrong or doesn't work:
 - [ ] Clicking Motion in the Dock brings the window back.
 - [ ] **Settings → Window:** turn on **Open Motion when you log in**, log out and back in, and check that Motion starts in the menu bar. Turn it off again afterwards if you don't want it.
 - [ ] **Settings → Updates** shows the version and **Check now** answers without an error.
-- [ ] With sync on: create an account or sign in, and check tasks appear on another device.
+- [ ] **Settings → Account and sync** says sync isn't available on Mac yet, and nothing asks you to sign in.
 - [ ] Quitting with ⌘Q, or **Quit Motion** from the menu bar, really closes it.
 
 ## Sending feedback
@@ -145,7 +132,7 @@ git pull
 npm ci
 ```
 
-Then build again (step 5). Your tasks are kept: they live in your user folder, not in the app.
+Then build again (step 4). Your tasks are kept: they live in your user folder, not in the app.
 
 ## If something goes wrong
 
@@ -155,4 +142,3 @@ Then build again (step 5). Your tasks are kept: they live in your user folder, n
 | `npm ci` fails | Check `node -v` prints v20 or higher, then run `npm ci` again. |
 | The build stops at the `.dmg` step | Close any open Motion `.dmg` windows (eject them in Finder) and build again. |
 | `EACCES` or permission errors | Don't use `sudo`. Make sure the folder is in your user folder, e.g. `~/Documents/Motion`. |
-| Motion opens but sign-in says sync isn't set up | Step 3 was skipped, or the values have a typo. Fix `js/sync-config.js` and build again. |

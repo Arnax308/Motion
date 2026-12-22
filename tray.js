@@ -107,7 +107,7 @@ function register(ipcMain, opts) {
       if (!prefs.trayHinted && tray) {
         const title = 'Motion is still running';
         if (MAC) {
-          if (Notification.isSupported()) new Notification({ title, body: 'It’s in the menu bar, keeping sync and auto-miss going. Quit from its icon, or turn this off in Settings.' }).show();
+          if (Notification.isSupported()) new Notification({ title, body: 'It’s in the menu bar, keeping auto-miss going. Quit from its icon, or turn this off in Settings.' }).show();
         } else {
           tray.displayBalloon({ title, content: 'It’s in the tray, keeping sync and auto-miss going. Right-click the icon to quit, or turn this off in Settings.', iconType: 'info' });
         }
